@@ -1,0 +1,17 @@
+# systemd *user* unit: runs Zigbee2MQTT from /opt/zigbee2mqtt at boot and restarts it on failure.
+#   cp zigbee2mqtt.service ~/.config/systemd/user/ && systemctl --user enable --now zigbee2mqtt
+[Unit]
+Description=Zigbee2MQTT
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/zigbee2mqtt
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/pnpm start
+StandardOutput=journal
+StandardError=journal
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

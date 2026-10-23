@@ -1,24 +1,24 @@
-# systemd unit: keeps the DHT22 publisher running on the Pi, restarts it on failure and at boot.
-# Install: sudo cp carelink-env.service /etc/systemd/system/ && sudo systemctl enable --now carelink-env
+# systemd *user* unit: keeps the DHT22 publisher running, restarts it on failure, starts at boot
+# (the carelink account has lingering enabled, so user services run without a login).
+# Install with pi/install.sh, or:
+#   cp carelink-env.service ~/.config/systemd/user/ && systemctl --user enable --now carelink-env
 [Unit]
 Description=CareLink DHT22 temperature and humidity publisher
-After=network-online.target mosquitto.service
-Wants=network-online.target
+After=network-online.target zigbee2mqtt.service
 
 [Service]
-User=carelink
-Group=gpio
-WorkingDirectory=/home/carelink/carelink
-ExecStart=/home/carelink/carelink/venv/bin/python /home/carelink/carelink/carelink_env.py
+WorkingDirectory=%h/carelink
+# MQTT_PASSWORD and any overrides (ROOM, DHT_PIN, ...) live in this private file (chmod 600).
+EnvironmentFile=%h/carelink/carelink-env.env
 Environment=MQTT_HOST=localhost
 Environment=MQTT_PORT=1883
 Environment=MQTT_USERNAME=carelink
-Environment=MQTT_PASSWORD=CHANGE_ME
 Environment=ROOM=bedroom
 Environment=DHT_PIN=D4
 Environment=PUBLISH_SECONDS=60
+ExecStart=%h/carelink/venv/bin/python %h/carelink/carelink_env.py
 Restart=always
 RestartSec=10
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=default.target
