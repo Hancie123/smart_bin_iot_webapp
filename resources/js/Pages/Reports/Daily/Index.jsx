@@ -24,6 +24,7 @@ export default function DailyReport({ summary, previousDate, nextDate, reportEna
             <Head title={`Daily summary · ${summary.date}`} />
 
             <PageHeader
+                visible
                 eyebrow="Daily summary"
                 title={summary.label}
                 subtitle={

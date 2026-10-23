@@ -223,7 +223,7 @@ export default function Settings({ values, timezones }) {
         <>
             <Head title="Settings" />
 
-            <PageHeader title="Settings" subtitle="Thresholds, notifications and data handling for this home." />
+            <PageHeader title="Settings" />
 
             <div className="grid items-start gap-4 sm:gap-6 lg:grid-cols-[16rem_1fr]">
                 <nav

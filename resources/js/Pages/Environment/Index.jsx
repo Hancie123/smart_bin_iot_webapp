@@ -1,7 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { useChartColors } from '../../Components/Dashboard/colors';
 import EnvironmentChart from '../../Components/Dashboard/EnvironmentChart';
-import { useLiveData, useLocationSlots, useSettings } from '../../Components/Dashboard/hooks';
+import { useLiveData, useLocationSlots } from '../../Components/Dashboard/hooks';
 import RangeSelector from '../../Components/Dashboard/RangeSelector';
 import PageHeader from '../../Components/PageHeader';
 import AppLayout from '../../Layouts/AppLayout';
@@ -9,7 +9,6 @@ import ReadingCard from './components/ReadingCard';
 
 export default function Environment({ range, since, generatedAt, environment, latestEnvironment, sensors }) {
     const colors = useChartColors();
-    const coldThreshold = Number(useSettings().cold_threshold);
     const loading = useLiveData();
     const slots = useLocationSlots(sensors, environment);
     const now = new Date(generatedAt).getTime();
@@ -20,7 +19,6 @@ export default function Environment({ range, since, generatedAt, environment, la
 
             <PageHeader
                 title="Environment"
-                subtitle={`Temperature and humidity in each room. Rooms below ${coldThreshold}°C are flagged.`}
                 actions={<RangeSelector range={range} />}
             />
 

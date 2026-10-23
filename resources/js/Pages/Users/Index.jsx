@@ -31,7 +31,6 @@ export default function Users({ users, roles }) {
 
             <PageHeader
                 title="Users"
-                subtitle="Who can sign in, and what they can do."
                 actions={
                     <Button icon="plus" onClick={() => setEditing({})}>
                         Add user

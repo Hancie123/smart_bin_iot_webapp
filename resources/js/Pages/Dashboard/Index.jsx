@@ -69,6 +69,7 @@ export default function Dashboard({
             <Head title="Dashboard" />
 
             <PageHeader
+                visible
                 eyebrow={`${greeting()}, ${auth.user.name.split(' ')[0]}`}
                 title="Care overview"
                 subtitle={`${RANGES.find((r) => r.value === range).label} · updated ${timeAgo(generatedAt)}`}

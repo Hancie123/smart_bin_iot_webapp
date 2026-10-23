@@ -45,7 +45,6 @@ export default function Activity({ range, since, generatedAt, activations, previ
 
             <PageHeader
                 title="Motion activity"
-                subtitle="When and where movement is detected around the home"
                 actions={<RangeSelector range={range} />}
             />
 

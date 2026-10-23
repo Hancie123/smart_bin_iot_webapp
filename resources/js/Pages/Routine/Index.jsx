@@ -42,7 +42,6 @@ export default function Routine({ range, activations, comparison }) {
 
             <PageHeader
                 title="Daily routine"
-                subtitle="The shape of a typical day. Changes over time can be an early sign that someone needs support."
                 actions={<RangeSelector range={range} />}
             />
 

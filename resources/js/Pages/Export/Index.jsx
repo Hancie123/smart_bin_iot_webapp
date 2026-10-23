@@ -28,7 +28,7 @@ export default function Export({ datasets, counts, firstDate, timezone }) {
         <>
             <Head title="Export data" />
 
-            <PageHeader title="Export data" subtitle="Download raw readings or summaries as CSV for analysis in Excel, Python or R." />
+            <PageHeader title="Export data" />
 
             <div className="grid gap-4 sm:gap-6 xl:grid-cols-[1fr_20rem]">
                 <Card title="1. Choose the data">

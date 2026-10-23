@@ -28,7 +28,6 @@ export default function Alerts({ alerts, filters, counts }) {
 
             <PageHeader
                 title="Alerts"
-                subtitle="Raised automatically from sensor data and checked every minute."
                 actions={
                     auth.can.respond &&
                     counts.attention > 0 && (

@@ -1,6 +1,5 @@
 import { Head } from '@inertiajs/react';
 import { useLiveData } from '../../Components/Dashboard/hooks';
-import { timeAgo } from '../../Components/Dashboard/time';
 import PageHeader from '../../Components/PageHeader';
 import AppLayout from '../../Layouts/AppLayout';
 import SensorSummary from './components/SensorSummary';
@@ -14,7 +13,7 @@ export default function Sensors({ generatedAt, sensors, rooms }) {
         <>
             <Head title="Sensors" />
 
-            <PageHeader title="Sensors" subtitle={`Health of every connected device · updated ${timeAgo(generatedAt)}`} />
+            <PageHeader title="Sensors" />
 
             <div className={`space-y-4 transition-opacity sm:space-y-6 ${loading ? 'opacity-60' : ''}`}>
                 <SensorSummary sensors={sensors} />

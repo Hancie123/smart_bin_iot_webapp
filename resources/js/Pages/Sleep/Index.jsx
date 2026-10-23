@@ -1,8 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { useChartColors } from '../../Components/Dashboard/colors';
-import { useLiveData, useSettings } from '../../Components/Dashboard/hooks';
+import { useLiveData } from '../../Components/Dashboard/hooks';
 import StatTile from '../../Components/Dashboard/StatTile';
-import { formatHour } from '../../Components/Dashboard/time';
 import PageHeader from '../../Components/PageHeader';
 import SeverityIcon from '../../Components/ui/SeverityIcon';
 import AppLayout from '../../Layouts/AppLayout';
@@ -12,7 +11,6 @@ import { formatDuration } from './components/format';
 
 export default function Sleep({ nightCount, nights, hasBathroom }) {
     const colors = useChartColors();
-    const settings = useSettings();
     const loading = useLiveData();
 
     const complete = nights.filter((n) => n.hasData && !n.inProgress);
@@ -27,7 +25,6 @@ export default function Sleep({ nightCount, nights, hasBathroom }) {
 
             <PageHeader
                 title="Sleep & night"
-                subtitle={`Rest estimated from motion between ${formatHour(settings.night_start)} and ${formatHour(settings.night_end)}.`}
                 actions={
                     <div role="radiogroup" aria-label="Nights" className="grid grid-cols-3 rounded-md border border-hairline bg-surface p-1 text-sm sm:inline-grid">
                         {[7, 14, 30].map((n) => (

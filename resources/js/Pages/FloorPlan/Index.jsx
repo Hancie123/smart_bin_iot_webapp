@@ -33,7 +33,6 @@ export default function FloorPlanPage({ rooms, unassigned }) {
 
             <PageHeader
                 title="Floor plan"
-                subtitle="Each room shaded by how recently it saw movement."
                 actions={auth.can.manage && <Button href="/rooms" variant="secondary" icon="edit">Edit layout</Button>}
             />
 

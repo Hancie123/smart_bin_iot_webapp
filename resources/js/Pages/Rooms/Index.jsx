@@ -25,7 +25,6 @@ export default function Rooms({ rooms, unassigned, kinds }) {
 
             <PageHeader
                 title="Rooms"
-                subtitle="Name the rooms, mark bathrooms and bedrooms, place them on the floor plan, and assign sensors."
                 actions={
                     <Button icon="plus" onClick={() => setEditing({})}>
                         Add room

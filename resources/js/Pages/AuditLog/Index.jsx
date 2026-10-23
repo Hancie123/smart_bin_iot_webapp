@@ -7,7 +7,44 @@ import { EmptyState } from '../../Components/ui/Card';
 import Pagination from '../../Components/ui/Pagination';
 import AppLayout from '../../Layouts/AppLayout';
 
-const COLUMNS = ['When', 'User', 'Event', 'Action', 'IP address'];
+const COLUMNS = ['When', 'User', 'Action', 'Event', 'IP address'];
+
+// Each action is "<area>.<verb>": the area picks the icon, the verb reads as plain words.
+const AREAS = {
+    alert: { label: 'Alert', icon: 'bell' },
+    auth: { label: 'Sign-in', icon: 'lock' },
+    data: { label: 'Data', icon: 'download' },
+    report: { label: 'Report', icon: 'report' },
+    room: { label: 'Room', icon: 'home' },
+    sensor: { label: 'Sensor', icon: 'sensor' },
+    settings: { label: 'Settings', icon: 'settings' },
+    user: { label: 'User', icon: 'users' },
+};
+
+const VERBS = {
+    login: 'Signed in',
+    logout: 'Signed out',
+    failed: 'Failed sign-in',
+    acknowledged_all: 'Acknowledged all',
+    test_notification: 'Test notification',
+};
+
+// Only changes that add or remove something, and failed sign-ins, get a coloured dot.
+const TONES = {
+    created: 'var(--status-good)',
+    deleted: 'var(--status-critical)',
+    failed: 'var(--status-critical)',
+};
+
+function describeAction(action) {
+    const [area, verb = ''] = action.split('.');
+
+    return {
+        area: AREAS[area] ?? { label: area, icon: 'list' },
+        verb: VERBS[verb] ?? verb.charAt(0).toUpperCase() + verb.slice(1).replaceAll('_', ' '),
+        tone: TONES[verb],
+    };
+}
 
 export default function AuditLog({ entries, actions, filters }) {
     const [search, setSearch] = useState(filters.search ?? '');
@@ -35,7 +72,7 @@ export default function AuditLog({ entries, actions, filters }) {
         <>
             <Head title="Audit log" />
 
-            <PageHeader title="Audit log" subtitle="Sign-ins, alert responses, exports and every change to users, rooms and settings." />
+            <PageHeader title="Audit log" />
 
             <div className="space-y-3">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
@@ -51,11 +88,15 @@ export default function AuditLog({ entries, actions, filters }) {
                         className="h-9 w-full rounded-md border border-hairline bg-surface px-2.5 text-sm text-ink outline-none focus:border-[var(--accent)] sm:w-56"
                     >
                         <option value="">All actions</option>
-                        {actions.map((action) => (
-                            <option key={action} value={action}>
-                                {action}
-                            </option>
-                        ))}
+                        {actions.map((action) => {
+                            const { area, verb } = describeAction(action);
+
+                            return (
+                                <option key={action} value={action}>
+                                    {area.label}: {verb}
+                                </option>
+                            );
+                        })}
                     </select>
                     <label className="relative w-full sm:w-72">
                         <span className="sr-only">Search the audit log</span>
@@ -115,10 +156,10 @@ export default function AuditLog({ entries, actions, filters }) {
                                                     <span className="font-medium text-ink">{entry.user}</span>
                                                 </span>
                                             </td>
-                                            <td className="px-4 py-2.5 text-ink-2">{entry.description}</td>
                                             <td className="px-4 py-2.5 whitespace-nowrap">
-                                                <code className="rounded-md bg-wash px-2 py-1 font-mono text-xs text-ink-2 ring-1 ring-hairline ring-inset">{entry.action}</code>
+                                                <ActionCell action={entry.action} />
                                             </td>
+                                            <td className="px-4 py-2.5 text-ink-2">{entry.description}</td>
                                             <td className="py-2.5 pr-4 pl-4 font-mono text-xs whitespace-nowrap text-muted sm:pr-5">{entry.ip ?? '—'}</td>
                                         </tr>
                                     ))}
@@ -135,6 +176,25 @@ export default function AuditLog({ entries, actions, filters }) {
 }
 
 AuditLog.layout = (page) => <AppLayout>{page}</AppLayout>;
+
+function ActionCell({ action }) {
+    const { area, verb, tone } = describeAction(action);
+
+    return (
+        <span className="flex items-center gap-2.5" title={action}>
+            <span className="grid size-8 shrink-0 place-items-center rounded-md bg-wash text-ink-2 ring-1 ring-hairline ring-inset">
+                <Icon name={area.icon} className="size-4" />
+            </span>
+            <span>
+                <span className="flex items-center gap-1.5 font-medium text-ink">
+                    {tone && <span className="size-1.5 rounded-full" style={{ background: tone }} />}
+                    {verb}
+                </span>
+                <span className="mt-0.5 block text-xs text-muted">{area.label}</span>
+            </span>
+        </span>
+    );
+}
 
 function initials(name) {
     return name

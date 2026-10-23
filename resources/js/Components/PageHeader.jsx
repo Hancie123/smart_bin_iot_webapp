@@ -1,11 +1,24 @@
-export default function PageHeader({ eyebrow, title, subtitle, actions }) {
+/**
+ * The page's actions, right-aligned. The top bar's breadcrumb names the page, so the heading is
+ * for screen readers only unless `visible` asks for the full title block (the dashboard).
+ */
+export default function PageHeader({ title, actions, visible = false, eyebrow, subtitle }) {
+    if (visible) {
+        return (
+            <header className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    {eyebrow && <p className="text-xs font-medium text-accent-soft-ink">{eyebrow}</p>}
+                    <h1 className="text-xl leading-tight font-semibold tracking-tight text-ink">{title}</h1>
+                    {subtitle && <p className="mt-1 text-[13px] text-ink-2">{subtitle}</p>}
+                </div>
+                {actions}
+            </header>
+        );
+    }
+
     return (
-        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-                {eyebrow && <p className="text-sm font-medium text-accent-soft-ink">{eyebrow}</p>}
-                <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{title}</h1>
-                {subtitle && <p className="mt-1 text-sm text-ink-2">{subtitle}</p>}
-            </div>
+        <header className={actions ? 'mb-4 flex flex-wrap items-center justify-end gap-3' : undefined}>
+            <h1 className="sr-only">{title}</h1>
             {actions}
         </header>
     );
