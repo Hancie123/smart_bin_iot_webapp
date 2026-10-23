@@ -185,7 +185,7 @@ function Sidebar({ path }) {
                     <Logo withText={false} />
                     <span className="leading-tight">
                         <span className="block text-[15px] font-semibold tracking-tight text-ink">CareLink</span>
-                        <span className="block text-[11px] text-muted">Ambient care monitoring</span>
+                        <span className="block text-[11px] text-ink">Ambient care monitoring</span>
                     </span>
                 </Link>
             </div>
@@ -196,7 +196,7 @@ function Sidebar({ path }) {
 
                     return (
                         <div key={section.group}>
-                            <p className="mb-1 px-2.5 text-xs font-medium text-muted">{section.group}</p>
+                            <p className="mb-1 px-2.5 text-xs font-semibold text-ink">{section.group}</p>
                             <ul className="space-y-px">
                                 {items.map((item) => {
                                     const active = current?.item === item;
@@ -208,13 +208,13 @@ function Sidebar({ path }) {
                                                 href={item.ranged && range ? `${item.href}?range=${range}` : item.href}
                                                 aria-current={active ? 'page' : undefined}
                                                 className={`group relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors ${
-                                                    active ? 'bg-sidebar-active font-medium text-ink' : 'text-ink-2 hover:bg-wash hover:text-ink'
+                                                    active ? 'bg-sidebar-active font-semibold text-ink' : 'text-ink hover:bg-wash'
                                                 }`}
                                             >
                                                 {active && <span className="absolute inset-y-2 -left-3 w-[3px] rounded-r-full bg-accent" aria-hidden="true" />}
                                                 <Icon
                                                     name={item.icon}
-                                                    className={`size-4 shrink-0 ${active ? 'text-accent' : 'text-muted group-hover:text-ink-2'}`}
+                                                    className={`size-4 shrink-0 ${active ? 'text-accent' : 'text-ink'}`}
                                                 />
                                                 <span className="flex-1 truncate">{item.label}</span>
                                                 {badge > 0 && (
@@ -233,7 +233,7 @@ function Sidebar({ path }) {
             </nav>
 
             <div className="px-5 py-4">
-                <p className="flex items-start gap-2 text-[11px] leading-relaxed text-muted">
+                <p className="flex items-start gap-2 text-[11px] leading-relaxed text-ink">
                     <Icon name="shield" className="mt-px size-3.5 shrink-0" />
                     <span>Ambient sensors only. No cameras or microphones.</span>
                 </p>
