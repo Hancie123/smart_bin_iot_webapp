@@ -88,7 +88,7 @@ function Shell({ children }) {
                     onClick={() => setDrawerOpen(false)}
                 />
                 <aside
-                    className={`absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r border-hairline bg-surface shadow-2xl transition-transform duration-200 ${
+                    className={`absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-surface shadow-2xl transition-transform duration-200 ${
                         drawerOpen ? 'translate-x-0' : '-translate-x-full'
                     }`}
                 >
@@ -180,7 +180,7 @@ function Sidebar({ path }) {
 
     return (
         <div className="flex h-full flex-col">
-            <div className="flex h-14 shrink-0 items-center border-b border-hairline px-4">
+            <div className="flex h-14 shrink-0 items-center px-4">
                 <Link href="/" className="flex items-center gap-2.5 rounded-md">
                     <Logo withText={false} />
                     <span className="leading-tight">
@@ -232,7 +232,7 @@ function Sidebar({ path }) {
                 })}
             </nav>
 
-            <div className="border-t border-hairline px-5 py-3.5">
+            <div className="px-5 py-4">
                 <p className="flex items-start gap-2 text-[11px] leading-relaxed text-muted">
                     <Icon name="shield" className="mt-px size-3.5 shrink-0" />
                     <span>Ambient sensors only. No cameras or microphones.</span>
