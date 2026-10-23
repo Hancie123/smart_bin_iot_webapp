@@ -18,3 +18,9 @@ createInertiaApp({
         color: '#16a085',
     },
 });
+
+// Installable app + offline fallback. Only in production builds, so the dev server's hot
+// reloading is never served from cache.
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+}

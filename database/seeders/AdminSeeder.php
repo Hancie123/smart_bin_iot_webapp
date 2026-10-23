@@ -25,6 +25,7 @@ class AdminSeeder extends Seeder
         }
 
         $admin->name = env('ADMIN_NAME', 'CareLink Admin');
+        $admin->role = User::ROLE_ADMIN;
         $admin->email_verified_at ??= now();
 
         if (filled($password)) {

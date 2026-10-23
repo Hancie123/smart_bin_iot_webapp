@@ -1,19 +1,19 @@
 import { Head } from '@inertiajs/react';
 import { useMemo } from 'react';
 import { useChartColors } from '../../Components/Dashboard/colors';
-import { useLiveData } from '../../Components/Dashboard/hooks';
+import { isNightHour, useLiveData, useSettings } from '../../Components/Dashboard/hooks';
 import HourOfDayChart from '../../Components/Dashboard/HourOfDayChart';
 import RangeSelector from '../../Components/Dashboard/RangeSelector';
 import { RANGES } from '../../Components/Dashboard/time';
 import PageHeader from '../../Components/PageHeader';
 import AppLayout from '../../Layouts/AppLayout';
+import DeviationNotice from './components/DeviationNotice';
 import RoutineSummary from './components/RoutineSummary';
+import TodayVsTypicalChart from './components/TodayVsTypicalChart';
 
-// Night is 22:00–06:00 local time.
-const isNight = (hour) => hour >= 22 || hour < 6;
-
-export default function Routine({ range, activations }) {
+export default function Routine({ range, activations, comparison }) {
     const colors = useChartColors();
+    const settings = useSettings();
     const loading = useLiveData();
     const rangeLabel = RANGES.find((r) => r.value === range).label.toLowerCase();
 
@@ -24,16 +24,17 @@ export default function Routine({ range, activations }) {
             byHour[new Date(a.t).getHours()] += a.count;
         }
 
-        const dayHours = byHour.map((c, h) => ({ c, h })).filter(({ c, h }) => c > 0 && !isNight(h));
+        const night = (h) => isNightHour(h, settings);
+        const dayHours = byHour.map((c, h) => ({ c, h })).filter(({ c, h }) => c > 0 && !night(h));
 
         return {
             byHour,
             total: byHour.reduce((s, c) => s + c, 0),
-            night: byHour.reduce((s, c, h) => (isNight(h) ? s + c : s), 0),
+            night: byHour.reduce((s, c, h) => (night(h) ? s + c : s), 0),
             firstHour: dayHours[0]?.h ?? null,
             lastHour: dayHours.at(-1)?.h ?? null,
         };
-    }, [activations]);
+    }, [activations, settings]);
 
     return (
         <>
@@ -46,6 +47,10 @@ export default function Routine({ range, activations }) {
             />
 
             <div className={`space-y-4 transition-opacity sm:space-y-6 ${loading ? 'opacity-60' : ''}`}>
+                <DeviationNotice comparison={comparison} lowActivityPercent={settings.low_activity_percent} />
+
+                <TodayVsTypicalChart comparison={comparison} colors={colors} timezone={settings.timezone} />
+
                 <RoutineSummary {...stats} rangeLabel={rangeLabel} />
 
                 <HourOfDayChart activations={activations} colors={colors} />

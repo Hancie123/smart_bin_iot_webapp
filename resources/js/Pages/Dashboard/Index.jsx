@@ -10,14 +10,29 @@ import StatTile from '../../Components/Dashboard/StatTile';
 import { RANGES, formatDateTime, timeAgo } from '../../Components/Dashboard/time';
 import PageHeader from '../../Components/PageHeader';
 import AppLayout from '../../Layouts/AppLayout';
+import LivePresence from './components/LivePresence';
+import OpenAlerts from './components/OpenAlerts';
 import TemperatureTile from './components/TemperatureTile';
 
-export default function Dashboard({ range, since, generatedAt, activations, environment, lastMotion, latestEnvironment, sensors }) {
+export default function Dashboard({
+    range,
+    since,
+    generatedAt,
+    activations,
+    previousTotal,
+    environment,
+    lastMotion,
+    latestEnvironment,
+    sensors,
+    rooms,
+    openAlerts,
+}) {
     const { auth } = usePage().props;
     const colors = useChartColors();
     const loading = useLiveData();
     const slots = useLocationSlots(sensors, activations, environment);
     const now = new Date(generatedAt).getTime();
+    const rangeLabel = RANGES.find((r) => r.value === range).label.toLowerCase();
 
     const totalActivations = activations.reduce((sum, a) => sum + a.count, 0);
     const query = `?range=${range}`;
@@ -29,7 +44,7 @@ export default function Dashboard({ range, since, generatedAt, activations, envi
             <PageHeader
                 eyebrow={`${greeting()}, ${auth.user.name.split(' ')[0]}`}
                 title="Home activity overview"
-                subtitle={`Updated ${timeAgo(generatedAt)} · refreshes every 30 seconds`}
+                subtitle={`Updated ${timeAgo(generatedAt)}`}
                 actions={<RangeSelector range={range} />}
             />
 
@@ -39,7 +54,7 @@ export default function Dashboard({ range, since, generatedAt, activations, envi
                         icon="activity"
                         label="Motion activations"
                         value={totalActivations.toLocaleString()}
-                        detail={RANGES.find((r) => r.value === range).label.toLowerCase()}
+                        delta={{ value: totalActivations, previous: previousTotal, label: rangeLabel.replace('last', 'previous') }}
                     />
                     <StatTile
                         icon="clock"
@@ -50,6 +65,11 @@ export default function Dashboard({ range, since, generatedAt, activations, envi
                     <TemperatureTile readings={latestEnvironment} now={now} />
                     <SensorsTile sensors={sensors} />
                 </section>
+
+                <div className="grid gap-4 sm:gap-6 xl:grid-cols-2">
+                    <LivePresence rooms={rooms} />
+                    <OpenAlerts alerts={openAlerts} />
+                </div>
 
                 <ActivityChart
                     activations={activations}

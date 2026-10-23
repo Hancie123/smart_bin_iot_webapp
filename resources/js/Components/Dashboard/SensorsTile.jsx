@@ -1,8 +1,6 @@
 import StatTile from './StatTile';
 import StatusBadge from './StatusBadge';
 
-export const COLD_THRESHOLD = 18;
-
 export default function SensorsTile({ sensors }) {
     const online = sensors.filter((s) => s.online).length;
 

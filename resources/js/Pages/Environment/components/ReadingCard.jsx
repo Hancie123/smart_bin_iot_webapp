@@ -1,4 +1,4 @@
-import { COLD_THRESHOLD } from '../../../Components/Dashboard/SensorsTile';
+import { useSettings } from '../../../Components/Dashboard/hooks';
 import StatusBadge from '../../../Components/Dashboard/StatusBadge';
 import { timeAgo } from '../../../Components/Dashboard/time';
 import Icon from '../../../Components/Icon';
@@ -7,7 +7,8 @@ import Icon from '../../../Components/Icon';
  * The latest temperature and humidity for one room.
  */
 export default function ReadingCard({ reading, now, color }) {
-    const cold = reading.temperature !== null && reading.temperature < COLD_THRESHOLD;
+    const coldThreshold = Number(useSettings().cold_threshold);
+    const cold = reading.temperature !== null && reading.temperature < coldThreshold;
 
     return (
         <div className="rounded-lg border border-hairline bg-surface p-4 sm:p-5">
@@ -42,7 +43,7 @@ export default function ReadingCard({ reading, now, color }) {
 
             <div className="mt-3 min-h-5">
                 {cold ? (
-                    <StatusBadge status="warning">Below {COLD_THRESHOLD}°C</StatusBadge>
+                    <StatusBadge status="warning">Below {coldThreshold}°C</StatusBadge>
                 ) : (
                     reading.temperature !== null && <StatusBadge status="good">Comfortable</StatusBadge>
                 )}

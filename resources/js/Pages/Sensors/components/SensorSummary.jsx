@@ -1,15 +1,15 @@
 import SensorsTile from '../../../Components/Dashboard/SensorsTile';
 import StatTile from '../../../Components/Dashboard/StatTile';
 import StatusBadge from '../../../Components/Dashboard/StatusBadge';
-
-const LOW_BATTERY = 20;
+import { useSettings } from '../../../Components/Dashboard/hooks';
 
 /**
  * Device health at a glance: online, offline, low battery and unplaced sensors.
  */
 export default function SensorSummary({ sensors }) {
+    const lowBattery = Number(useSettings().low_battery);
     const offline = sensors.filter((s) => !s.online);
-    const lowBattery = sensors.filter((s) => s.battery !== null && s.battery <= LOW_BATTERY);
+    const lowBatterySensors = sensors.filter((s) => s.battery !== null && s.battery <= lowBattery);
     const unassigned = sensors.filter((s) => s.room === null);
 
     return (
@@ -24,9 +24,9 @@ export default function SensorSummary({ sensors }) {
             <StatTile
                 icon="bell"
                 label="Low battery"
-                value={lowBattery.length}
-                status={lowBattery.length > 0 && <StatusBadge status="warning">{LOW_BATTERY}% or less</StatusBadge>}
-                detail={lowBattery.length ? lowBattery.map((s) => s.deviceId).join(', ') : 'All batteries healthy'}
+                value={lowBatterySensors.length}
+                status={lowBatterySensors.length > 0 && <StatusBadge status="warning">{lowBattery}% or less</StatusBadge>}
+                detail={lowBatterySensors.length ? lowBatterySensors.map((s) => s.deviceId).join(', ') : 'All batteries healthy'}
             />
             <StatTile
                 icon="overview"

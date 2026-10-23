@@ -2,6 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Alert;
+use App\Support\ListenerStatus;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -35,11 +38,22 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user()?->only('id', 'name', 'email'),
+                'user' => $user?->only('id', 'name', 'email', 'role'),
+                'can' => [
+                    'manage' => (bool) $user?->isAdmin(),
+                    'respond' => (bool) $user?->canRespond(),
+                ],
             ],
+            'flash' => fn () => $request->session()->get('success'),
+            // Data for the app shell (alert bell, collector status, thresholds) on every page.
+            'alertCount' => fn () => $user ? Alert::needsAttention()->count() : 0,
+            'collector' => fn () => $user ? ListenerStatus::status() : null,
+            'settings' => fn () => $user ? Settings::public() : null,
         ];
     }
 }

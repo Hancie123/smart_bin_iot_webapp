@@ -9,8 +9,9 @@ import { RANGES, formatDateTime, timeAgo } from '../../Components/Dashboard/time
 import PageHeader from '../../Components/PageHeader';
 import AppLayout from '../../Layouts/AppLayout';
 import LocationBreakdown from './components/LocationBreakdown';
+import TransitionList from './components/TransitionList';
 
-export default function Activity({ range, since, generatedAt, activations, lastMotionByLocation, sensors }) {
+export default function Activity({ range, since, generatedAt, activations, previousTotal, lastMotionByLocation, transitions, sensors }) {
     const colors = useChartColors();
     const loading = useLiveData();
     const slots = useLocationSlots(sensors, activations);
@@ -50,7 +51,12 @@ export default function Activity({ range, since, generatedAt, activations, lastM
 
             <div className={`space-y-4 transition-opacity sm:space-y-6 ${loading ? 'opacity-60' : ''}`}>
                 <section aria-label="Summary" className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 xl:grid-cols-3">
-                    <StatTile icon="activity" label="Total activations" value={total.toLocaleString()} detail={rangeLabel} />
+                    <StatTile
+                        icon="activity"
+                        label="Total activations"
+                        value={total.toLocaleString()}
+                        delta={{ value: total, previous: previousTotal, label: rangeLabel.replace('last', 'previous') }}
+                    />
                     <StatTile
                         icon="overview"
                         label="Most active location"
@@ -67,7 +73,10 @@ export default function Activity({ range, since, generatedAt, activations, lastM
 
                 <ActivityChart activations={activations} since={since} until={generatedAt} range={range} slots={slots} colors={colors} />
 
-                <LocationBreakdown locations={locations} total={total} rangeLabel={rangeLabel} colors={colors} slots={slots} now={now} />
+                <div className="grid gap-4 sm:gap-6 xl:grid-cols-2">
+                    <LocationBreakdown locations={locations} total={total} rangeLabel={rangeLabel} colors={colors} slots={slots} now={now} />
+                    <TransitionList transitions={transitions} colors={colors} slots={slots} />
+                </div>
             </div>
         </>
     );

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Room;
 use App\Models\Sensor;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -16,16 +17,6 @@ class SensorAnalytics
         '24h' => ['hours' => 24, 'env_bin' => '15 minutes'],
         '7d' => ['hours' => 24 * 7, 'env_bin' => '2 hours'],
         '30d' => ['hours' => 24 * 30, 'env_bin' => '6 hours'],
-    ];
-
-    /**
-     * How long a sensor may stay silent before it counts as offline. Zigbee motion sensors only
-     * report on motion or on their periodic battery check-in; the wired sensors publish every minute.
-     */
-    protected const OFFLINE_AFTER_MINUTES = [
-        Sensor::TYPE_ZIGBEE_MOTION => 120,
-        Sensor::TYPE_IR_MOTION => 120,
-        Sensor::TYPE_ENVIRONMENT => 5,
     ];
 
     public readonly string $range;
@@ -186,14 +177,87 @@ class SensorAnalytics
                 'id' => $sensor->id,
                 'deviceId' => $sensor->device_id,
                 'type' => $sensor->type,
+                'roomId' => $sensor->room_id,
                 'room' => $sensor->room?->name,
                 'battery' => $sensor->battery,
                 'linkQuality' => $sensor->link_quality,
                 'lastSeenAt' => $sensor->last_seen_at?->toIso8601ZuluString(),
-                'online' => $sensor->last_seen_at !== null
-                    && $sensor->last_seen_at->gte($this->now->subMinutes(self::OFFLINE_AFTER_MINUTES[$sensor->type] ?? 120)),
+                'online' => self::isOnline($sensor, $this->now),
             ])
             ->all();
+    }
+
+    /**
+     * Whether a sensor has reported recently enough. Zigbee motion sensors only report on motion
+     * or their periodic battery check-in; the wired sensors publish every minute.
+     */
+    public static function isOnline(Sensor $sensor, ?CarbonImmutable $now = null): bool
+    {
+        $minutes = $sensor->type === Sensor::TYPE_ENVIRONMENT
+            ? Settings::get('offline_environment_minutes')
+            : Settings::get('offline_motion_minutes');
+
+        return $sensor->last_seen_at !== null
+            && $sensor->last_seen_at->gte(($now ?? CarbonImmutable::now())->subMinutes((int) $minutes));
+    }
+
+    /**
+     * Activations in the equally long period just before this window, for "vs previous" deltas.
+     */
+    public function previousActivationTotal(): int
+    {
+        $length = self::RANGES[$this->range]['hours'];
+
+        return app(CareInsights::class)->activationCount($this->since->subHours($length), $this->since);
+    }
+
+    /**
+     * Per-room live state for the floor plan: last motion, whether it is occupied now, and the
+     * latest environment reading.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function roomStates(): array
+    {
+        $motion = collect(DB::select(<<<'SQL'
+            SELECT s.room_id, max(m.time) FILTER (WHERE m.occupancy) AS last_motion
+            FROM motion_events m
+            JOIN sensors s ON s.id = m.sensor_id
+            WHERE s.room_id IS NOT NULL
+            GROUP BY s.room_id
+            SQL))->keyBy('room_id');
+
+        // A room is occupied while any of its motion sensors' latest state is occupancy = true.
+        $occupied = collect(DB::select(<<<'SQL'
+            SELECT DISTINCT s.room_id
+            FROM sensors s
+            JOIN LATERAL (
+                SELECT occupancy, time FROM motion_events WHERE sensor_id = s.id ORDER BY time DESC LIMIT 1
+            ) latest ON true
+            WHERE s.room_id IS NOT NULL AND latest.occupancy AND latest.time >= now() - interval '10 minutes'
+            SQL))->pluck('room_id')->flip();
+
+        $environment = collect(DB::select(<<<'SQL'
+            SELECT DISTINCT ON (s.room_id) s.room_id, e.time, e.temperature, e.humidity
+            FROM environment_readings e
+            JOIN sensors s ON s.id = e.sensor_id
+            WHERE s.room_id IS NOT NULL
+            ORDER BY s.room_id, e.time DESC
+            SQL))->keyBy('room_id');
+
+        return Room::withCount('sensors')->orderBy('name')->get()->map(fn (Room $room) => [
+            'id' => $room->id,
+            'name' => $room->name,
+            'kind' => $room->kind,
+            'plan' => $room->plan_x === null ? null : [
+                'x' => $room->plan_x, 'y' => $room->plan_y, 'w' => $room->plan_w, 'h' => $room->plan_h,
+            ],
+            'sensorCount' => $room->sensors_count,
+            'lastMotion' => ($t = $motion[$room->id]->last_motion ?? null) ? $this->iso($t) : null,
+            'occupied' => $occupied->has($room->id),
+            'temperature' => isset($environment[$room->id]->temperature) ? (float) $environment[$room->id]->temperature : null,
+            'humidity' => isset($environment[$room->id]->humidity) ? (float) $environment[$room->id]->humidity : null,
+        ])->all();
     }
 
     protected function iso(string $timestamp): string

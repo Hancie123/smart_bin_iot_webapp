@@ -3,10 +3,11 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Too
 import { orderedSeries } from './ActivityChart';
 import ChartCard, { ChartTooltip, DataTable, Legend } from './ChartCard';
 import { OTHER, seriesFor } from './colors';
+import { useSettings } from './hooks';
 import { formatDateTime, formatTick } from './time';
 
 const METRICS = {
-    temperature: { title: 'Temperature', unit: '°C', threshold: 18, thresholdLabel: '18°C' },
+    temperature: { title: 'Temperature', unit: '°C', hasThreshold: true },
     humidity: { title: 'Humidity', unit: '%' },
 };
 
@@ -15,7 +16,10 @@ const METRICS = {
  * separate charts so each keeps a single y-axis.
  */
 export default function EnvironmentChart({ metric, readings, since, until, range, slots, colors, detailsHref }) {
-    const { title, unit, threshold, thresholdLabel } = METRICS[metric];
+    const { title, unit, hasThreshold } = METRICS[metric];
+    const settings = useSettings();
+    const threshold = hasThreshold ? Number(settings.cold_threshold) : null;
+    const thresholdLabel = `${threshold}°C`;
 
     const { data, series } = useMemo(() => {
         const series = orderedSeries(

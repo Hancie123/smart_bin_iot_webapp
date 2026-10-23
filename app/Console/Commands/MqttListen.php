@@ -2,9 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Events\SensorActivity;
 use App\Models\EnvironmentReading;
 use App\Models\MotionEvent;
 use App\Models\Sensor;
+use App\Support\ListenerStatus;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -27,6 +29,16 @@ class MqttListen extends Command
         $this->info('Connected to MQTT broker '.config('mqtt-client.connections.default.host').', listening...');
 
         $this->subscribe($mqtt);
+
+        // Heartbeat so the dashboard and alert rules can tell when collection has stopped.
+        ListenerStatus::heartbeat();
+        $lastHeartbeat = microtime(true);
+        $mqtt->registerLoopEventHandler(function () use (&$lastHeartbeat) {
+            if (microtime(true) - $lastHeartbeat >= 30) {
+                $this->safely('heartbeat', '', fn () => ListenerStatus::heartbeat());
+                $lastHeartbeat = microtime(true);
+            }
+        });
 
         // The persistent session should keep subscriptions across reconnects, but resubscribing is
         // idempotent and covers a broker restart that lost the session.
@@ -136,6 +148,8 @@ class MqttListen extends Command
             'humidity' => $humidity,
         ]);
 
+        $this->broadcast($sensor, 'environment', ['temperature' => $temperature, 'humidity' => $humidity]);
+
         $this->line(sprintf(
             '<fg=cyan>env</> %s: %s°C, %s%%',
             $sensor->device_id,
@@ -152,11 +166,35 @@ class MqttListen extends Command
             'occupancy' => $occupancy,
         ]);
 
+        $this->broadcast($sensor, 'motion', ['occupancy' => $occupancy]);
+
         $this->line(sprintf(
             '<fg=yellow>motion</> %s: %s',
             $sensor->device_id,
             $occupancy ? 'detected' : 'clear',
         ));
+    }
+
+    /**
+     * Push the reading to open dashboards. Storage has already succeeded, so a stopped Reverb
+     * server only costs the live update, never the data.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    protected function broadcast(Sensor $sensor, string $kind, array $payload): void
+    {
+        ListenerStatus::messageReceived();
+
+        // A statement closure, so the broadcast (sent when the pending broadcast is destroyed)
+        // happens inside rescue().
+        rescue(function () use ($sensor, $kind, $payload) {
+            broadcast(new SensorActivity($kind, [
+                'deviceId' => $sensor->device_id,
+                'roomId' => $sensor->room_id,
+                'location' => $sensor->room?->name ?? $sensor->device_id,
+                ...$payload,
+            ]));
+        }, report: false);
     }
 
     /**

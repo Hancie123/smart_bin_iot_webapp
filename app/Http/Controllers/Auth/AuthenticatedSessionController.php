@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,18 +26,22 @@ class AuthenticatedSessionController extends Controller
         ]);
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            Audit::log('auth.failed', "Failed sign-in for {$credentials['email']}", ['email' => $credentials['email']]);
+
             throw ValidationException::withMessages([
                 'email' => __('auth.failed'),
             ]);
         }
 
         $request->session()->regenerate();
+        Audit::log('auth.login', 'Signed in');
 
         return redirect()->intended(route('dashboard'));
     }
 
     public function destroy(Request $request): RedirectResponse
     {
+        Audit::log('auth.logout', 'Signed out');
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();

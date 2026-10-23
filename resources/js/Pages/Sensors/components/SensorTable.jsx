@@ -1,5 +1,8 @@
+import { router, usePage } from '@inertiajs/react';
 import StatusBadge from '../../../Components/Dashboard/StatusBadge';
+import { useSettings } from '../../../Components/Dashboard/hooks';
 import { formatDateTime, timeAgo } from '../../../Components/Dashboard/time';
+import Icon from '../../../Components/Icon';
 
 const TYPE_LABELS = {
     zigbee_motion: 'Zigbee motion',
@@ -7,7 +10,10 @@ const TYPE_LABELS = {
     environment: 'Temperature & humidity',
 };
 
-export default function SensorTable({ sensors, now }) {
+export default function SensorTable({ sensors, rooms, now }) {
+    const { auth } = usePage().props;
+    const manage = auth.can.manage;
+
     return (
         <section className="rounded-lg border border-hairline bg-surface p-4 sm:p-5">
             <header className="mb-3">
@@ -30,7 +36,8 @@ export default function SensorTable({ sensors, now }) {
                                 <div className="min-w-0">
                                     <p className="truncate text-sm font-medium text-ink">{s.deviceId}</p>
                                     <p className="text-xs text-ink-2">
-                                        {TYPE_LABELS[s.type] ?? s.type} · {s.room ?? 'Unassigned'}
+                                        {TYPE_LABELS[s.type] ?? s.type}
+                                        {!manage && ` · ${s.room ?? 'Unassigned'}`}
                                     </p>
                                 </div>
                                 <StatusBadge status={s.online ? 'good' : 'critical'}>{s.online ? 'Online' : 'Offline'}</StatusBadge>
@@ -40,6 +47,12 @@ export default function SensorTable({ sensors, now }) {
                                 <MobileStat label="Link" value={s.linkQuality ?? '—'} />
                                 <MobileStat label="Last seen" value={timeAgo(s.lastSeenAt, now)} />
                             </dl>
+                            {manage && (
+                                <div className="mt-2 flex gap-2">
+                                    <RoomSelect sensor={s} rooms={rooms} />
+                                    <DeleteButton sensor={s} />
+                                </div>
+                            )}
                         </li>
                     ))}
                 </ul>
@@ -53,7 +66,8 @@ export default function SensorTable({ sensors, now }) {
                                 <th className="py-2 pr-4 text-right font-medium">Battery</th>
                                 <th className="py-2 pr-4 text-right font-medium">Link</th>
                                 <th className="py-2 pr-4 font-medium">Last seen</th>
-                                <th className="py-2 font-medium">Status</th>
+                                <th className="py-2 pr-4 font-medium">Status</th>
+                                {manage && <th className="py-2 font-medium"><span className="sr-only">Actions</span></th>}
                             </tr>
                         </thead>
                         <tbody>
@@ -61,7 +75,9 @@ export default function SensorTable({ sensors, now }) {
                                 <tr key={s.id} className="border-t border-hairline">
                                     <td className="py-2 pr-4 font-medium text-ink">{s.deviceId}</td>
                                     <td className="py-2 pr-4 text-ink-2">{TYPE_LABELS[s.type] ?? s.type}</td>
-                                    <td className="py-2 pr-4 text-ink-2">{s.room ?? <span className="text-muted">Unassigned</span>}</td>
+                                    <td className="py-2 pr-4 text-ink-2">
+                                        {manage ? <RoomSelect sensor={s} rooms={rooms} /> : (s.room ?? <span className="text-muted">Unassigned</span>)}
+                                    </td>
                                     <td className="py-2 pr-4 text-right tabular-nums text-ink-2">
                                         {s.battery === null ? '—' : <BatteryValue value={s.battery} />}
                                     </td>
@@ -69,11 +85,16 @@ export default function SensorTable({ sensors, now }) {
                                     <td className="py-2 pr-4 text-ink-2" title={formatDateTime(s.lastSeenAt)}>
                                         {timeAgo(s.lastSeenAt, now)}
                                     </td>
-                                    <td className="py-2">
+                                    <td className="py-2 pr-4">
                                         <StatusBadge status={s.online ? 'good' : 'critical'}>
                                             {s.online ? 'Online' : 'Offline'}
                                         </StatusBadge>
                                     </td>
+                                    {manage && (
+                                        <td className="py-2 text-right">
+                                            <DeleteButton sensor={s} />
+                                        </td>
+                                    )}
                                 </tr>
                             ))}
                         </tbody>
@@ -82,6 +103,38 @@ export default function SensorTable({ sensors, now }) {
                 </>
             )}
         </section>
+    );
+}
+
+function RoomSelect({ sensor, rooms }) {
+    return (
+        <select
+            aria-label={`Room for ${sensor.deviceId}`}
+            value={sensor.roomId ?? ''}
+            onChange={(e) => router.put(`/sensors/${sensor.id}`, { room_id: e.target.value || null }, { preserveScroll: true })}
+            className="h-8 w-full min-w-32 rounded-md border border-hairline bg-surface px-2 text-sm text-ink outline-none focus:border-[var(--accent)] focus:ring-3 focus:ring-[var(--accent-soft)]"
+        >
+            <option value="">Unassigned</option>
+            {rooms.map((room) => (
+                <option key={room.id} value={room.id}>
+                    {room.name}
+                </option>
+            ))}
+        </select>
+    );
+}
+
+function DeleteButton({ sensor }) {
+    const remove = () => {
+        if (confirm(`Delete ${sensor.deviceId} and all of its readings? This cannot be undone. A sensor that is still running will register again on its next message.`)) {
+            router.delete(`/sensors/${sensor.id}`, { preserveScroll: true });
+        }
+    };
+
+    return (
+        <button type="button" onClick={remove} className="grid size-8 shrink-0 place-items-center rounded-md text-muted hover:bg-wash hover:text-ink" aria-label={`Delete ${sensor.deviceId}`}>
+            <Icon name="trash" className="size-4" />
+        </button>
     );
 }
 
@@ -95,7 +148,7 @@ function MobileStat({ label, value }) {
 }
 
 function BatteryValue({ value }) {
-    if (value <= 20) {
+    if (value <= Number(useSettings().low_battery)) {
         return <StatusBadge status="warning">{value}%</StatusBadge>;
     }
 
