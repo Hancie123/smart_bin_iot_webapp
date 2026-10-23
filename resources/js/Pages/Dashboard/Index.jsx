@@ -6,7 +6,7 @@ import EnvironmentChart from '../../Components/Dashboard/EnvironmentChart';
 import { useLiveData, useLocationSlots, useSettings } from '../../Components/Dashboard/hooks';
 import RangeSelector from '../../Components/Dashboard/RangeSelector';
 import StatusBadge from '../../Components/Dashboard/StatusBadge';
-import { RANGES, bucketStarts, floorToBucket, formatDateTime, timeAgo } from '../../Components/Dashboard/time';
+import { RANGES, bucketStarts, floorToBucket, timeAgo } from '../../Components/Dashboard/time';
 import PageHeader from '../../Components/PageHeader';
 import AppLayout from '../../Layouts/AppLayout';
 import LivePresence from './components/LivePresence';
@@ -54,6 +54,7 @@ export default function Dashboard({
             activity: [...buckets.values()],
             temperature: averageOverTime(environment, 'temperature'),
             humidity: averageOverTime(environment, 'humidity'),
+            quiet: quietOverTime(activations, since, generatedAt),
         };
     }, [activations, environment, since, generatedAt, range]);
 
@@ -91,6 +92,7 @@ export default function Dashboard({
                         icon="clock"
                         label="Time since motion"
                         value={quietHours === null ? '—' : formatDuration(quietHours)}
+                        trend={trends.quiet}
                         meter={
                             quietHours !== null && {
                                 value: quietHours,
@@ -98,7 +100,6 @@ export default function Dashboard({
                                 label: `Inactivity alert after ${settings.inactivity_hours} h`,
                             }
                         }
-                        detail={lastMotion ? `${lastMotion.location} · ${formatDateTime(lastMotion.t)}` : 'No motion recorded yet'}
                     />
                     <TrendTile
                         icon="thermometer"
@@ -108,13 +109,8 @@ export default function Dashboard({
                         trend={trends.temperature}
                         status={
                             temperatures.length > 0 &&
-                            (cold.length > 0 ? (
-                                <StatusBadge status="warning">Below {coldThreshold}°C in {cold.map((r) => r.location).join(', ')}</StatusBadge>
-                            ) : (
-                                <StatusBadge status="good">Comfortable</StatusBadge>
-                            ))
+                            cold.length > 0 && <StatusBadge status="warning">Below {coldThreshold}°C in {cold.map((r) => r.location).join(', ')}</StatusBadge>
                         }
-                        detail={temperatures.length > 1 ? `Average of ${temperatures.length} rooms` : temperatures[0]?.location}
                     />
                     <TrendTile
                         icon="droplet"
@@ -124,13 +120,10 @@ export default function Dashboard({
                         trend={trends.humidity}
                         status={
                             humidityNow !== null &&
-                            (humidityNow < HUMIDITY_BAND[0] || humidityNow > HUMIDITY_BAND[1] ? (
+                            (humidityNow < HUMIDITY_BAND[0] || humidityNow > HUMIDITY_BAND[1]) && (
                                 <StatusBadge status="warning">{humidityNow < HUMIDITY_BAND[0] ? 'Dry' : 'Humid'}, outside 40–60%</StatusBadge>
-                            ) : (
-                                <StatusBadge status="good">Within 40–60%</StatusBadge>
-                            ))
+                            )
                         }
-                        detail={humidities.length > 1 ? `Average of ${humidities.length} rooms` : humidities[0]?.location}
                     />
                 </section>
 
@@ -207,6 +200,26 @@ function averageOverTime(readings, metric) {
     return [...byTime]
         .sort(([a], [b]) => new Date(a) - new Date(b))
         .map(([, values]) => mean(values));
+}
+
+/**
+ * Hours since the last movement, sampled hourly across the range: rises through quiet spells and
+ * drops to zero on motion, so long gaps stand out as peaks.
+ */
+function quietOverTime(activations, since, until) {
+    const times = activations.map((a) => new Date(a.t).getTime()).sort((a, b) => a - b);
+    const end = new Date(until).getTime();
+    const samples = [];
+    let next = 0;
+    let last = null;
+
+    for (let t = new Date(since).getTime(); t <= end + 3_599_999; t += 3_600_000) {
+        const at = Math.min(t, end);
+        while (next < times.length && times[next] <= at) last = times[next++];
+        samples.push(last === null ? null : (at - last) / 3_600_000);
+    }
+
+    return samples;
 }
 
 function formatDuration(hours) {
