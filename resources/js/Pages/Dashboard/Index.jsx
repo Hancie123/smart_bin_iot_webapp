@@ -14,6 +14,7 @@ import OpenAlerts from './components/OpenAlerts';
 import RoomActivity from './components/RoomActivity';
 import RoutineHeatmap from './components/RoutineHeatmap';
 import StatusOverview from './components/StatusOverview';
+import TemperatureHeatmap from './components/TemperatureHeatmap';
 import TrendTile from './components/TrendTile';
 
 const HUMIDITY_BAND = [40, 60];
@@ -154,7 +155,10 @@ export default function Dashboard({
                     <RoomActivity activations={activations} slots={slots} colors={colors} detailsHref={`/activity${query}`} />
                 </div>
 
-                <RoutineHeatmap activations={activations} since={since} until={generatedAt} detailsHref={`/routine${query}`} />
+                <div className="grid gap-4 sm:gap-5 2xl:grid-cols-2">
+                    <RoutineHeatmap activations={activations} since={since} until={generatedAt} detailsHref={`/routine${query}`} />
+                    <TemperatureHeatmap readings={environment} since={since} until={generatedAt} detailsHref={`/environment${query}`} />
+                </div>
 
                 <div className="grid gap-4 sm:gap-5 xl:grid-cols-2">
                     {['temperature', 'humidity'].map((metric) => (
