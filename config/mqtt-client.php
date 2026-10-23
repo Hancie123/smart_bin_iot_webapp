@@ -49,7 +49,8 @@ return [
             // A clean session will let the broker forget about subscriptions and
             // queued messages when the client disconnects. Also, if available,
             // data of a previous session will be deleted when connecting.
-            'use_clean_session' => env('MQTT_CLEAN_SESSION', true),
+            // Must be false while auto_reconnect is enabled (php-mqtt refuses the combination).
+            'use_clean_session' => env('MQTT_CLEAN_SESSION', false),
 
             // Whether logging shall be enabled. The default logger will be used
             // with the log level as configured.
@@ -105,13 +106,14 @@ return [
 
                 // The interval (in seconds) in which the client will send a ping to the broker,
                 // if no other message has been sent.
-                'keep_alive_interval' => env('MQTT_KEEP_ALIVE_INTERVAL', 10),
+                'keep_alive_interval' => env('MQTT_KEEP_ALIVE_INTERVAL', 30),
 
-                // Additional settings for the optional auto-reconnect. The delay between reconnect attempts is in seconds.
+                // Additional settings for the optional auto-reconnect. The client sleeps for
+                // the delay in milliseconds (usleep(delay * 1000)), despite the upstream docs.
                 'auto_reconnect' => [
-                    'enabled' => env('MQTT_AUTO_RECONNECT_ENABLED', false),
-                    'max_reconnect_attempts' => env('MQTT_AUTO_RECONNECT_MAX_RECONNECT_ATTEMPTS', 3),
-                    'delay_between_reconnect_attempts' => env('MQTT_AUTO_RECONNECT_DELAY_BETWEEN_RECONNECT_ATTEMPTS', 0),
+                    'enabled' => env('MQTT_AUTO_RECONNECT_ENABLED', true),
+                    'max_reconnect_attempts' => env('MQTT_AUTO_RECONNECT_MAX_RECONNECT_ATTEMPTS', 20),
+                    'delay_between_reconnect_attempts' => env('MQTT_AUTO_RECONNECT_DELAY_BETWEEN_RECONNECT_ATTEMPTS', 5000),
                 ],
 
             ],

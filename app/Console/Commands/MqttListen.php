@@ -9,6 +9,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
+use PhpMqtt\Client\Contracts\MqttClient;
 use PhpMqtt\Client\Facades\MQTT;
 use Throwable;
 
@@ -25,6 +26,25 @@ class MqttListen extends Command
 
         $this->info('Connected to MQTT broker '.config('mqtt-client.connections.default.host').', listening...');
 
+        $this->subscribe($mqtt);
+
+        // The persistent session should keep subscriptions across reconnects, but resubscribing is
+        // idempotent and covers a broker restart that lost the session.
+        $mqtt->registerConnectedEventHandler(function (MqttClient $client, bool $isAutoReconnect) {
+            if ($isAutoReconnect) {
+                $this->warn('Reconnected to MQTT broker, resubscribing...');
+                $this->subscribe($client);
+            }
+        });
+
+        $mqtt->loop(true);
+        $mqtt->disconnect();
+
+        return self::SUCCESS;
+    }
+
+    protected function subscribe(MqttClient $mqtt): void
+    {
         // zigbee2mqtt/<friendly_name>; bridge topics and sub-topics (e.g. /availability) are ignored.
         $mqtt->subscribe('zigbee2mqtt/+', fn (string $topic, string $message) => $this->safely($topic, $message, function () use ($topic, $message) {
             $this->handleZigbee($topic, $message);
@@ -39,11 +59,6 @@ class MqttListen extends Command
         $mqtt->subscribe('carelink/env/+', fn (string $topic, string $message) => $this->safely($topic, $message, function () use ($topic, $message) {
             $this->handleEnvironment($topic, $message);
         }));
-
-        $mqtt->loop(true);
-        $mqtt->disconnect();
-
-        return self::SUCCESS;
     }
 
     /**
