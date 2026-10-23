@@ -6,7 +6,7 @@ import Icon from '../../../Components/Icon';
  */
 export default function TrendTile({ icon, label, value, unit, delta, trend, meter, status, detail }) {
     return (
-        <div className="flex flex-col rounded-md border border-hairline bg-surface px-4 py-3.5 shadow-card">
+        <div className="flex flex-col rounded-md border border-hairline bg-surface px-4 py-3.5">
             <div className="flex items-center gap-2 text-ink-2">
                 <Icon name={icon} className="size-3.5 text-muted" />
                 <p className="text-xs font-medium">{label}</p>

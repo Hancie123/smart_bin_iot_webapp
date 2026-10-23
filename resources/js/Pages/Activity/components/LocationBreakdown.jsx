@@ -5,7 +5,7 @@ import { timeAgo } from '../../../Components/Dashboard/time';
  */
 export default function LocationBreakdown({ locations, total, rangeLabel, colors, slots, now }) {
     return (
-        <section className="rounded-md border border-hairline bg-surface shadow-card p-4 sm:p-5">
+        <section className="rounded-md border border-hairline bg-surface p-4 sm:p-5">
             <header className="mb-4">
                 <h2 className="text-sm font-semibold text-ink">By location</h2>
                 <p className="mt-0.5 text-xs text-ink-2">Share of activations {rangeLabel}, and the most recent motion in each</p>

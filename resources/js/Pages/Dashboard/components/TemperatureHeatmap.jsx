@@ -52,7 +52,7 @@ export default function TemperatureHeatmap({ readings, since, until, detailsHref
     };
 
     return (
-        <section className="rounded-md border border-hairline bg-surface p-4 shadow-card sm:p-5">
+        <section className="rounded-md border border-hairline bg-surface p-4 sm:p-5">
             <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h2 className="text-sm font-semibold text-ink">Temperature by hour</h2>

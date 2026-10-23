@@ -32,7 +32,7 @@ export default function DeviationNotice({ comparison, lowActivityPercent }) {
 
 function Notice({ severity, title, children }) {
     return (
-        <div className="flex items-start gap-3 rounded-md border border-hairline bg-surface shadow-card p-4 sm:p-5">
+        <div className="flex items-start gap-3 rounded-md border border-hairline bg-surface p-4 sm:p-5">
             <SeverityIcon severity={severity} className="mt-0.5 size-5 shrink-0" />
             <div>
                 <p className="text-sm font-semibold text-ink">{title}</p>

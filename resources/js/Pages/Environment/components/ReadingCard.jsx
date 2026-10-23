@@ -11,7 +11,7 @@ export default function ReadingCard({ reading, now, color }) {
     const cold = reading.temperature !== null && reading.temperature < coldThreshold;
 
     return (
-        <div className="rounded-md border border-hairline bg-surface shadow-card p-4 sm:p-5">
+        <div className="rounded-md border border-hairline bg-surface p-4 sm:p-5">
             <div className="flex items-center justify-between gap-3">
                 <p className="flex min-w-0 items-center gap-2 text-sm font-medium text-ink">
                     <span className="size-2.5 shrink-0 rounded-sm" style={{ background: color }} />

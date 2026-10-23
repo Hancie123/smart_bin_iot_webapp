@@ -32,7 +32,7 @@ export default function RoutineHeatmap({ activations, since, until, detailsHref 
     const fill = (count) => (count === 0 ? EMPTY : step(STEPS[Math.min(STEPS.length - 1, Math.floor((count / max) * STEPS.length - 1e-9))]));
 
     return (
-        <section className="rounded-md border border-hairline bg-surface p-4 shadow-card sm:p-5">
+        <section className="rounded-md border border-hairline bg-surface p-4 sm:p-5">
             <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h2 className="text-sm font-semibold text-ink">Daily rhythm</h2>

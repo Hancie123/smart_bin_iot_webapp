@@ -22,7 +22,7 @@ export default function RoomActivity({ activations, slots, colors, detailsHref }
     const max = rows[0]?.count ?? 0;
 
     return (
-        <section className="flex flex-col rounded-md border border-hairline bg-surface p-4 shadow-card sm:p-5">
+        <section className="flex flex-col rounded-md border border-hairline bg-surface p-4 sm:p-5">
             <header className="mb-4 flex items-start justify-between gap-3">
                 <div>
                     <h2 className="text-sm font-semibold text-ink">Activity by room</h2>

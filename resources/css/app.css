@@ -21,7 +21,6 @@
     --border: rgba(11, 11, 11, 0.1);
     --wash: rgba(11, 11, 11, 0.04);
     --sidebar-active: #f2f2ef;
-    --card: 0 1px 2px rgba(11, 11, 11, 0.04), 0 2px 8px -2px rgba(11, 11, 11, 0.06);
 
     --accent: #16a085;
     --accent-hover: #138d75;
@@ -68,7 +67,6 @@
         --border: rgba(255, 255, 255, 0.1);
         --wash: rgba(255, 255, 255, 0.05);
         --sidebar-active: rgba(255, 255, 255, 0.07);
-        --card: 0 1px 2px rgba(0, 0, 0, 0.5), 0 2px 8px -2px rgba(0, 0, 0, 0.4);
 
         --accent: #16a085;
         --accent-hover: #1abc9c;
@@ -102,7 +100,6 @@
     --border: rgba(255, 255, 255, 0.1);
     --wash: rgba(255, 255, 255, 0.05);
     --sidebar-active: rgba(255, 255, 255, 0.07);
-    --card: 0 1px 2px rgba(0, 0, 0, 0.5), 0 2px 8px -2px rgba(0, 0, 0, 0.4);
 
     --accent: #16a085;
     --accent-hover: #1abc9c;
@@ -140,7 +137,6 @@
     --color-wash: var(--wash);
     --color-sidebar-active: var(--sidebar-active);
     --color-table-head: var(--table-head);
-    --shadow-card: var(--card);
 }
 
 body {

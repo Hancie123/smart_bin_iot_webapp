@@ -4,7 +4,7 @@ import SeverityIcon from '../../../Components/ui/SeverityIcon';
 
 export default function OpenAlerts({ alerts }) {
     return (
-        <section className="rounded-md border border-hairline bg-surface shadow-card p-4 sm:p-5">
+        <section className="rounded-md border border-hairline bg-surface p-4 sm:p-5">
             <header className="mb-1 flex items-start justify-between gap-3">
                 <div>
                     <h2 className="text-sm font-semibold text-ink">Open alerts</h2>

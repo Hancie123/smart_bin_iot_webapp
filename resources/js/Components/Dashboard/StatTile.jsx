@@ -6,7 +6,7 @@ import Icon from '../Icon';
  */
 export default function StatTile({ label, value, detail, status, icon, delta }) {
     return (
-        <div className="rounded-md border border-hairline bg-surface px-4 py-3.5 shadow-card">
+        <div className="rounded-md border border-hairline bg-surface px-4 py-3.5">
             <div className="flex items-center gap-1.5 text-ink-2">
                 {icon && <Icon name={icon} className="size-3.5 shrink-0 text-muted" />}
                 <p className="truncate text-xs font-medium">{label}</p>

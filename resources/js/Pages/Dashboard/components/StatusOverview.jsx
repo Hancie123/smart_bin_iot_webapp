@@ -37,7 +37,7 @@ export default function StatusOverview({ alerts, lastMotion, sensors, rooms, now
                 : 'All clear. Daily activity looks normal';
 
     return (
-        <section aria-label="Home status" className="relative overflow-hidden rounded-md border border-hairline bg-surface shadow-card">
+        <section aria-label="Home status" className="relative overflow-hidden rounded-md border border-hairline bg-surface">
             <span className="absolute inset-y-0 left-0 w-1" style={{ background: TONE[status] }} aria-hidden="true" />
 
             <div className="flex flex-col gap-4 p-4 pl-5 sm:p-5 sm:pl-6 lg:flex-row lg:items-center lg:justify-between">
