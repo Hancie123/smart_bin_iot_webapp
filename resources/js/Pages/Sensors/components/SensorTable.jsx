@@ -15,7 +15,7 @@ export default function SensorTable({ sensors, rooms, now }) {
     const manage = auth.can.manage;
 
     return (
-        <section className="rounded-xl border border-hairline bg-surface shadow-card p-4 sm:p-5">
+        <section className="rounded-md border border-hairline bg-surface shadow-card p-4 sm:p-5">
             <header className="mb-3">
                 <h2 className="text-sm font-semibold text-ink">Sensors</h2>
                 <p className="mt-0.5 text-xs text-ink-2">

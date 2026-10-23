@@ -3,7 +3,7 @@
  */
 export default function Card({ title, subtitle, actions, padded = true, className = '', children }) {
     return (
-        <section className={`rounded-xl border border-hairline bg-surface shadow-card ${className}`}>
+        <section className={`rounded-md border border-hairline bg-surface shadow-card ${className}`}>
             {(title || actions) && (
                 <header className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
                     <div>

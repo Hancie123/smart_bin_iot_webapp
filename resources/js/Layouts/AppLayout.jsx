@@ -105,7 +105,7 @@ function Shell({ children }) {
             </div>
 
             <div className="lg:pl-60 print:pl-0">
-                <div className="sticky top-0 z-20 border-b border-hairline bg-surface/90 backdrop-blur-md print:hidden">
+                <div className="sticky top-0 z-20 border-b border-hairline bg-surface print:hidden">
                     <header className="flex h-14 items-center gap-3 px-4 sm:px-6">
                         <button
                             type="button"

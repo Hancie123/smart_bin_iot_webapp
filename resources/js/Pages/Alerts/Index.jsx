@@ -48,7 +48,7 @@ export default function Alerts({ alerts, filters, counts }) {
 
                 <AlertFilters filters={filters} onChange={filter} />
 
-                <section className="overflow-hidden rounded-xl border border-hairline bg-surface shadow-card">
+                <section className="overflow-hidden rounded-md border border-hairline bg-surface shadow-card">
                     {alerts.data.length === 0 ? (
                         <div className="p-4 sm:p-5">
                             <EmptyState icon={<SeverityIcon severity="good" className="size-6" />} title="No alerts here">
@@ -76,7 +76,7 @@ Alerts.layout = (page) => <AppLayout>{page}</AppLayout>;
 
 function Count({ label, value, severity }) {
     return (
-        <div className="rounded-xl border border-hairline bg-surface shadow-card p-3 sm:p-4">
+        <div className="rounded-md border border-hairline bg-surface shadow-card p-3 sm:p-4">
             <p className="text-xs text-ink-2 sm:text-sm">{label}</p>
             <p className="mt-1 flex items-center gap-2 text-xl font-semibold text-ink sm:text-2xl">
                 {severity && <SeverityIcon severity={severity} className="size-5" />}
