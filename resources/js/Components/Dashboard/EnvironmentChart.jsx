@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { orderedSeries } from './ActivityChart';
 import ChartCard, { ChartTooltip, DataTable, Legend } from './ChartCard';
 import { OTHER, seriesFor } from './colors';
@@ -8,7 +8,7 @@ import { formatDateTime, formatTick } from './time';
 
 const METRICS = {
     temperature: { title: 'Temperature', unit: '°C', hasThreshold: true },
-    humidity: { title: 'Humidity', unit: '%' },
+    humidity: { title: 'Humidity', unit: '%', band: [40, 60] },
 };
 
 /**
@@ -16,7 +16,7 @@ const METRICS = {
  * separate charts so each keeps a single y-axis.
  */
 export default function EnvironmentChart({ metric, readings, since, until, range, slots, colors, detailsHref }) {
-    const { title, unit, hasThreshold } = METRICS[metric];
+    const { title, unit, hasThreshold, band } = METRICS[metric];
     const settings = useSettings();
     const threshold = hasThreshold ? Number(settings.cold_threshold) : null;
     const thresholdLabel = `${threshold}°C`;
@@ -50,7 +50,7 @@ export default function EnvironmentChart({ metric, readings, since, until, range
         <ChartCard
             detailsHref={detailsHref}
             title={title}
-            subtitle={`Average ${title.toLowerCase()} by location${threshold ? `, with the ${thresholdLabel} cold threshold` : ''}`}
+            subtitle={`Average ${title.toLowerCase()} by location${threshold ? `, with the ${thresholdLabel} cold threshold` : ''}${band ? `, with the recommended ${band[0]}–${band[1]}${unit} band` : ''}`}
             empty={series.length === 0}
             emptyMessage={`No ${title.toLowerCase()} readings in this range`}
             legend={<Legend items={series.map((s) => ({ name: s, slot: slotOf(s) }))} colors={colors} mark="line" />}
@@ -85,12 +85,24 @@ export default function EnvironmentChart({ metric, readings, since, until, range
                     />
                     <YAxis
                         domain={['auto', 'auto']}
-                        tickFormatter={(v) => `${v}${unit}`}
+                        tickFormatter={(v) => `${Number(v.toFixed(1))}${unit}`}
                         tick={{ fill: colors['text-muted'], fontSize: 11 }}
                         axisLine={false}
                         tickLine={false}
-                        width={48}
+                        width={52}
                     />
+                    {band && (
+                        <ReferenceArea
+                            y1={band[0]}
+                            y2={band[1]}
+                            fill="var(--accent)"
+                            fillOpacity={0.07}
+                            stroke="none"
+                            ifOverflow="hidden"
+                            label={{ value: `Recommended ${band[0]}–${band[1]}${unit}`, position: 'insideTopRight', fill: colors['text-muted'], fontSize: 11 }}
+                        />
+                    )}
+                    {threshold && <ReferenceArea y1={threshold - 100} y2={threshold} fill="var(--status-warning)" fillOpacity={0.08} stroke="none" ifOverflow="hidden" />}
                     {threshold && (
                         <ReferenceLine
                             y={threshold}

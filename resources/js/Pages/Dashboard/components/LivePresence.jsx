@@ -7,16 +7,8 @@ import { useLive } from '../../../live/LiveProvider';
  * Which rooms are occupied right now, updated the moment motion arrives over the live channel.
  */
 export default function LivePresence({ rooms }) {
-    const { roomActivity, connected } = useLive();
-
-    const states = rooms.map((room) => {
-        const live = roomActivity[room.id];
-        const liveMotion = live?.kind === 'motion' ? live : null;
-        const occupied = liveMotion ? liveMotion.occupancy : room.occupied;
-        const lastMotion = liveMotion?.occupancy ? liveMotion.at : room.lastMotion;
-
-        return { ...room, occupied, lastMotion };
-    });
+    const { connected } = useLive();
+    const states = useRoomStates(rooms);
 
     return (
         <section className="rounded-md border border-hairline bg-surface shadow-card p-4 sm:p-5">
@@ -38,7 +30,7 @@ export default function LivePresence({ rooms }) {
                     </Link>
                 </div>
             ) : (
-                <ul className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
+                <ul className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 2xl:grid-cols-3">
                     {states.map((room) => (
                         <li
                             key={room.id}
@@ -68,4 +60,20 @@ export default function LivePresence({ rooms }) {
             )}
         </section>
     );
+}
+
+/**
+ * Rooms with occupancy and last motion overlaid from the live channel.
+ */
+export function useRoomStates(rooms) {
+    const { roomActivity } = useLive();
+
+    return rooms.map((room) => {
+        const live = roomActivity[room.id];
+        const liveMotion = live?.kind === 'motion' ? live : null;
+        const occupied = liveMotion ? liveMotion.occupancy : room.occupied;
+        const lastMotion = liveMotion?.occupancy ? liveMotion.at : room.lastMotion;
+
+        return { ...room, occupied, lastMotion };
+    });
 }
