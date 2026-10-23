@@ -4,7 +4,7 @@
  */
 export default function ChartCard({ title, subtitle, legend, table, empty, emptyMessage, children }) {
     return (
-        <section className="rounded-xl border border-hairline bg-surface p-4 sm:p-5">
+        <section className="rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
             <header className="mb-3">
                 <h2 className="text-sm font-semibold text-ink">{title}</h2>
                 {subtitle && <p className="mt-0.5 text-xs text-ink-2">{subtitle}</p>}

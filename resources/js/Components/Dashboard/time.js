@@ -1,7 +1,7 @@
 export const RANGES = [
-    { value: '24h', label: 'Last 24 hours' },
-    { value: '7d', label: 'Last 7 days' },
-    { value: '30d', label: 'Last 30 days' },
+    { value: '24h', label: 'Last 24 hours', short: '24h' },
+    { value: '7d', label: 'Last 7 days', short: '7 days' },
+    { value: '30d', label: 'Last 30 days', short: '30 days' },
 ];
 
 /**

@@ -9,7 +9,7 @@ const TYPE_LABELS = {
 
 export default function SensorTable({ sensors, now }) {
     return (
-        <section className="rounded-xl border border-hairline bg-surface p-4 sm:p-5">
+        <section className="rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
             <header className="mb-3">
                 <h2 className="text-sm font-semibold text-ink">Sensors</h2>
                 <p className="mt-0.5 text-xs text-ink-2">
@@ -22,7 +22,28 @@ export default function SensorTable({ sensors, now }) {
                     No sensors have reported yet. Start <code className="mx-1">php artisan carelink:mqtt-listen</code>.
                 </div>
             ) : (
-                <div className="-mx-4 overflow-x-auto px-4 sm:-mx-5 sm:px-5">
+                <>
+                <ul className="divide-y divide-hairline sm:hidden">
+                    {sensors.map((s) => (
+                        <li key={s.id} className="py-3">
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <p className="truncate text-sm font-medium text-ink">{s.deviceId}</p>
+                                    <p className="text-xs text-ink-2">
+                                        {TYPE_LABELS[s.type] ?? s.type} · {s.room ?? 'Unassigned'}
+                                    </p>
+                                </div>
+                                <StatusBadge status={s.online ? 'good' : 'critical'}>{s.online ? 'Online' : 'Offline'}</StatusBadge>
+                            </div>
+                            <dl className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                                <MobileStat label="Battery" value={s.battery === null ? '—' : <BatteryValue value={s.battery} />} />
+                                <MobileStat label="Link" value={s.linkQuality ?? '—'} />
+                                <MobileStat label="Last seen" value={timeAgo(s.lastSeenAt, now)} />
+                            </dl>
+                        </li>
+                    ))}
+                </ul>
+                <div className="hidden overflow-x-auto sm:block">
                     <table className="w-full min-w-[640px] text-left text-sm">
                         <thead className="text-xs text-muted">
                             <tr>
@@ -58,8 +79,18 @@ export default function SensorTable({ sensors, now }) {
                         </tbody>
                     </table>
                 </div>
+                </>
             )}
         </section>
+    );
+}
+
+function MobileStat({ label, value }) {
+    return (
+        <div className="rounded-lg bg-wash px-2.5 py-1.5">
+            <dt className="text-muted">{label}</dt>
+            <dd className="mt-0.5 font-medium text-ink-2 tabular-nums">{value}</dd>
+        </div>
     );
 }
 
