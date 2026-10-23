@@ -231,13 +231,6 @@ function Sidebar({ path }) {
                     );
                 })}
             </nav>
-
-            <div className="px-5 py-4">
-                <p className="flex items-start gap-2 text-[11px] leading-relaxed text-ink">
-                    <Icon name="shield" className="mt-px size-3.5 shrink-0" />
-                    <span>Ambient sensors only. No cameras or microphones.</span>
-                </p>
-            </div>
         </div>
     );
 }

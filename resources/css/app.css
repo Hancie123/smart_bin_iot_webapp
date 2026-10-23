@@ -11,7 +11,7 @@
 /* Colour roles for the dashboard; components reference roles, never raw hex. */
 :root {
     color-scheme: light;
-    --page: #ffffff;
+    --page: #f9f9fb;
     --surface-1: #ffffff;
     --text-primary: #0b0b0b;
     --text-secondary: #52514e;
