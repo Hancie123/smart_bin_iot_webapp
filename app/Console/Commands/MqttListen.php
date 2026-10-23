@@ -1,0 +1,190 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\EnvironmentReading;
+use App\Models\MotionEvent;
+use App\Models\Sensor;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
+use PhpMqtt\Client\Facades\MQTT;
+use Throwable;
+
+#[Signature('carelink:mqtt-listen {--connection= : MQTT connection name from config/mqtt-client.php}')]
+#[Description('Subscribe to the CareLink MQTT topics and store sensor data')]
+class MqttListen extends Command
+{
+    /**
+     * Execute the console command.
+     */
+    public function handle(): int
+    {
+        $mqtt = MQTT::connection($this->option('connection'));
+
+        $this->info('Connected to MQTT broker '.config('mqtt-client.connections.default.host').', listening...');
+
+        // zigbee2mqtt/<friendly_name>; bridge topics and sub-topics (e.g. /availability) are ignored.
+        $mqtt->subscribe('zigbee2mqtt/+', fn (string $topic, string $message) => $this->safely($topic, $message, function () use ($topic, $message) {
+            $this->handleZigbee($topic, $message);
+        }));
+
+        // carelink/ir/<area> from carelink_wired.py
+        $mqtt->subscribe('carelink/ir/+', fn (string $topic, string $message) => $this->safely($topic, $message, function () use ($topic, $message) {
+            $this->handleIr($topic, $message);
+        }));
+
+        // carelink/env/<room> from carelink_wired.py
+        $mqtt->subscribe('carelink/env/+', fn (string $topic, string $message) => $this->safely($topic, $message, function () use ($topic, $message) {
+            $this->handleEnvironment($topic, $message);
+        }));
+
+        $mqtt->loop(true);
+        $mqtt->disconnect();
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * Run a message handler, logging any failure so one bad payload never stops the listener.
+     */
+    protected function safely(string $topic, string $message, callable $handler): void
+    {
+        try {
+            $handler();
+        } catch (Throwable $e) {
+            $this->error("Failed to handle {$topic}: {$e->getMessage()}");
+            Log::warning('CareLink MQTT message failed', [
+                'topic' => $topic,
+                'message' => $message,
+                'exception' => $e,
+            ]);
+        }
+    }
+
+    protected function handleZigbee(string $topic, string $message): void
+    {
+        $deviceId = substr($topic, strlen('zigbee2mqtt/'));
+
+        if ($deviceId === 'bridge') {
+            return;
+        }
+
+        $payload = $this->decode($message);
+
+        if (! array_key_exists('occupancy', $payload)) {
+            return;
+        }
+
+        $sensor = Sensor::register($deviceId, Sensor::TYPE_ZIGBEE_MOTION);
+
+        $sensor->fill(array_filter([
+            'battery' => $payload['battery'] ?? null,
+            'link_quality' => $payload['linkquality'] ?? null,
+        ], fn ($value) => $value !== null));
+        $sensor->last_seen_at = now();
+        $sensor->save();
+
+        $this->storeMotion($sensor, (bool) $payload['occupancy']);
+    }
+
+    protected function handleIr(string $topic, string $message): void
+    {
+        $area = substr($topic, strlen('carelink/ir/'));
+        $sensor = Sensor::register("ir_{$area}", Sensor::TYPE_IR_MOTION);
+
+        $sensor->update(['last_seen_at' => now()]);
+
+        $this->storeMotion($sensor, $this->parseMotion($message));
+    }
+
+    protected function handleEnvironment(string $topic, string $message): void
+    {
+        $room = substr($topic, strlen('carelink/env/'));
+        $sensor = Sensor::register("dht22_{$room}", Sensor::TYPE_ENVIRONMENT);
+        $payload = $this->decode($message);
+
+        $temperature = isset($payload['temperature']) ? (float) $payload['temperature'] : null;
+        $humidity = isset($payload['humidity']) ? (float) $payload['humidity'] : null;
+
+        if ($temperature === null && $humidity === null) {
+            throw new \UnexpectedValueException('Payload has neither temperature nor humidity');
+        }
+
+        $sensor->update(['last_seen_at' => now()]);
+
+        EnvironmentReading::create([
+            'sensor_id' => $sensor->id,
+            'time' => now(),
+            'temperature' => $temperature,
+            'humidity' => $humidity,
+        ]);
+
+        $this->line(sprintf(
+            '<fg=cyan>env</> %s: %s°C, %s%%',
+            $sensor->device_id,
+            $temperature ?? '-',
+            $humidity ?? '-',
+        ));
+    }
+
+    protected function storeMotion(Sensor $sensor, bool $occupancy): void
+    {
+        MotionEvent::create([
+            'sensor_id' => $sensor->id,
+            'time' => now(),
+            'occupancy' => $occupancy,
+        ]);
+
+        $this->line(sprintf(
+            '<fg=yellow>motion</> %s: %s',
+            $sensor->device_id,
+            $occupancy ? 'detected' : 'clear',
+        ));
+    }
+
+    /**
+     * Accept either a JSON object ({"motion": true}, {"occupancy": 1}, {"state": "detected"})
+     * or a plain value ("1", "true", "detected", "on").
+     */
+    protected function parseMotion(string $message): bool
+    {
+        $decoded = json_decode($message, true);
+
+        if (is_array($decoded)) {
+            foreach (['occupancy', 'motion', 'detected', 'state', 'value'] as $key) {
+                if (array_key_exists($key, $decoded)) {
+                    return $this->truthy($decoded[$key]);
+                }
+            }
+
+            throw new \UnexpectedValueException('No motion field in payload');
+        }
+
+        return $this->truthy($decoded ?? trim($message));
+    }
+
+    protected function truthy(mixed $value): bool
+    {
+        if (is_string($value)) {
+            return in_array(strtolower(trim($value)), ['1', 'true', 'on', 'yes', 'detected', 'motion'], true);
+        }
+
+        return (bool) $value;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function decode(string $message): array
+    {
+        $payload = json_decode($message, true, flags: JSON_THROW_ON_ERROR);
+
+        if (! is_array($payload)) {
+            throw new \UnexpectedValueException('Payload is not a JSON object');
+        }
+
+        return $payload;
+    }
+}
