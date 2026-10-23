@@ -38,7 +38,7 @@ export default function CollectorCard() {
                 <div>
                     <p className="text-sm font-semibold text-ink">{connected ? 'Live updates connected' : 'Live updates unavailable'}</p>
                     <p className="mt-0.5 text-sm text-ink-2">
-                        {connected ? 'Pages update the moment a reading arrives.' : 'Pages refresh every 30 seconds instead.'}
+                        {connected ? 'Pages update every 3 seconds as readings arrive.' : 'Pages poll for new data every 3 seconds instead.'}
                     </p>
                     {!connected && (
                         <p className="mt-1.5 text-xs text-muted">

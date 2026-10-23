@@ -7,12 +7,13 @@ const LiveContext = createContext({ connected: false, roomActivity: {}, recent: 
 
 export const useLive = () => useContext(LiveContext);
 
-const RELOAD_DEBOUNCE_MS = 3000;
+// Page data (charts, tiles) refreshes at most this often, matching the DHT22's 3-second publish rate.
+export const REFRESH_MS = 3000;
 
 /**
  * Real-time layer for the signed-in app: listens on the private `carelink` channel, refreshes
  * the current page's data when readings arrive, and surfaces new alerts as toasts and browser
- * notifications. While the socket is down, pages fall back to polling every 30 seconds.
+ * notifications. While the socket is down, pages fall back to polling at the same interval.
  */
 export default function LiveProvider({ children }) {
     const toast = useToast();
@@ -20,9 +21,10 @@ export default function LiveProvider({ children }) {
     const [roomActivity, setRoomActivity] = useState({});
     const [recent, setRecent] = useState([]);
     const reloadTimer = useRef(null);
+    const lastReload = useRef(0);
 
     // Fallback polling only while there is no live connection.
-    const poll = usePoll(30_000, {}, { autoStart: false });
+    const poll = usePoll(REFRESH_MS, {}, { autoStart: false });
     useEffect(() => {
         connected ? poll.stop() : poll.start();
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -32,9 +34,16 @@ export default function LiveProvider({ children }) {
         const echo = createEcho();
         if (!echo) return;
 
+        // Throttle, not debounce: with a reading every few seconds a debounce would never fire.
         const scheduleReload = () => {
-            clearTimeout(reloadTimer.current);
-            reloadTimer.current = setTimeout(() => router.reload({ async: true }), RELOAD_DEBOUNCE_MS);
+            if (reloadTimer.current) return;
+
+            const wait = Math.max(0, lastReload.current + REFRESH_MS - Date.now());
+            reloadTimer.current = setTimeout(() => {
+                reloadTimer.current = null;
+                lastReload.current = Date.now();
+                router.reload({ async: true });
+            }, wait);
         };
 
         const connection = echo.connector.pusher.connection;

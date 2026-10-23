@@ -14,9 +14,10 @@ class SensorAnalytics
      * Supported ranges: hours of history and the bin size for environment readings.
      */
     public const RANGES = [
-        '24h' => ['hours' => 24, 'env_bin' => '15 minutes'],
-        '7d' => ['hours' => 24 * 7, 'env_bin' => '2 hours'],
-        '30d' => ['hours' => 24 * 30, 'env_bin' => '6 hours'],
+        // About 700-1,440 points per line, so the 3-second refresh visibly moves the graph.
+        '24h' => ['hours' => 24, 'env_bin' => '1 minute'],
+        '7d' => ['hours' => 24 * 7, 'env_bin' => '15 minutes'],
+        '30d' => ['hours' => 24 * 30, 'env_bin' => '1 hour'],
     ];
 
     public readonly string $range;

@@ -204,7 +204,7 @@ function CollectorStatus() {
         ? { label: 'Collector offline', dot: 'var(--status-critical)', pulse: false }
         : connected
           ? { label: 'Live', dot: 'var(--status-good)', pulse: true }
-          : { label: 'Updating every 30s', dot: 'var(--status-warning)', pulse: false };
+          : { label: 'Updating every 3s', dot: 'var(--status-warning)', pulse: false };
 
     const title = collector?.heartbeatAt
         ? `Collector last checked in ${timeAgo(collector.heartbeatAt)}${collector.lastMessageAt ? `, last reading ${timeAgo(collector.lastMessageAt)}` : ''}`

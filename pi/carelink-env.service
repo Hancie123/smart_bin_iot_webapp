@@ -15,7 +15,7 @@ Environment=MQTT_PORT=1883
 Environment=MQTT_USERNAME=carelink
 Environment=ROOM=bedroom
 Environment=DHT_PIN=D4
-Environment=PUBLISH_SECONDS=60
+Environment=PUBLISH_SECONDS=3
 ExecStart=%h/carelink/venv/bin/python %h/carelink/carelink_env.py
 Restart=always
 RestartSec=10
