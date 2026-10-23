@@ -77,57 +77,97 @@ function Shell({ children }) {
     return (
         <div className="min-h-screen bg-page">
             {/* Desktop sidebar */}
-            <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-hairline bg-surface lg:block print:hidden">
+            <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-hairline bg-surface lg:block print:hidden">
                 <Sidebar path={path} />
             </aside>
 
             {/* Mobile drawer */}
             <div className={`fixed inset-0 z-40 lg:hidden ${drawerOpen ? '' : 'pointer-events-none'}`} aria-hidden={!drawerOpen}>
                 <div
-                    className={`absolute inset-0 bg-black/40 transition-opacity ${drawerOpen ? 'opacity-100' : 'opacity-0'}`}
+                    className={`absolute inset-0 bg-black/40 backdrop-blur-[2px] transition-opacity ${drawerOpen ? 'opacity-100' : 'opacity-0'}`}
                     onClick={() => setDrawerOpen(false)}
                 />
                 <aside
-                    className={`absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-surface shadow-xl transition-transform ${
+                    className={`absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r border-hairline bg-surface shadow-2xl transition-transform duration-200 ${
                         drawerOpen ? 'translate-x-0' : '-translate-x-full'
                     }`}
                 >
                     <button
                         type="button"
                         onClick={() => setDrawerOpen(false)}
-                        className="absolute top-5 right-4 z-10 rounded-md p-1.5 text-ink-2 hover:bg-wash"
+                        className="absolute top-3.5 right-3 z-10 rounded-md p-1.5 text-muted hover:bg-wash hover:text-ink"
                         aria-label="Close menu"
                     >
-                        <Icon name="close" />
+                        <Icon name="close" className="size-4" />
                     </button>
                     <Sidebar path={path} />
                 </aside>
             </div>
 
-            <div className="lg:pl-64 print:pl-0">
-                <header className="sticky top-0 z-20 border-b border-hairline bg-surface/90 backdrop-blur print:hidden">
-                    <div className="flex h-16 items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
+            <div className="lg:pl-60 print:pl-0">
+                <div className="sticky top-0 z-20 border-b border-hairline bg-surface/90 backdrop-blur-md print:hidden">
+                    <header className="flex h-14 items-center gap-3 px-4 sm:px-6">
                         <button
                             type="button"
                             onClick={() => setDrawerOpen(true)}
-                            className="-ml-1.5 rounded-md p-1.5 text-ink-2 hover:bg-wash lg:hidden"
+                            className="-ml-1.5 rounded-md p-1.5 text-ink-2 hover:bg-wash hover:text-ink lg:hidden"
                             aria-label="Open menu"
                         >
-                            <Icon name="menu" />
+                            <Icon name="menu" className="size-5" />
                         </button>
-                        <Logo className="lg:hidden" withText={false} />
 
-                        <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
+                        <Breadcrumb path={path} />
+
+                        <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
                             <CollectorStatus />
+                            <span className="mx-1.5 hidden h-5 w-px bg-hairline sm:block" aria-hidden="true" />
                             <AlertBell />
                             <UserMenu />
                         </div>
-                    </div>
-                </header>
+                    </header>
+                </div>
 
-                <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+                <main className="px-4 py-6 sm:px-6 lg:py-8 print:p-0">{children}</main>
             </div>
         </div>
+    );
+}
+
+/** The nav entry the current path belongs to, preferring the most specific match. */
+function findCurrent(path) {
+    let best = null;
+
+    for (const section of NAV) {
+        for (const item of section.items) {
+            const prefix = item.match ?? item.href;
+            const hit = prefix === '/' ? path === '/' : path === prefix || path.startsWith(`${prefix}/`);
+
+            if (hit && (!best || prefix.length > best.prefix.length)) {
+                best = { section: section.group, item, prefix };
+            }
+        }
+    }
+
+    return best;
+}
+
+function Breadcrumb({ path }) {
+    const current = findCurrent(path);
+
+    if (!current) {
+        return <Logo className="lg:hidden" withText={false} />;
+    }
+
+    return (
+        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
+            <span className="hidden text-muted sm:inline">{current.section}</span>
+            <span className="hidden text-muted/60 sm:inline" aria-hidden="true">
+                /
+            </span>
+            <span className="truncate font-medium text-ink" aria-current="page">
+                {current.item.label}
+            </span>
+        </nav>
     );
 }
 
@@ -136,58 +176,67 @@ function Sidebar({ path }) {
     const badges = { alertCount };
     // Carry the selected range across the ranged pages.
     const range = new URLSearchParams(usePage().url.split('?')[1] ?? '').get('range');
+    const current = findCurrent(path);
 
     return (
         <div className="flex h-full flex-col">
-            <div className="flex h-16 shrink-0 items-center px-5">
-                <Link href="/">
-                    <Logo />
+            <div className="flex h-14 shrink-0 items-center border-b border-hairline px-4">
+                <Link href="/" className="flex items-center gap-2.5 rounded-md">
+                    <Logo withText={false} />
+                    <span className="leading-tight">
+                        <span className="block text-[15px] font-semibold tracking-tight text-ink">CareLink</span>
+                        <span className="block text-[11px] text-muted">Ambient care monitoring</span>
+                    </span>
                 </Link>
             </div>
 
-            <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-3" aria-label="Main">
+            <nav className="flex-1 space-y-6 overflow-y-auto px-3 pt-4 pb-3" aria-label="Main">
                 {NAV.map((section) => {
                     const items = section.items.filter((item) => !item.admin || auth.can.manage);
 
                     return (
                         <div key={section.group}>
-                            <p className="px-3 pb-1.5 text-[11px] font-semibold tracking-wider text-muted uppercase">{section.group}</p>
-                            <div className="space-y-0.5">
+                            <p className="mb-1 px-2.5 text-xs font-medium text-muted">{section.group}</p>
+                            <ul className="space-y-px">
                                 {items.map((item) => {
-                                    const active = item.match ? path.startsWith(item.match) : path === item.href;
+                                    const active = current?.item === item;
                                     const badge = item.badge ? badges[item.badge] : 0;
 
                                     return (
-                                        <Link
-                                            key={item.href}
-                                            href={item.ranged && range ? `${item.href}?range=${range}` : item.href}
-                                            aria-current={active ? 'page' : undefined}
-                                            className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
-                                                active ? 'bg-accent-soft font-semibold text-accent-soft-ink' : 'text-ink-2 hover:bg-wash hover:text-ink'
-                                            }`}
-                                        >
-                                            <Icon name={item.icon} className="size-[18px]" />
-                                            <span className="flex-1">{item.label}</span>
-                                            {badge > 0 && (
-                                                <span className="rounded-full bg-[var(--status-critical)] px-1.5 py-0.5 text-[11px] leading-none font-semibold text-white tabular-nums">
-                                                    {badge > 99 ? '99+' : badge}
-                                                </span>
-                                            )}
-                                        </Link>
+                                        <li key={item.href}>
+                                            <Link
+                                                href={item.ranged && range ? `${item.href}?range=${range}` : item.href}
+                                                aria-current={active ? 'page' : undefined}
+                                                className={`group relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors ${
+                                                    active ? 'bg-sidebar-active font-medium text-ink' : 'text-ink-2 hover:bg-wash hover:text-ink'
+                                                }`}
+                                            >
+                                                {active && <span className="absolute inset-y-2 -left-3 w-[3px] rounded-r-full bg-accent" aria-hidden="true" />}
+                                                <Icon
+                                                    name={item.icon}
+                                                    className={`size-4 shrink-0 ${active ? 'text-accent' : 'text-muted group-hover:text-ink-2'}`}
+                                                />
+                                                <span className="flex-1 truncate">{item.label}</span>
+                                                {badge > 0 && (
+                                                    <span className="rounded bg-danger-soft px-1.5 py-px text-[11px] font-semibold text-danger-ink tabular-nums">
+                                                        {badge > 99 ? '99+' : badge}
+                                                    </span>
+                                                )}
+                                            </Link>
+                                        </li>
                                     );
                                 })}
-                            </div>
+                            </ul>
                         </div>
                     );
                 })}
             </nav>
 
-            <div className="m-3 rounded-lg bg-accent-soft p-4">
-                <div className="flex items-center gap-2 text-sm font-semibold text-accent-soft-ink">
-                    <Icon name="shield" className="size-4" />
-                    Privacy first
-                </div>
-                <p className="mt-1 text-xs leading-relaxed text-ink-2">Ambient sensors only. No cameras or microphones, so daily life stays private.</p>
+            <div className="border-t border-hairline px-5 py-3.5">
+                <p className="flex items-start gap-2 text-[11px] leading-relaxed text-muted">
+                    <Icon name="shield" className="mt-px size-3.5 shrink-0" />
+                    <span>Ambient sensors only. No cameras or microphones.</span>
+                </p>
             </div>
         </div>
     );
@@ -214,7 +263,7 @@ function CollectorStatus() {
         <Link
             href="/sensors"
             title={title}
-            className="inline-flex items-center gap-2 rounded-full border border-hairline px-2.5 py-1 text-xs font-medium text-ink-2 hover:bg-wash sm:px-3"
+            className="inline-flex h-8 items-center gap-2 rounded-md px-2 text-xs font-medium text-ink-2 hover:bg-wash hover:text-ink sm:px-2.5"
         >
             <span className="relative flex size-2">
                 {state.pulse && <span className="absolute inline-flex size-full animate-ping rounded-full opacity-60 motion-reduce:hidden" style={{ background: state.dot }} />}
@@ -229,10 +278,14 @@ function AlertBell() {
     const { alertCount } = usePage().props;
 
     return (
-        <Link href="/alerts" className="relative rounded-md p-2 text-ink-2 hover:bg-wash hover:text-ink" aria-label={`Alerts, ${alertCount} need attention`}>
-            <Icon name="bell" className="size-5" />
+        <Link
+            href="/alerts"
+            className="relative grid size-8 place-items-center rounded-md text-ink-2 hover:bg-wash hover:text-ink"
+            aria-label={`Alerts, ${alertCount} need attention`}
+        >
+            <Icon name="bell" className="size-[18px]" />
             {alertCount > 0 && (
-                <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-[var(--status-critical)] px-1 text-[10px] leading-4 font-semibold text-white tabular-nums">
+                <span className="absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[var(--status-critical)] px-1 text-[10px] font-semibold text-white tabular-nums ring-2 ring-page">
                     {alertCount > 9 ? '9+' : alertCount}
                 </span>
             )}
@@ -278,15 +331,18 @@ function UserMenu() {
                 onClick={() => setOpen((o) => !o)}
                 aria-expanded={open}
                 aria-haspopup="menu"
-                className="flex items-center gap-2 rounded-full p-0.5 pr-1.5 hover:bg-wash sm:pr-2"
+                className={`flex h-9 items-center gap-2.5 rounded-md pr-1.5 pl-1 hover:bg-wash md:pr-2 ${open ? 'bg-wash' : ''}`}
             >
-                <span className="grid size-8 place-items-center rounded-full bg-accent text-xs font-semibold text-accent-ink">{initials}</span>
-                <span className="hidden text-sm font-medium text-ink md:block">{user.name}</span>
-                <Icon name="chevronDown" className="size-4 text-muted" />
+                <span className="grid size-7 place-items-center rounded-full bg-accent text-[11px] font-semibold text-accent-ink">{initials}</span>
+                <span className="hidden text-left leading-tight md:block">
+                    <span className="block text-[13px] font-medium text-ink">{user.name}</span>
+                    <span className="block text-[11px] text-muted">{ROLE_LABELS[user.role]}</span>
+                </span>
+                <Icon name="chevronDown" className={`hidden size-3.5 text-muted transition-transform md:block ${open ? 'rotate-180' : ''}`} />
             </button>
 
             {open && (
-                <div role="menu" className="absolute right-0 mt-2 w-72 overflow-hidden rounded-lg border border-hairline bg-surface shadow-lg">
+                <div role="menu" className="absolute right-0 mt-1.5 w-72 overflow-hidden rounded-lg border border-hairline bg-surface shadow-xl shadow-black/5">
                     <div className="border-b border-hairline px-4 py-3">
                         <p className="text-sm font-semibold text-ink">{user.name}</p>
                         <p className="truncate text-xs text-ink-2">{user.email}</p>

@@ -29,7 +29,7 @@ export default function Sleep({ nightCount, nights, hasBathroom }) {
                 title="Sleep & night"
                 subtitle={`Rest estimated from motion between ${formatHour(settings.night_start)} and ${formatHour(settings.night_end)}.`}
                 actions={
-                    <div role="radiogroup" aria-label="Nights" className="grid grid-cols-3 rounded-lg border border-hairline bg-surface p-1 text-sm sm:inline-grid">
+                    <div role="radiogroup" aria-label="Nights" className="grid grid-cols-3 rounded-lg border border-hairline bg-surface shadow-card p-1 text-sm sm:inline-grid">
                         {[7, 14, 30].map((n) => (
                             <button
                                 key={n}
@@ -66,7 +66,7 @@ export default function Sleep({ nightCount, nights, hasBathroom }) {
                     <StatTile icon="moon" label="Nights with data" value={`${complete.length} / ${nightCount}`} detail="Completed nights only" />
                 </section>
 
-                <div className="flex items-start gap-3 rounded-lg border border-hairline bg-surface p-4 text-sm text-ink-2 sm:p-5">
+                <div className="flex items-start gap-3 rounded-xl border border-hairline bg-surface shadow-card p-4 text-sm text-ink-2 sm:p-5">
                     <SeverityIcon severity="info" className="mt-0.5 size-5 shrink-0" />
                     <p>
                         These are estimates from motion sensors, not a sleep measurement. A quiet spell means no motion was detected, which can also happen

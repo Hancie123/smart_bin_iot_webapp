@@ -11,7 +11,7 @@ export default function CollectorCard() {
     const { connected } = useLive();
 
     return (
-        <section className="grid gap-4 rounded-lg border border-hairline bg-surface p-4 sm:grid-cols-2 sm:p-5">
+        <section className="grid gap-4 rounded-xl border border-hairline bg-surface shadow-card p-4 sm:grid-cols-2 sm:p-5">
             <div className="flex items-start gap-3">
                 <SeverityIcon severity={collector.online ? 'good' : 'critical'} className="mt-0.5 size-5 shrink-0" />
                 <div>

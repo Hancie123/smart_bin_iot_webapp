@@ -21,7 +21,7 @@ export default function RulesInfo() {
     ];
 
     return (
-        <details className="rounded-lg border border-hairline bg-surface p-4 text-sm sm:p-5">
+        <details className="rounded-xl border border-hairline bg-surface shadow-card p-4 text-sm sm:p-5">
             <summary className="cursor-pointer font-semibold text-ink select-none">How alerts are raised</summary>
             <ul className="mt-3 space-y-2.5">
                 {rules.map(([severity, title, text]) => (

@@ -6,7 +6,7 @@ import Icon from '../Icon';
  */
 export default function StatTile({ label, value, detail, status, icon, delta }) {
     return (
-        <div className="rounded-lg border border-hairline bg-surface p-4 sm:p-5">
+        <div className="rounded-xl border border-hairline bg-surface shadow-card p-4 sm:p-5">
             <div className="flex items-start justify-between gap-3">
                 <p className="text-sm text-ink-2">{label}</p>
                 {icon && (

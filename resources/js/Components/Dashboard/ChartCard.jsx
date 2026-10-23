@@ -6,7 +6,7 @@ import { Link } from '@inertiajs/react';
  */
 export default function ChartCard({ title, subtitle, legend, table, empty, emptyMessage, detailsHref, children }) {
     return (
-        <section className="rounded-lg border border-hairline bg-surface p-4 sm:p-5">
+        <section className="rounded-xl border border-hairline bg-surface shadow-card p-4 sm:p-5">
             <header className="mb-3 flex items-start justify-between gap-3">
                 <div>
                     <h2 className="text-sm font-semibold text-ink">{title}</h2>

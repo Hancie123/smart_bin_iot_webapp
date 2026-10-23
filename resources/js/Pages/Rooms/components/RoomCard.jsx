@@ -5,7 +5,7 @@ export const KIND_LABELS = { bedroom: 'Bedroom', bathroom: 'Bathroom', kitchen: 
 
 export default function RoomCard({ room, onEdit, onDelete }) {
     return (
-        <article className="flex flex-col rounded-lg border border-hairline bg-surface p-4 sm:p-5">
+        <article className="flex flex-col rounded-xl border border-hairline bg-surface shadow-card p-4 sm:p-5">
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <h3 className="truncate text-base font-semibold text-ink">{room.name}</h3>

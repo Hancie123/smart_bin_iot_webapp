@@ -27,7 +27,7 @@ export default function Environment({ range, since, generatedAt, environment, la
             <div className={`space-y-4 transition-opacity sm:space-y-6 ${loading ? 'opacity-60' : ''}`}>
                 <section aria-label="Current readings">
                     {latestEnvironment.length === 0 ? (
-                        <div className="rounded-lg border border-hairline bg-surface p-6 text-center text-sm text-muted">
+                        <div className="rounded-xl border border-hairline bg-surface shadow-card p-6 text-center text-sm text-muted">
                             No temperature sensors have reported yet.
                         </div>
                     ) : (

@@ -19,7 +19,7 @@ export default function LivePresence({ rooms }) {
     });
 
     return (
-        <section className="rounded-lg border border-hairline bg-surface p-4 sm:p-5">
+        <section className="rounded-xl border border-hairline bg-surface shadow-card p-4 sm:p-5">
             <header className="mb-3 flex items-start justify-between gap-3">
                 <div>
                     <h2 className="text-sm font-semibold text-ink">Live now</h2>

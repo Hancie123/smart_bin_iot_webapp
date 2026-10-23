@@ -157,8 +157,8 @@ export default function Settings({ values, timezones }) {
                     <NumberField form={form} name="retention_days" label="Keep data for" unit="days" hint="0 keeps everything. Export your data before lowering this." />
                 </SettingsSection>
 
-                <div className="fixed inset-x-0 bottom-0 z-10 border-t border-hairline bg-surface/95 backdrop-blur lg:left-64">
-                    <div className="mx-auto flex max-w-7xl items-center justify-end gap-3 px-4 py-3 sm:px-6 lg:px-8">
+                <div className="fixed inset-x-0 bottom-0 z-10 border-t border-hairline bg-surface/95 backdrop-blur lg:left-60">
+                    <div className="flex items-center justify-end gap-3 px-4 py-3 sm:px-6">
                         {form.isDirty && <span className="text-xs text-muted">Unsaved changes</span>}
                         <Button type="submit" loading={form.processing} disabled={!form.isDirty}>
                             Save settings

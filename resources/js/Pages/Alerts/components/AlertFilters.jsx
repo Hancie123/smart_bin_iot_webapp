@@ -10,7 +10,7 @@ const STATUSES = [
 export default function AlertFilters({ filters, onChange }) {
     return (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div role="tablist" aria-label="Alert status" className="grid grid-cols-4 rounded-lg border border-hairline bg-surface p-1 text-sm sm:inline-grid">
+            <div role="tablist" aria-label="Alert status" className="grid grid-cols-4 rounded-lg border border-hairline bg-surface shadow-card p-1 text-sm sm:inline-grid">
                 {STATUSES.map(([value, label]) => (
                     <button
                         key={value}

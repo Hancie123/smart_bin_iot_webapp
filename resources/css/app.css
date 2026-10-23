@@ -11,8 +11,8 @@
 /* Colour roles for the dashboard; components reference roles, never raw hex. */
 :root {
     color-scheme: light;
-    --page: #f9f9f7;
-    --surface-1: #fcfcfb;
+    --page: #ffffff;
+    --surface-1: #ffffff;
     --text-primary: #0b0b0b;
     --text-secondary: #52514e;
     --text-muted: #898781;
@@ -20,6 +20,8 @@
     --baseline: #c3c2b7;
     --border: rgba(11, 11, 11, 0.1);
     --wash: rgba(11, 11, 11, 0.04);
+    --sidebar-active: #f2f2ef;
+    --card: 0 1px 2px rgba(11, 11, 11, 0.04), 0 2px 8px -2px rgba(11, 11, 11, 0.06);
 
     --accent: #16a085;
     --accent-hover: #138d75;
@@ -57,6 +59,8 @@
         --baseline: #383835;
         --border: rgba(255, 255, 255, 0.1);
         --wash: rgba(255, 255, 255, 0.05);
+        --sidebar-active: rgba(255, 255, 255, 0.07);
+        --card: 0 1px 2px rgba(0, 0, 0, 0.5), 0 2px 8px -2px rgba(0, 0, 0, 0.4);
 
         --accent: #16a085;
         --accent-hover: #1abc9c;
@@ -88,6 +92,8 @@
     --baseline: #383835;
     --border: rgba(255, 255, 255, 0.1);
     --wash: rgba(255, 255, 255, 0.05);
+    --sidebar-active: rgba(255, 255, 255, 0.07);
+    --card: 0 1px 2px rgba(0, 0, 0, 0.5), 0 2px 8px -2px rgba(0, 0, 0, 0.4);
 
     --accent: #16a085;
     --accent-hover: #1abc9c;
@@ -122,6 +128,8 @@
     --color-muted: var(--text-muted);
     --color-hairline: var(--border);
     --color-wash: var(--wash);
+    --color-sidebar-active: var(--sidebar-active);
+    --shadow-card: var(--card);
 }
 
 body {
