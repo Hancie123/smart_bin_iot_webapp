@@ -15,7 +15,7 @@ use PhpMqtt\Client\Contracts\MqttClient;
 use PhpMqtt\Client\Facades\MQTT;
 use Throwable;
 
-#[Signature('carelink:mqtt-listen {--connection= : MQTT connection name from config/mqtt-client.php}')]
+#[Signature('carelink:mqtt-listen {--connection= : MQTT connection name from config/mqtt-client.php} {--force : Start even if another listener seems to be running}')]
 #[Description('Subscribe to the CareLink MQTT topics and store sensor data')]
 class MqttListen extends Command
 {
@@ -24,6 +24,16 @@ class MqttListen extends Command
      */
     public function handle(): int
     {
+        // Two listeners share one MQTT client ID, so the broker would keep disconnecting them in
+        // turn. A heartbeat in the last minute means another one is alive.
+        $heartbeat = ListenerStatus::status()['heartbeatAt'];
+        $age = $heartbeat ? (int) now()->diffInSeconds($heartbeat, absolute: true) : null;
+        if (! $this->option('force') && $age !== null && $age < 60) {
+            $this->error("Another CareLink listener checked in {$age}s ago. Stop it first, or use --force.");
+
+            return self::FAILURE;
+        }
+
         $mqtt = MQTT::connection($this->option('connection'));
 
         $this->info('Connected to MQTT broker '.config('mqtt-client.connections.default.host').', listening...');

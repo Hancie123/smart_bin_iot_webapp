@@ -59,7 +59,9 @@ class AlertEngine
             $counts['raised']++;
 
             $this->notify($alert);
-            rescue(function () use ($alert) { broadcast(new AlertRaised($alert)); }, report: false);
+            rescue(function () use ($alert) {
+                broadcast(new AlertRaised($alert));
+            }, report: false);
         }
 
         foreach ($open as $key => $alert) {
@@ -70,7 +72,9 @@ class AlertEngine
         }
 
         if ($counts['resolved'] > 0) {
-            rescue(function () { broadcast(new AlertsChanged); }, report: false);
+            rescue(function () {
+                broadcast(new AlertsChanged);
+            }, report: false);
         }
 
         return $counts;
