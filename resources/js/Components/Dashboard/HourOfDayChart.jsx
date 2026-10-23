@@ -6,7 +6,7 @@ import { formatHour } from './time';
 /**
  * Daily routine: all activations in the range, totalled by local hour of day.
  */
-export default function HourOfDayChart({ activations, colors }) {
+export default function HourOfDayChart({ activations, colors, detailsHref }) {
     const data = useMemo(() => {
         const hours = Array.from({ length: 24 }, (_, hour) => ({ hour, count: 0 }));
 
@@ -19,6 +19,7 @@ export default function HourOfDayChart({ activations, colors }) {
 
     return (
         <ChartCard
+            detailsHref={detailsHref}
             title="Daily routine"
             subtitle="Total activations by hour of day, all locations"
             empty={activations.length === 0}

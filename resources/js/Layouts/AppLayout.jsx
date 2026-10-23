@@ -4,11 +4,11 @@ import Icon from '../Components/Icon';
 import Logo from '../Components/Logo';
 
 const NAV = [
-    { id: 'overview', label: 'Overview', icon: 'overview' },
-    { id: 'activity', label: 'Motion activity', icon: 'activity' },
-    { id: 'environment', label: 'Environment', icon: 'thermometer' },
-    { id: 'routine', label: 'Daily routine', icon: 'clock' },
-    { id: 'sensors', label: 'Sensors', icon: 'sensor' },
+    { href: '/', label: 'Dashboard', icon: 'overview', ranged: true },
+    { href: '/activity', label: 'Motion activity', icon: 'activity', ranged: true },
+    { href: '/environment', label: 'Environment', icon: 'thermometer', ranged: true },
+    { href: '/routine', label: 'Daily routine', icon: 'clock', ranged: true },
+    { href: '/sensors', label: 'Sensors', icon: 'sensor' },
 ];
 
 /**
@@ -16,7 +16,12 @@ const NAV = [
  */
 export default function AppLayout({ children }) {
     const [drawerOpen, setDrawerOpen] = useState(false);
-    const active = useActiveSection(NAV.map((n) => n.id));
+    const { url } = usePage();
+    const path = url.split('?')[0];
+    const active = NAV.find((n) => n.href === path)?.href;
+
+    // Close the drawer after navigating to another page.
+    useEffect(() => setDrawerOpen(false), [path]);
 
     useEffect(() => {
         if (!drawerOpen) return;
@@ -52,12 +57,12 @@ export default function AppLayout({ children }) {
                     <button
                         type="button"
                         onClick={() => setDrawerOpen(false)}
-                        className="absolute top-5 right-4 rounded-lg p-1.5 text-ink-2 hover:bg-wash"
+                        className="absolute top-5 right-4 rounded-md p-1.5 text-ink-2 hover:bg-wash"
                         aria-label="Close menu"
                     >
                         <Icon name="close" />
                     </button>
-                    <Sidebar active={active} onNavigate={() => setDrawerOpen(false)} />
+                    <Sidebar active={active} />
                 </aside>
             </div>
 
@@ -67,7 +72,7 @@ export default function AppLayout({ children }) {
                         <button
                             type="button"
                             onClick={() => setDrawerOpen(true)}
-                            className="-ml-1.5 rounded-lg p-1.5 text-ink-2 hover:bg-wash lg:hidden"
+                            className="-ml-1.5 rounded-md p-1.5 text-ink-2 hover:bg-wash lg:hidden"
                             aria-label="Open menu"
                         >
                             <Icon name="menu" />
@@ -87,34 +92,39 @@ export default function AppLayout({ children }) {
     );
 }
 
-function Sidebar({ active, onNavigate }) {
+function Sidebar({ active }) {
+    // Carry the selected range across the ranged pages.
+    const range = new URLSearchParams(usePage().url.split('?')[1] ?? '').get('range');
+
     return (
         <div className="flex h-full flex-col">
             <div className="flex h-16 items-center px-5">
-                <Logo />
+                <Link href="/">
+                    <Logo />
+                </Link>
             </div>
 
-            <nav className="flex-1 space-y-1 px-3 py-4" aria-label="Dashboard sections">
+            <nav className="flex-1 space-y-1 px-3 py-4" aria-label="Main">
                 <p className="px-3 pb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Monitoring</p>
                 {NAV.map((item) => (
-                    <a
-                        key={item.id}
-                        href={`#${item.id}`}
-                        onClick={onNavigate}
-                        aria-current={active === item.id ? 'true' : undefined}
-                        className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
-                            active === item.id
+                    <Link
+                        key={item.href}
+                        href={item.ranged && range ? `${item.href}?range=${range}` : item.href}
+                        prefetch
+                        aria-current={active === item.href ? 'page' : undefined}
+                        className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
+                            active === item.href
                                 ? 'bg-accent-soft font-semibold text-accent-soft-ink'
                                 : 'text-ink-2 hover:bg-wash hover:text-ink'
                         }`}
                     >
                         <Icon name={item.icon} className="size-[18px]" />
                         {item.label}
-                    </a>
+                    </Link>
                 ))}
             </nav>
 
-            <div className="m-3 rounded-xl bg-accent-soft p-4">
+            <div className="m-3 rounded-lg bg-accent-soft p-4">
                 <div className="flex items-center gap-2 text-sm font-semibold text-accent-soft-ink">
                     <Icon name="shield" className="size-4" />
                     Privacy first
@@ -183,7 +193,7 @@ function UserMenu() {
             </button>
 
             {open && (
-                <div role="menu" className="absolute right-0 mt-2 w-64 overflow-hidden rounded-xl border border-hairline bg-surface shadow-lg">
+                <div role="menu" className="absolute right-0 mt-2 w-64 overflow-hidden rounded-lg border border-hairline bg-surface shadow-lg">
                     <div className="border-b border-hairline px-4 py-3">
                         <p className="text-sm font-semibold text-ink">{user.name}</p>
                         <p className="truncate text-xs text-ink-2">{user.email}</p>
@@ -202,31 +212,4 @@ function UserMenu() {
             )}
         </div>
     );
-}
-
-/**
- * Highlight the section currently in view.
- */
-function useActiveSection(ids) {
-    const [active, setActive] = useState(ids[0]);
-
-    useEffect(() => {
-        const observer = new IntersectionObserver(
-            (entries) => {
-                const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-                if (visible[0]) setActive(visible[0].target.id);
-            },
-            { rootMargin: '-80px 0px -60% 0px' },
-        );
-
-        ids.forEach((id) => {
-            const el = document.getElementById(id);
-            if (el) observer.observe(el);
-        });
-
-        return () => observer.disconnect();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-    return active;
 }

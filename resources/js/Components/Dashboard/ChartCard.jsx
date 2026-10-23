@@ -1,17 +1,26 @@
+import { Link } from '@inertiajs/react';
+
 /**
  * A chart panel: title, optional legend, the plot, and a collapsible data table so every
  * value is reachable without hovering.
  */
-export default function ChartCard({ title, subtitle, legend, table, empty, emptyMessage, children }) {
+export default function ChartCard({ title, subtitle, legend, table, empty, emptyMessage, detailsHref, children }) {
     return (
-        <section className="rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
-            <header className="mb-3">
-                <h2 className="text-sm font-semibold text-ink">{title}</h2>
-                {subtitle && <p className="mt-0.5 text-xs text-ink-2">{subtitle}</p>}
+        <section className="rounded-lg border border-hairline bg-surface p-4 sm:p-5">
+            <header className="mb-3 flex items-start justify-between gap-3">
+                <div>
+                    <h2 className="text-sm font-semibold text-ink">{title}</h2>
+                    {subtitle && <p className="mt-0.5 text-xs text-ink-2">{subtitle}</p>}
+                </div>
+                {detailsHref && (
+                    <Link href={detailsHref} className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-accent-soft-ink hover:bg-accent-soft">
+                        View details →
+                    </Link>
+                )}
             </header>
 
             {empty ? (
-                <div className="flex h-56 items-center justify-center rounded-lg bg-wash text-sm text-muted">
+                <div className="flex h-56 items-center justify-center rounded-md bg-wash text-sm text-muted">
                     {emptyMessage}
                 </div>
             ) : (
@@ -64,7 +73,7 @@ export function ChartTooltip({ active, payload, label, formatLabel, formatValue 
     const rows = payload.filter((p) => p.value !== null && p.value !== undefined);
 
     return (
-        <div className="min-w-36 rounded-lg border border-hairline bg-surface px-3 py-2 text-xs shadow-lg">
+        <div className="min-w-36 rounded-md border border-hairline bg-surface px-3 py-2 text-xs shadow-lg">
             <p className="mb-1.5 text-muted">{formatLabel(label)}</p>
             <ul className="space-y-1">
                 {rows.map((p) => (

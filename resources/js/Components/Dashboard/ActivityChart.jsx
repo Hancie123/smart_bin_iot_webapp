@@ -7,7 +7,7 @@ import { bucketLabel, bucketStarts, floorToBucket, formatBucket, formatTick } fr
 /**
  * Motion activations over time, stacked by location and bucketed in local time.
  */
-export default function ActivityChart({ activations, since, until, range, slots, colors }) {
+export default function ActivityChart({ activations, since, until, range, slots, colors, detailsHref }) {
     const { data, series } = useMemo(() => {
         const series = orderedSeries(activations.map((a) => seriesFor(a.location, slots)), slots);
         const rows = new Map(
@@ -28,6 +28,7 @@ export default function ActivityChart({ activations, since, until, range, slots,
 
     return (
         <ChartCard
+            detailsHref={detailsHref}
             title="Motion activity"
             subtitle={`Activations ${bucketLabel(range)}, by location`}
             empty={series.length === 0}

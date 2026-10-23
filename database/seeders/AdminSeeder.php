@@ -10,26 +10,28 @@ class AdminSeeder extends Seeder
 {
     /**
      * Create (or update) the admin account from ADMIN_* environment values. When no
-     * ADMIN_PASSWORD is set, a random one is generated and printed once.
+     * ADMIN_PASSWORD is set, a new admin gets a random password printed once, and an
+     * existing admin keeps the password it already has.
      */
     public function run(): void
     {
         $email = env('ADMIN_EMAIL', 'admin@carelink.local');
         $password = env('ADMIN_PASSWORD');
-        $generated = blank($password);
+        $admin = User::firstOrNew(['email' => $email]);
+        $generated = blank($password) && ! $admin->exists;
 
         if ($generated) {
             $password = Str::password(16, symbols: false);
         }
 
-        User::updateOrCreate(
-            ['email' => $email],
-            [
-                'name' => env('ADMIN_NAME', 'CareLink Admin'),
-                'password' => $password,
-                'email_verified_at' => now(),
-            ],
-        );
+        $admin->name = env('ADMIN_NAME', 'CareLink Admin');
+        $admin->email_verified_at ??= now();
+
+        if (filled($password)) {
+            $admin->password = $password;
+        }
+
+        $admin->save();
 
         $this->command?->info("Admin account ready: {$email}");
 

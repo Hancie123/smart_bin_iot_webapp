@@ -9,7 +9,7 @@ const TYPE_LABELS = {
 
 export default function SensorTable({ sensors, now }) {
     return (
-        <section className="rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
+        <section className="rounded-lg border border-hairline bg-surface p-4 sm:p-5">
             <header className="mb-3">
                 <h2 className="text-sm font-semibold text-ink">Sensors</h2>
                 <p className="mt-0.5 text-xs text-ink-2">
@@ -18,7 +18,7 @@ export default function SensorTable({ sensors, now }) {
             </header>
 
             {sensors.length === 0 ? (
-                <div className="flex h-24 items-center justify-center rounded-lg bg-wash text-sm text-muted">
+                <div className="flex h-24 items-center justify-center rounded-md bg-wash text-sm text-muted">
                     No sensors have reported yet. Start <code className="mx-1">php artisan carelink:mqtt-listen</code>.
                 </div>
             ) : (
@@ -87,7 +87,7 @@ export default function SensorTable({ sensors, now }) {
 
 function MobileStat({ label, value }) {
     return (
-        <div className="rounded-lg bg-wash px-2.5 py-1.5">
+        <div className="rounded-md bg-wash px-2.5 py-1.5">
             <dt className="text-muted">{label}</dt>
             <dd className="mt-0.5 font-medium text-ink-2 tabular-nums">{value}</dd>
         </div>

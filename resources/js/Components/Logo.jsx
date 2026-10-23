@@ -5,7 +5,7 @@ export default function Logo({ className = '', withText = true, inverted = false
     return (
         <span className={`inline-flex items-center gap-2.5 ${className}`}>
             <span
-                className={`grid size-9 place-items-center rounded-xl ${
+                className={`grid size-9 place-items-center rounded-lg ${
                     inverted ? 'bg-white/15 text-white ring-1 ring-white/25' : 'bg-accent text-accent-ink'
                 }`}
             >

@@ -14,7 +14,7 @@ const METRICS = {
  * One environment measure over time, one line per location. Temperature and humidity are
  * separate charts so each keeps a single y-axis.
  */
-export default function EnvironmentChart({ metric, readings, since, until, range, slots, colors }) {
+export default function EnvironmentChart({ metric, readings, since, until, range, slots, colors, detailsHref }) {
     const { title, unit, threshold, thresholdLabel } = METRICS[metric];
 
     const { data, series } = useMemo(() => {
@@ -44,6 +44,7 @@ export default function EnvironmentChart({ metric, readings, since, until, range
 
     return (
         <ChartCard
+            detailsHref={detailsHref}
             title={title}
             subtitle={`Average ${title.toLowerCase()} by location${threshold ? `, with the ${thresholdLabel} cold threshold` : ''}`}
             empty={series.length === 0}

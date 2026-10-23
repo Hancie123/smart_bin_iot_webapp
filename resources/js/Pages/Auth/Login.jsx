@@ -24,7 +24,7 @@ export default function Login() {
 
             <div className="grid min-h-screen bg-page lg:grid-cols-[1.05fr_1fr]">
                 {/* Brand panel */}
-                <aside className="relative hidden overflow-hidden bg-gradient-to-br from-[#0b5f58] via-[#0f766e] to-[#14928a] p-12 text-white lg:flex lg:flex-col">
+                <aside className="relative hidden overflow-hidden bg-gradient-to-br from-[#0e6655] via-[#138d75] to-[#16a085] p-12 text-white lg:flex lg:flex-col">
                     <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-64 w-full opacity-15" viewBox="0 0 800 200" preserveAspectRatio="none" aria-hidden="true">
                         <path d="M0 120h220l30-60 45 120 40-150 35 90h430" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
                     </svg>
@@ -44,7 +44,7 @@ export default function Login() {
                         <ul className="mt-10 space-y-5">
                             {FEATURES.map((f) => (
                                 <li key={f.title} className="flex gap-4">
-                                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/12 ring-1 ring-white/20">
+                                    <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-white/12 ring-1 ring-white/20">
                                         <Icon name={f.icon} className="size-5" />
                                     </span>
                                     <span>
@@ -69,7 +69,7 @@ export default function Login() {
 
                         <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
                             {form.errors.email && (
-                                <div role="alert" className="flex items-start gap-2 rounded-lg bg-danger-soft px-3 py-2.5 text-sm text-danger-ink">
+                                <div role="alert" className="flex items-start gap-2 rounded-md bg-danger-soft px-3 py-2.5 text-sm text-danger-ink">
                                     <Icon name="alert" className="mt-0.5 size-4 shrink-0" />
                                     {form.errors.email}
                                 </div>
@@ -125,7 +125,7 @@ export default function Login() {
                             <button
                                 type="submit"
                                 disabled={form.processing}
-                                className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent text-sm font-semibold text-accent-ink shadow-sm transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] disabled:opacity-70"
+                                className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-accent text-sm font-semibold text-accent-ink shadow-sm transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] disabled:opacity-70"
                             >
                                 {form.processing && (
                                     <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
@@ -163,7 +163,7 @@ function Field({ label, htmlFor, icon, error, children }) {
 }
 
 function inputClass(error) {
-    return `h-11 w-full rounded-lg border bg-surface pl-11 pr-3 text-sm text-ink placeholder:text-muted transition-shadow outline-none focus:ring-3 ${
+    return `h-11 w-full rounded-md border bg-surface pl-11 pr-3 text-sm text-ink placeholder:text-muted transition-shadow outline-none focus:ring-3 ${
         error
             ? 'border-[var(--status-critical)] focus:ring-[var(--danger-soft)]'
             : 'border-hairline focus:border-[var(--accent)] focus:ring-[var(--accent-soft)]'
