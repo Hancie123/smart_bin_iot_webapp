@@ -1,5 +1,5 @@
-import StatusBadge from './StatusBadge';
-import { formatDateTime, timeAgo } from './time';
+import StatusBadge from '../../../Components/Dashboard/StatusBadge';
+import { formatDateTime, timeAgo } from '../../../Components/Dashboard/time';
 
 const TYPE_LABELS = {
     zigbee_motion: 'Zigbee motion',

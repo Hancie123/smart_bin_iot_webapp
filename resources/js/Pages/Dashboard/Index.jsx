@@ -1,16 +1,16 @@
 import { Head, usePage } from '@inertiajs/react';
-import ActivityChart from '../Components/Dashboard/ActivityChart';
-import { useChartColors } from '../Components/Dashboard/colors';
-import EnvironmentChart from '../Components/Dashboard/EnvironmentChart';
-import { useLiveData, useLocationSlots } from '../Components/Dashboard/hooks';
-import HourOfDayChart from '../Components/Dashboard/HourOfDayChart';
-import RangeSelector from '../Components/Dashboard/RangeSelector';
-import SensorsTile, { COLD_THRESHOLD } from '../Components/Dashboard/SensorsTile';
-import StatTile from '../Components/Dashboard/StatTile';
-import StatusBadge from '../Components/Dashboard/StatusBadge';
-import { RANGES, formatDateTime, timeAgo } from '../Components/Dashboard/time';
-import PageHeader from '../Components/PageHeader';
-import AppLayout from '../Layouts/AppLayout';
+import ActivityChart from '../../Components/Dashboard/ActivityChart';
+import { useChartColors } from '../../Components/Dashboard/colors';
+import EnvironmentChart from '../../Components/Dashboard/EnvironmentChart';
+import { useLiveData, useLocationSlots } from '../../Components/Dashboard/hooks';
+import HourOfDayChart from '../../Components/Dashboard/HourOfDayChart';
+import RangeSelector from '../../Components/Dashboard/RangeSelector';
+import SensorsTile from '../../Components/Dashboard/SensorsTile';
+import StatTile from '../../Components/Dashboard/StatTile';
+import { RANGES, formatDateTime, timeAgo } from '../../Components/Dashboard/time';
+import PageHeader from '../../Components/PageHeader';
+import AppLayout from '../../Layouts/AppLayout';
+import TemperatureTile from './components/TemperatureTile';
 
 export default function Dashboard({ range, since, generatedAt, activations, environment, lastMotion, latestEnvironment, sensors }) {
     const { auth } = usePage().props;
@@ -85,35 +85,4 @@ function greeting() {
     const hour = new Date().getHours();
 
     return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-}
-
-
-function TemperatureTile({ readings, now }) {
-    const temperatures = readings.filter((r) => r.temperature !== null);
-
-    if (temperatures.length === 0) {
-        return <StatTile icon="thermometer" label="Temperature now" value="—" detail="No readings yet" />;
-    }
-
-    const values = temperatures.map((r) => r.temperature);
-    const min = Math.min(...values);
-    const max = Math.max(...values);
-    const latest = temperatures.reduce((a, b) => (new Date(a.t) > new Date(b.t) ? a : b));
-    const cold = temperatures.filter((r) => r.temperature < COLD_THRESHOLD);
-
-    return (
-        <StatTile
-            icon="thermometer"
-            label="Temperature now"
-            value={min === max ? `${min.toFixed(1)}°C` : `${min.toFixed(1)}–${max.toFixed(1)}°C`}
-            detail={temperatures.length === 1 ? `${latest.location} · ${timeAgo(latest.t, now)}` : `${temperatures.length} locations`}
-            status={
-                cold.length > 0 && (
-                    <StatusBadge status="warning">
-                        Below {COLD_THRESHOLD}°C{temperatures.length > 1 ? ` in ${cold.map((r) => r.location).join(', ')}` : ''}
-                    </StatusBadge>
-                )
-            }
-        />
-    );
 }
