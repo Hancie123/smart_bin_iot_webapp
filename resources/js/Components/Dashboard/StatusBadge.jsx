@@ -2,6 +2,7 @@ const STATUS = {
     good: { color: 'var(--status-good)', icon: CheckIcon },
     warning: { color: 'var(--status-warning)', icon: AlertIcon },
     critical: { color: 'var(--status-critical)', icon: CrossIcon },
+    neutral: { color: 'var(--text-muted)', icon: DotIcon },
 };
 
 /**
@@ -15,6 +16,14 @@ export default function StatusBadge({ status, children }) {
             <Icon color={color} />
             {children}
         </span>
+    );
+}
+
+function DotIcon({ color }) {
+    return (
+        <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden="true">
+            <circle cx="8" cy="8" r="6" fill="none" stroke={color} strokeWidth="2" />
+        </svg>
     );
 }
 

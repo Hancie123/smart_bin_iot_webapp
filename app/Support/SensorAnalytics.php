@@ -26,6 +26,12 @@ class SensorAnalytics
 
     public readonly CarbonImmutable $since;
 
+    /**
+     * A motion sensor heard from this recently is certainly online. Past it, but inside the
+     * offline window, it is only "idle": a quiet room and a dead sensor look the same.
+     */
+    public const RECENT_MOTION_MINUTES = 15;
+
     public function __construct(Request $request)
     {
         $this->range = array_key_exists($request->query('range'), self::RANGES) ? $request->query('range') : '24h';
@@ -171,6 +177,9 @@ class SensorAnalytics
      */
     public function sensors(): array
     {
+        $listenerOnline = ListenerStatus::status()['online'];
+        $bridge = ListenerStatus::zigbeeBridgeState();
+
         return Sensor::with('room')
             ->orderBy('device_id')
             ->get()
@@ -183,9 +192,30 @@ class SensorAnalytics
                 'battery' => $sensor->battery,
                 'linkQuality' => $sensor->link_quality,
                 'lastSeenAt' => $sensor->last_seen_at?->toIso8601ZuluString(),
-                'online' => self::isOnline($sensor, $this->now),
+                ...self::status($sensor, $this->now, $listenerOnline, $bridge),
             ])
             ->all();
+    }
+
+    /**
+     * Display status: online, idle (motion sensor quiet but inside its offline window), offline,
+     * or unknown while the collector is stopped and nothing new can arrive.
+     *
+     * @return array{status: string, online: bool}
+     */
+    public static function status(Sensor $sensor, CarbonImmutable $now, bool $listenerOnline, ?string $bridge): array
+    {
+        $zigbee = $sensor->type === Sensor::TYPE_ZIGBEE_MOTION;
+
+        $status = match (true) {
+            ! $listenerOnline => 'unknown',
+            $zigbee && ($bridge === 'offline' || ListenerStatus::zigbeeAvailabilityState($sensor->device_id) === 'offline') => 'offline',
+            ! self::isOnline($sensor, $now) => 'offline',
+            $sensor->type !== Sensor::TYPE_ENVIRONMENT && $sensor->last_seen_at->lt($now->subMinutes(self::RECENT_MOTION_MINUTES)) => 'idle',
+            default => 'online',
+        };
+
+        return ['status' => $status, 'online' => $status === 'online'];
     }
 
     /**

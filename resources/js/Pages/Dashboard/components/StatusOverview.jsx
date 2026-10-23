@@ -18,8 +18,9 @@ export default function StatusOverview({ alerts, lastMotion, sensors, rooms, now
     const settings = useSettings();
     const roomStates = useRoomStates(rooms);
     const occupied = roomStates.filter((r) => r.occupied);
-    const online = sensors.filter((s) => s.online).length;
-    const offline = sensors.length - online;
+    const online = sensors.filter((s) => s.status === 'online').length;
+    const offline = sensors.filter((s) => s.status === 'offline').length;
+    const idle = sensors.length - online - offline;
 
     const quietMs = lastMotion ? now - new Date(lastMotion.t).getTime() : null;
     const inactive = sensors.length > 0 && (quietMs === null || quietMs > settings.inactivity_hours * 3_600_000);
@@ -66,7 +67,7 @@ export default function StatusOverview({ alerts, lastMotion, sensors, rooms, now
 
                 <dl className="grid grid-cols-3 divide-x divide-hairline rounded-md bg-wash py-2.5 lg:min-w-[26rem]">
                     <Vital icon="home" label="Rooms occupied" value={`${occupied.length}/${rooms.length}`} detail={occupied.map((r) => r.name).join(', ') || 'None right now'} />
-                    <Vital icon="sensor" label="Sensors online" value={`${online}/${sensors.length}`} detail={offline > 0 ? `${offline} offline` : 'All reporting'} />
+                    <Vital icon="sensor" label="Sensors online" value={`${online}/${sensors.length}`} detail={offline > 0 ? `${offline} offline` : idle > 0 ? `${idle} idle` : 'All reporting'} />
                     <Vital icon="bell" label="Open alerts" value={alerts.length} detail={critical > 0 ? `${critical} critical` : alerts.length ? 'Needs review' : 'None'} />
                 </dl>
             </div>

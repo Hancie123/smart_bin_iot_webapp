@@ -6,21 +6,19 @@ import Icon from '../Icon';
  */
 export default function StatTile({ label, value, detail, status, icon, delta }) {
     return (
-        <div className="rounded-md border border-hairline bg-surface shadow-card p-4 sm:p-5">
-            <div className="flex items-start justify-between gap-3">
-                <p className="text-sm text-ink-2">{label}</p>
-                {icon && (
-                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-soft-ink">
-                        <Icon name={icon} className="size-[18px]" />
-                    </span>
-                )}
+        <div className="rounded-md border border-hairline bg-surface px-4 py-3.5 shadow-card">
+            <div className="flex items-center gap-1.5 text-ink-2">
+                {icon && <Icon name={icon} className="size-3.5 shrink-0 text-muted" />}
+                <p className="truncate text-xs font-medium">{label}</p>
             </div>
-            <p className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-[1.7rem]">{value}</p>
+            <p className="mt-1.5 text-xl leading-tight font-semibold tracking-tight text-ink">{value}</p>
             {delta && <Delta {...delta} />}
-            <div className="mt-1.5 flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-                {status}
-                {detail && <span>{detail}</span>}
-            </div>
+            {(status || detail) && (
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted">
+                    {status}
+                    {detail && <span className="truncate">{detail}</span>}
+                </div>
+            )}
         </div>
     );
 }
@@ -34,7 +32,7 @@ function Delta({ value, previous, label }) {
     const direction = value > previous ? 'arrowUp' : value < previous ? 'arrowDown' : null;
 
     return (
-        <p className="mt-1 flex items-center gap-1 text-xs text-ink-2">
+        <p className="mt-1 flex items-center gap-1 text-[11px] text-ink-2">
             {direction && <Icon name={direction} className="size-3.5" strokeWidth={2.2} />}
             <span className="font-semibold tabular-nums">
                 {change === null ? (value === 0 ? 'No change' : 'New') : `${change > 0 ? '+' : ''}${change}%`}

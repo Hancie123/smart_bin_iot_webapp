@@ -67,9 +67,17 @@ class MqttListen extends Command
 
     protected function subscribe(MqttClient $mqtt): void
     {
-        // zigbee2mqtt/<friendly_name>; bridge topics and sub-topics (e.g. /availability) are ignored.
+        // zigbee2mqtt/<friendly_name>; other bridge topics are ignored.
         $mqtt->subscribe('zigbee2mqtt/+', fn (string $topic, string $message) => $this->safely($topic, $message, function () use ($topic, $message) {
             $this->handleZigbee($topic, $message);
+        }));
+
+        // Whether zigbee2mqtt itself is running, and (when its availability feature is on) each device.
+        $mqtt->subscribe('zigbee2mqtt/bridge/state', fn (string $topic, string $message) => $this->safely($topic, $message, function () use ($message) {
+            ListenerStatus::zigbeeBridge($this->availabilityState($message));
+        }));
+        $mqtt->subscribe('zigbee2mqtt/+/availability', fn (string $topic, string $message) => $this->safely($topic, $message, function () use ($topic, $message) {
+            ListenerStatus::zigbeeAvailability(substr($topic, strlen('zigbee2mqtt/'), -strlen('/availability')), $this->availabilityState($message));
         }));
 
         // carelink/ir/<area> from carelink_wired.py
@@ -124,6 +132,16 @@ class MqttListen extends Command
         $sensor->save();
 
         $this->storeMotion($sensor, (bool) $payload['occupancy']);
+    }
+
+    /**
+     * zigbee2mqtt sends availability as {"state":"online"} (or plain "online" in older versions).
+     */
+    protected function availabilityState(string $message): string
+    {
+        $payload = json_decode($message, true);
+
+        return is_array($payload) ? (string) ($payload['state'] ?? 'unknown') : trim($message);
     }
 
     protected function handleIr(string $topic, string $message): void

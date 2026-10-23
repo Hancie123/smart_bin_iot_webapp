@@ -8,7 +8,7 @@ import { useSettings } from '../../../Components/Dashboard/hooks';
  */
 export default function SensorSummary({ sensors }) {
     const lowBattery = Number(useSettings().low_battery);
-    const offline = sensors.filter((s) => !s.online);
+    const offline = sensors.filter((s) => s.status === 'offline');
     const lowBatterySensors = sensors.filter((s) => s.battery !== null && s.battery <= lowBattery);
     const unassigned = sensors.filter((s) => s.room === null);
 

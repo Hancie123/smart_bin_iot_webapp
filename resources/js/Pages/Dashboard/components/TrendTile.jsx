@@ -6,16 +6,16 @@ import Icon from '../../../Components/Icon';
  */
 export default function TrendTile({ icon, label, value, unit, delta, trend, meter, status, detail }) {
     return (
-        <div className="flex flex-col rounded-md border border-hairline bg-surface p-4 shadow-card sm:p-5">
+        <div className="flex flex-col rounded-md border border-hairline bg-surface px-4 py-3.5 shadow-card">
             <div className="flex items-center gap-2 text-ink-2">
-                <Icon name={icon} className="size-4 text-muted" />
-                <p className="text-[13px] font-medium">{label}</p>
+                <Icon name={icon} className="size-3.5 text-muted" />
+                <p className="text-xs font-medium">{label}</p>
             </div>
 
-            <div className="mt-3 flex items-end justify-between gap-3">
-                <p className="text-[1.75rem] leading-none font-semibold tracking-tight text-ink">
+            <div className="mt-2 flex items-end justify-between gap-3">
+                <p className="text-2xl leading-none font-semibold tracking-tight text-ink">
                     {value}
-                    {unit && <span className="ml-0.5 text-base font-medium text-muted">{unit}</span>}
+                    {unit && <span className="ml-0.5 text-sm font-medium text-muted">{unit}</span>}
                 </p>
                 {trend && trend.length > 1 && <Sparkline values={trend} />}
             </div>
@@ -23,7 +23,7 @@ export default function TrendTile({ icon, label, value, unit, delta, trend, mete
             {delta && <Delta {...delta} />}
             {meter && <Meter {...meter} />}
 
-            <div className="mt-auto flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1 pt-3 text-xs text-muted">
+            <div className="mt-auto flex min-h-4 flex-wrap items-center gap-x-2 gap-y-0.5 pt-2 text-[11px] text-muted">
                 {status}
                 {detail && <span className="truncate">{detail}</span>}
             </div>
@@ -51,7 +51,7 @@ function Sparkline({ values }) {
     const [endX, endY] = points.at(-1);
 
     return (
-        <div className="relative h-8 w-24 shrink-0" aria-hidden="true">
+        <div className="relative h-7 w-20 shrink-0" aria-hidden="true">
             <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="size-full overflow-visible">
                 <path d={`${line}L${(endX / last) * 100},30L${(points[0][0] / last) * 100},30Z`} fill="var(--accent)" opacity="0.1" />
                 <path d={line} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
@@ -73,7 +73,7 @@ function Delta({ value, previous, label }) {
     const direction = value > previous ? 'arrowUp' : value < previous ? 'arrowDown' : null;
 
     return (
-        <p className="mt-2.5 flex items-center gap-1.5 text-xs text-ink-2">
+        <p className="mt-2 flex items-center gap-1.5 text-[11px] text-ink-2">
             <span className="inline-flex items-center gap-0.5 rounded bg-wash px-1.5 py-0.5 font-semibold text-ink">
                 {direction && <Icon name={direction} className="size-3" strokeWidth={2.4} />}
                 {change === null ? (value === 0 ? 'No change' : 'New') : `${change > 0 ? '+' : ''}${change}%`}
@@ -90,9 +90,9 @@ function Meter({ value, max, label }) {
     const over = value >= max;
 
     return (
-        <div className="mt-3">
+        <div className="mt-2.5">
             <div
-                className="h-1.5 overflow-hidden rounded-full bg-accent-soft"
+                className="h-1 overflow-hidden rounded-full bg-accent-soft"
                 role="meter"
                 aria-valuemin={0}
                 aria-valuemax={max}

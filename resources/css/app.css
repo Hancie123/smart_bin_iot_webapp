@@ -46,6 +46,9 @@
     --diverging-warm: var(--series-8);
     --diverging-mid: #f0efec;
 
+    /* Table header: the brand teal, deepened slightly so white text stays readable. */
+    --table-head: color-mix(in oklab, var(--accent) 85%, black);
+
     --status-good: #0ca30c;
     --status-warning: #fab219;
     --status-serious: #ec835a;
@@ -136,6 +139,7 @@
     --color-hairline: var(--border);
     --color-wash: var(--wash);
     --color-sidebar-active: var(--sidebar-active);
+    --color-table-head: var(--table-head);
     --shadow-card: var(--card);
 }
 
