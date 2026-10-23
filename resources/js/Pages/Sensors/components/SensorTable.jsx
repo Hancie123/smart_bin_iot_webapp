@@ -41,9 +41,9 @@ export default function SensorTable({ sensors, rooms, now }) {
     });
 
     return (
-        <section className="overflow-hidden rounded-md border border-hairline bg-surface shadow-card">
+        <div className="space-y-3">
             {sensors.length > 0 && (
-                <div className="flex items-center justify-end gap-3 px-4 py-3 sm:px-5">
+                <div className="flex items-center justify-end gap-3">
                     {query && (
                         <p className="mr-auto text-xs text-muted" aria-live="polite">
                             {shown.length} of {sensors.length} sensors
@@ -57,78 +57,80 @@ export default function SensorTable({ sensors, rooms, now }) {
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder="Search device, room or status"
-                            className="h-9 w-full rounded-md border border-hairline bg-surface pr-3 pl-8.5 text-sm text-ink outline-none placeholder:text-muted focus:border-[var(--accent)] focus:ring-3 focus:ring-[var(--accent-soft)]"
+                            className="h-9 w-full rounded-md border border-hairline bg-surface pr-3 pl-8.5 text-sm text-ink outline-none placeholder:text-muted focus:border-[var(--accent)]"
                         />
                     </label>
                 </div>
             )}
 
-            {sensors.length === 0 ? (
-                <div className="m-4 flex h-24 items-center justify-center rounded-md bg-wash text-sm text-muted sm:m-5">
-                    No sensors have reported yet. Start <code className="mx-1">php artisan carelink:mqtt-listen</code>.
-                </div>
-            ) : (
-                <div className="overflow-x-auto">
-                    <table className="w-full min-w-[820px] text-left text-sm">
-                        <thead className="bg-table-head text-[11px] font-semibold tracking-wide text-white uppercase">
-                            <tr>
-                                {COLUMNS.map((label) => (
-                                    <th key={label} scope="col" className="h-10 px-4 font-semibold whitespace-nowrap first:pl-4 sm:first:pl-5">
-                                        {label}
-                                    </th>
-                                ))}
-                                {manage && (
-                                    <th scope="col" className="h-10 w-14 px-4 sm:pr-5">
-                                        <span className="sr-only">Actions</span>
-                                    </th>
-                                )}
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-hairline">
-                            {shown.length === 0 && (
+            <section className="overflow-hidden rounded-md border border-hairline bg-surface shadow-card">
+                {sensors.length === 0 ? (
+                    <div className="m-4 flex h-24 items-center justify-center rounded-md bg-wash text-sm text-muted sm:m-5">
+                        No sensors have reported yet. Start <code className="mx-1">php artisan carelink:mqtt-listen</code>.
+                    </div>
+                ) : (
+                    <div className="overflow-x-auto">
+                        <table className="w-full min-w-[820px] text-left text-sm">
+                            <thead className="bg-table-head text-[11px] font-semibold tracking-wide text-white uppercase">
                                 <tr>
-                                    <td colSpan={COLUMNS.length + (manage ? 1 : 0)} className="px-5 py-10 text-center text-sm text-muted">
-                                        No sensors match “{query}”.
-                                    </td>
-                                </tr>
-                            )}
-                            {shown.map((s) => (
-                                <tr key={s.id} className="group h-16 transition-colors hover:bg-wash">
-                                    <td className="py-2.5 pr-4 pl-4 sm:pl-5">
-                                        <div className="flex items-center gap-3">
-                                            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-wash text-ink-2 ring-1 ring-hairline ring-inset">
-                                                <Icon name={TYPE_ICONS[s.type] ?? 'sensor'} className="size-4" />
-                                            </span>
-                                            <div className="min-w-0">
-                                                <p className="truncate font-mono text-[13px] font-medium text-ink">{s.deviceId}</p>
-                                                <p className="mt-0.5 text-xs text-muted">{TYPE_LABELS[s.type] ?? s.type}</p>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td className="px-4 py-2.5 text-ink">
-                                        {manage ? <RoomSelect sensor={s} rooms={rooms} /> : (s.room ?? <span className="text-muted">Unassigned</span>)}
-                                    </td>
-                                    <td className="px-4 py-2.5 whitespace-nowrap">
-                                        <StatusPill status={s.status} />
-                                    </td>
-                                    <td className="px-4 py-2.5">{s.battery === null ? <span className="text-muted">—</span> : <BatteryValue value={s.battery} />}</td>
-                                    <td className="px-4 py-2.5">{s.linkQuality === null ? <span className="text-muted">—</span> : <SignalValue value={s.linkQuality} />}</td>
-                                    <td className="px-4 py-2.5 whitespace-nowrap">
-                                        <p className="text-ink">{timeAgo(s.lastSeenAt, now)}</p>
-                                        <p className="mt-0.5 text-xs text-muted tabular-nums">{formatDateTime(s.lastSeenAt)}</p>
-                                    </td>
+                                    {COLUMNS.map((label) => (
+                                        <th key={label} scope="col" className="h-10 px-4 font-semibold whitespace-nowrap first:pl-4 sm:first:pl-5">
+                                            {label}
+                                        </th>
+                                    ))}
                                     {manage && (
-                                        <td className="px-4 py-2.5 text-right sm:pr-5">
-                                            <DeleteButton sensor={s} />
-                                        </td>
+                                        <th scope="col" className="h-10 w-14 px-4 sm:pr-5">
+                                            <span className="sr-only">Actions</span>
+                                        </th>
                                     )}
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            )}
-        </section>
+                            </thead>
+                            <tbody className="divide-y divide-hairline">
+                                {shown.length === 0 && (
+                                    <tr>
+                                        <td colSpan={COLUMNS.length + (manage ? 1 : 0)} className="px-5 py-10 text-center text-sm text-muted">
+                                            No sensors match “{query}”.
+                                        </td>
+                                    </tr>
+                                )}
+                                {shown.map((s) => (
+                                    <tr key={s.id} className="group h-16 transition-colors hover:bg-wash">
+                                        <td className="py-2.5 pr-4 pl-4 sm:pl-5">
+                                            <div className="flex items-center gap-3">
+                                                <span className="grid size-9 shrink-0 place-items-center rounded-md bg-wash text-ink-2 ring-1 ring-hairline ring-inset">
+                                                    <Icon name={TYPE_ICONS[s.type] ?? 'sensor'} className="size-4" />
+                                                </span>
+                                                <div className="min-w-0">
+                                                    <p className="truncate font-mono text-[13px] font-medium text-ink">{s.deviceId}</p>
+                                                    <p className="mt-0.5 text-xs text-muted">{TYPE_LABELS[s.type] ?? s.type}</p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td className="px-4 py-2.5 text-ink">
+                                            {manage ? <RoomSelect sensor={s} rooms={rooms} /> : (s.room ?? <span className="text-muted">Unassigned</span>)}
+                                        </td>
+                                        <td className="px-4 py-2.5 whitespace-nowrap">
+                                            <StatusPill status={s.status} />
+                                        </td>
+                                        <td className="px-4 py-2.5">{s.battery === null ? <span className="text-muted">—</span> : <BatteryValue value={s.battery} />}</td>
+                                        <td className="px-4 py-2.5">{s.linkQuality === null ? <span className="text-muted">—</span> : <SignalValue value={s.linkQuality} />}</td>
+                                        <td className="px-4 py-2.5 whitespace-nowrap">
+                                            <p className="text-ink">{timeAgo(s.lastSeenAt, now)}</p>
+                                            <p className="mt-0.5 text-xs text-muted tabular-nums">{formatDateTime(s.lastSeenAt)}</p>
+                                        </td>
+                                        {manage && (
+                                            <td className="px-4 py-2.5 text-right sm:pr-5">
+                                                <DeleteButton sensor={s} />
+                                            </td>
+                                        )}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </section>
+        </div>
     );
 }
 
