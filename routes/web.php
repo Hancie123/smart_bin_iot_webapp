@@ -21,7 +21,7 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
-    // Monitoring: every role can view.
+    
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('floor-plan', [AnalyticsController::class, 'floorPlan'])->name('floor-plan');
     Route::get('activity', [AnalyticsController::class, 'activity'])->name('activity');
@@ -34,14 +34,14 @@ Route::middleware('auth')->group(function () {
     Route::get('export', [ExportController::class, 'index'])->name('export.index');
     Route::get('export/download', [ExportController::class, 'download'])->name('export.download');
 
-    // Responding to alerts: admins and carers.
+    
     Route::middleware('role:admin,carer')->group(function () {
         Route::post('alerts/acknowledge-all', [AlertController::class, 'acknowledgeAll'])->name('alerts.acknowledge-all');
         Route::post('alerts/{alert}/acknowledge', [AlertController::class, 'acknowledge'])->name('alerts.acknowledge');
         Route::post('alerts/{alert}/resolve', [AlertController::class, 'resolve'])->name('alerts.resolve');
     });
 
-    // Administration.
+    
     Route::middleware('role:admin')->group(function () {
         Route::get('rooms', [RoomController::class, 'index'])->name('rooms.index');
         Route::post('rooms', [RoomController::class, 'store'])->name('rooms.store');
