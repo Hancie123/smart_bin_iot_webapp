@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 /**
  * One emptying of a bin. The sensor sees the fill drop and a driver taps "emptied"; when both
@@ -110,17 +111,19 @@ class BinCollection extends Model
             return $existing;
         }
 
-        $bin->forceFill(['last_emptied_at' => $at])->save();
+        return DB::transaction(function () use ($bin, $driver, $at, $shift) {
+            $bin->forceFill(['last_emptied_at' => $at])->save();
 
-        return self::create([
-            'bin_id' => $bin->id,
-            'user_id' => $driver->id,
-            'shift_id' => $shift?->id,
-            'verified' => $shift?->visited($bin),
-            'collected_at' => $at,
-            'fill_before' => $bin->fill_percent,
-            'source' => self::SOURCE_DRIVER,
-        ]);
+            return self::create([
+                'bin_id' => $bin->id,
+                'user_id' => $driver->id,
+                'shift_id' => $shift?->id,
+                'verified' => $shift?->visited($bin),
+                'collected_at' => $at,
+                'fill_before' => $bin->fill_percent,
+                'source' => self::SOURCE_DRIVER,
+            ]);
+        });
     }
 
     /**

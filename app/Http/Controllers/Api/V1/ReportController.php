@@ -8,7 +8,10 @@ use App\Models\BinReport;
 use App\Support\Audit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 class ReportController extends Controller
 {
@@ -28,16 +31,31 @@ class ReportController extends Controller
         ]);
 
         $driver = $request->user();
-        $report = BinReport::create([
-            'bin_id' => $bin->id,
-            'user_id' => $driver->id,
-            'shift_id' => $driver->activeShift()->value('id'),
-            'kind' => $data['kind'],
-            'note' => $data['note'] ?? null,
-            'photo_path' => $request->file('photo')?->store("bin-reports/{$bin->id}", BinReport::DISK),
-        ]);
+        $photo = $request->file('photo')?->store("bin-reports/{$bin->id}", BinReport::DISK);
 
-        Audit::log('bin.reported', "Reported {$bin->name} ({$bin->code}) as {$report->kind}", ['bin_id' => $bin->id, 'report_id' => $report->id]);
+        // The photo is saved before the report row; if the row cannot be saved, remove the photo
+        // again so no orphaned file is left on disk.
+        try {
+            $report = DB::transaction(function () use ($bin, $driver, $data, $photo) {
+                $report = BinReport::create([
+                    'bin_id' => $bin->id,
+                    'user_id' => $driver->id,
+                    'shift_id' => $driver->activeShift()->value('id'),
+                    'kind' => $data['kind'],
+                    'note' => $data['note'] ?? null,
+                    'photo_path' => $photo,
+                ]);
+                Audit::log('bin.reported', "Reported {$bin->name} ({$bin->code}) as {$report->kind}", ['bin_id' => $bin->id, 'report_id' => $report->id]);
+
+                return $report;
+            });
+        } catch (Throwable $e) {
+            if ($photo) {
+                Storage::disk(BinReport::DISK)->delete($photo);
+            }
+
+            throw $e;
+        }
 
         return response()->json(['report' => $report->present()], 201);
     }

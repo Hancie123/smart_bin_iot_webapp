@@ -11,6 +11,7 @@ use App\Support\DriverRound;
 use App\Support\RoutePlanner;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class ShiftController extends Controller
@@ -32,11 +33,21 @@ class ShiftController extends Controller
 
         $driver = $request->user();
         $running = $driver->activeShift()->exists();
-        $shift = Shift::start($driver);
+
+        // The route plan is worked out first (it may call the road router), so the transaction
+        // only holds the truck lock for the quick writes.
+        $shift = DB::transaction(function () use ($driver, $running) {
+            $shift = Shift::start($driver);
+
+            if (! $running) {
+                Audit::log('shift.started', "Started a shift in {$shift->truck->name} ({$shift->truck->plate})", ['shift_id' => $shift->id]);
+            }
+
+            return $shift;
+        });
 
         if (! $running) {
-            $this->snapshotPlan($shift, $planner, $position);
-            Audit::log('shift.started', "Started a shift in {$shift->truck->name} ({$shift->truck->plate})", ['shift_id' => $shift->id]);
+            rescue(fn () => $this->snapshotPlan($shift, $planner, $position));
         }
 
         return (new ShiftResource($shift->loadCount('collections')))->response()->setStatusCode($running ? 200 : 201);
@@ -45,8 +56,11 @@ class ShiftController extends Controller
     public function end(Request $request): ShiftResource
     {
         $shift = $this->running($request);
-        $shift->end();
-        Audit::log('shift.ended', "Ended a shift in {$shift->truck->name} after ".round($shift->distance_metres / 1000, 1).' km', ['shift_id' => $shift->id]);
+
+        DB::transaction(function () use ($shift) {
+            $shift->end();
+            Audit::log('shift.ended', "Ended a shift in {$shift->truck->name} after ".round($shift->distance_metres / 1000, 1).' km', ['shift_id' => $shift->id]);
+        });
 
         return new ShiftResource($shift->loadCount('collections'));
     }

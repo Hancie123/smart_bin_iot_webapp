@@ -9,6 +9,7 @@ use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -41,8 +42,14 @@ class TruckController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $truck = Truck::create($this->validated($request));
-        Audit::log('truck.created', "Added truck {$truck->name} ({$truck->plate})", ['truck_id' => $truck->id]);
+        $data = $this->validated($request);
+
+        $truck = DB::transaction(function () use ($data) {
+            $truck = Truck::create($data);
+            Audit::log('truck.created', "Added truck {$truck->name} ({$truck->plate})", ['truck_id' => $truck->id]);
+
+            return $truck;
+        });
 
         return back()->with('success', "{$truck->name} added. Assign it to a driver to put it on the road.");
     }
@@ -50,9 +57,12 @@ class TruckController extends Controller
     public function update(Request $request, Truck $truck): RedirectResponse
     {
         $truck->fill($this->validated($request, $truck));
-        $changes = array_keys($truck->getDirty());
-        $truck->save();
-        Audit::log('truck.updated', "Updated truck {$truck->name} ({$truck->plate})", ['truck_id' => $truck->id, 'changed' => $changes]);
+
+        DB::transaction(function () use ($truck) {
+            $changes = array_keys($truck->getDirty());
+            $truck->save();
+            Audit::log('truck.updated', "Updated truck {$truck->name} ({$truck->plate})", ['truck_id' => $truck->id, 'changed' => $changes]);
+        });
 
         return back()->with('success', "{$truck->name} saved.");
     }
@@ -63,8 +73,10 @@ class TruckController extends Controller
             return back()->withErrors(['truck' => "{$truck->name} is out on a shift. End the shift first."]);
         }
 
-        $truck->delete();
-        Audit::log('truck.deleted', "Deleted truck {$truck->name} ({$truck->plate})", ['truck_id' => $truck->id]);
+        DB::transaction(function () use ($truck) {
+            $truck->delete();
+            Audit::log('truck.deleted', "Deleted truck {$truck->name} ({$truck->plate})", ['truck_id' => $truck->id]);
+        });
 
         return back()->with('success', "{$truck->name} deleted.");
     }

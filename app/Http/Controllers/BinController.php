@@ -77,9 +77,14 @@ class BinController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
-        $bin = Bin::create([...$data, 'home_latitude' => $data['latitude'] ?? null, 'home_longitude' => $data['longitude'] ?? null]);
+
+        $bin = DB::transaction(function () use ($data) {
+            $bin = Bin::create([...$data, 'home_latitude' => $data['latitude'] ?? null, 'home_longitude' => $data['longitude'] ?? null]);
+            Audit::log('bin.created', "Added bin {$bin->name} ({$bin->code})", ['bin_id' => $bin->id]);
+
+            return $bin;
+        });
         UnknownDevices::forget($bin->code);
-        Audit::log('bin.created', "Added bin {$bin->name} ({$bin->code})", ['bin_id' => $bin->id]);
 
         return back()->with('success', "{$bin->name} added. Its device should publish to smart_bin/bin/{$bin->code}.");
     }
@@ -102,13 +107,16 @@ class BinController extends Controller
 
         $changes = array_keys($bin->getDirty());
         $zoneBefore = $bin->getOriginal('zone_id');
-        $bin->save();
+
+        DB::transaction(function () use ($bin, $changes) {
+            $bin->save();
+            Audit::log('bin.updated', "Updated bin {$bin->name} ({$bin->code})", ['bin_id' => $bin->id, 'changed' => $changes]);
+        });
 
         // A bin that moved zone or position changes the rounds of the drivers who collect it.
         if (array_intersect($changes, ['zone_id', 'latitude', 'longitude'])) {
             DriverPush::roundChanged(DriverPush::driversFor($bin->zone_id)->merge(DriverPush::driversFor($zoneBefore))->unique('id'), "{$bin->name} was updated. Refresh your route.");
         }
-        Audit::log('bin.updated', "Updated bin {$bin->name} ({$bin->code})", ['bin_id' => $bin->id, 'changed' => $changes]);
 
         return back()->with('success', "{$bin->name} saved.");
     }
@@ -122,16 +130,20 @@ class BinController extends Controller
             return back()->withErrors(['bin' => "{$bin->name} has no GPS position yet."]);
         }
 
-        $bin->forceFill(['home_latitude' => $bin->latitude, 'home_longitude' => $bin->longitude])->save();
-        Audit::log('bin.rehomed', "Set the home position of {$bin->name} to where it is now", ['bin_id' => $bin->id]);
+        DB::transaction(function () use ($bin) {
+            $bin->forceFill(['home_latitude' => $bin->latitude, 'home_longitude' => $bin->longitude])->save();
+            Audit::log('bin.rehomed', "Set the home position of {$bin->name} to where it is now", ['bin_id' => $bin->id]);
+        });
 
         return back()->with('success', "{$bin->name} now belongs at its current position.");
     }
 
     public function destroy(Bin $bin): RedirectResponse
     {
-        $bin->delete();
-        Audit::log('bin.deleted', "Deleted bin {$bin->name} ({$bin->code}) and its readings", ['bin_id' => $bin->id]);
+        DB::transaction(function () use ($bin) {
+            $bin->delete();
+            Audit::log('bin.deleted', "Deleted bin {$bin->name} ({$bin->code}) and its readings", ['bin_id' => $bin->id]);
+        });
 
         return to_route('bins.index')->with('success', "{$bin->name} and its readings were deleted.");
     }

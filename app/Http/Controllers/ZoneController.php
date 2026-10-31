@@ -7,6 +7,7 @@ use App\Models\Zone;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -30,8 +31,14 @@ class ZoneController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $zone = Zone::create($this->validated($request));
-        Audit::log('zone.created', "Added zone {$zone->name}", ['zone_id' => $zone->id]);
+        $data = $this->validated($request);
+
+        $zone = DB::transaction(function () use ($data) {
+            $zone = Zone::create($data);
+            Audit::log('zone.created', "Added zone {$zone->name}", ['zone_id' => $zone->id]);
+
+            return $zone;
+        });
 
         return back()->with('success', "{$zone->name} added.");
     }
@@ -39,17 +46,22 @@ class ZoneController extends Controller
     public function update(Request $request, Zone $zone): RedirectResponse
     {
         $zone->fill($this->validated($request, $zone));
-        $changes = array_keys($zone->getDirty());
-        $zone->save();
-        Audit::log('zone.updated', "Updated zone {$zone->name}", ['zone_id' => $zone->id, 'changed' => $changes]);
+
+        DB::transaction(function () use ($zone) {
+            $changes = array_keys($zone->getDirty());
+            $zone->save();
+            Audit::log('zone.updated', "Updated zone {$zone->name}", ['zone_id' => $zone->id, 'changed' => $changes]);
+        });
 
         return back()->with('success', "{$zone->name} saved.");
     }
 
     public function destroy(Zone $zone): RedirectResponse
     {
-        $zone->delete();
-        Audit::log('zone.deleted', "Deleted zone {$zone->name}; its bins and drivers are now unzoned", ['zone_id' => $zone->id]);
+        DB::transaction(function () use ($zone) {
+            $zone->delete();
+            Audit::log('zone.deleted', "Deleted zone {$zone->name}; its bins and drivers are now unzoned", ['zone_id' => $zone->id]);
+        });
 
         return back()->with('success', "{$zone->name} deleted. Its bins are kept without a zone.");
     }

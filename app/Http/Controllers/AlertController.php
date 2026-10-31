@@ -7,6 +7,7 @@ use App\Models\Alert;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -46,8 +47,10 @@ class AlertController extends Controller
     public function acknowledge(Request $request, Alert $alert): RedirectResponse
     {
         if (! $alert->acknowledged_at) {
-            $alert->forceFill(['acknowledged_at' => now(), 'acknowledged_by' => $request->user()->id])->save();
-            Audit::log('alert.acknowledged', "Acknowledged alert \"{$alert->title}\"", ['alert_id' => $alert->id]);
+            DB::transaction(function () use ($request, $alert) {
+                $alert->forceFill(['acknowledged_at' => now(), 'acknowledged_by' => $request->user()->id])->save();
+                Audit::log('alert.acknowledged', "Acknowledged alert \"{$alert->title}\"", ['alert_id' => $alert->id]);
+            });
             $this->changed();
         }
 
@@ -57,13 +60,15 @@ class AlertController extends Controller
     public function resolve(Request $request, Alert $alert): RedirectResponse
     {
         if (! $alert->resolved_at) {
-            $alert->forceFill([
-                'acknowledged_at' => $alert->acknowledged_at ?? now(),
-                'acknowledged_by' => $alert->acknowledged_by ?? $request->user()->id,
-                'resolved_at' => now(),
-                'resolved_by' => $request->user()->id,
-            ])->save();
-            Audit::log('alert.resolved', "Resolved alert \"{$alert->title}\"", ['alert_id' => $alert->id]);
+            DB::transaction(function () use ($request, $alert) {
+                $alert->forceFill([
+                    'acknowledged_at' => $alert->acknowledged_at ?? now(),
+                    'acknowledged_by' => $alert->acknowledged_by ?? $request->user()->id,
+                    'resolved_at' => now(),
+                    'resolved_by' => $request->user()->id,
+                ])->save();
+                Audit::log('alert.resolved', "Resolved alert \"{$alert->title}\"", ['alert_id' => $alert->id]);
+            });
             $this->changed();
         }
 
@@ -72,10 +77,17 @@ class AlertController extends Controller
 
     public function acknowledgeAll(Request $request): RedirectResponse
     {
-        $count = Alert::needsAttention()->update(['acknowledged_at' => now(), 'acknowledged_by' => $request->user()->id]);
+        $count = DB::transaction(function () use ($request) {
+            $count = Alert::needsAttention()->update(['acknowledged_at' => now(), 'acknowledged_by' => $request->user()->id]);
+
+            if ($count) {
+                Audit::log('alert.acknowledged_all', "Acknowledged {$count} alerts", ['count' => $count]);
+            }
+
+            return $count;
+        });
 
         if ($count) {
-            Audit::log('alert.acknowledged_all', "Acknowledged {$count} alerts", ['count' => $count]);
             $this->changed();
         }
 

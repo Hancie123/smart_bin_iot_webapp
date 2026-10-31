@@ -6,6 +6,7 @@ use App\Models\BinReport;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -27,8 +28,10 @@ class BinReportController extends Controller
     public function resolve(Request $request, BinReport $report): RedirectResponse
     {
         if (! $report->resolved_at) {
-            $report->forceFill(['resolved_at' => now(), 'resolved_by' => $request->user()->id])->save();
-            Audit::log('bin.report_resolved', "Resolved the {$report->kind} report for {$report->bin->name}", ['report_id' => $report->id]);
+            DB::transaction(function () use ($request, $report) {
+                $report->forceFill(['resolved_at' => now(), 'resolved_by' => $request->user()->id])->save();
+                Audit::log('bin.report_resolved', "Resolved the {$report->kind} report for {$report->bin->name}", ['report_id' => $report->id]);
+            });
         }
 
         return back()->with('success', 'Report resolved.');

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -56,8 +57,10 @@ class CollectionController extends Controller
         $user = $request->user();
         abort_if(! $user->isAdmin() && $user->zone_id !== null && $bin->zone_id !== $user->zone_id, 403, 'This bin is not in your zone.');
 
-        $collection = BinCollection::markByDriver($bin, $user);
-        Audit::log('bin.emptied', "Marked {$bin->name} ({$bin->code}) emptied", ['bin_id' => $bin->id, 'collection_id' => $collection->id]);
+        DB::transaction(function () use ($bin, $user) {
+            $collection = BinCollection::markByDriver($bin, $user);
+            Audit::log('bin.emptied', "Marked {$bin->name} ({$bin->code}) emptied", ['bin_id' => $bin->id, 'collection_id' => $collection->id]);
+        });
 
         return back()->with('success', "{$bin->name} marked emptied.");
     }

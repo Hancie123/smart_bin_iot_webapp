@@ -10,6 +10,7 @@ use App\Support\Settings;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -76,11 +77,15 @@ class SettingsController extends Controller
         }
         unset($data['telegram_clear']);
 
-        $before = Settings::all();
-        Settings::set($data);
+        $changed = DB::transaction(function () use ($data) {
+            $before = Settings::all();
+            Settings::set($data);
 
-        $changed = array_keys(array_filter($data, fn ($value, $key) => $before[$key] != $value, ARRAY_FILTER_USE_BOTH));
-        Audit::log('settings.updated', 'Updated settings', ['changed' => $changed]);
+            $changed = array_keys(array_filter($data, fn ($value, $key) => $before[$key] != $value, ARRAY_FILTER_USE_BOTH));
+            Audit::log('settings.updated', 'Updated settings', ['changed' => $changed]);
+
+            return $changed;
+        });
 
         // Which bins are due, and where rounds start, changed for every driver.
         if (array_intersect($changed, ['route_fill_threshold', 'depot_latitude', 'depot_longitude'])) {

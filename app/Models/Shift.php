@@ -89,31 +89,34 @@ class Shift extends Model
      */
     public static function start(User $driver): self
     {
-        if ($running = $driver->activeShift()->first()) {
-            return $running;
-        }
+        // The truck row is locked, so a double tap or a second phone cannot open two shifts.
+        return DB::transaction(function () use ($driver) {
+            $truck = $driver->truck()->lockForUpdate()->first();
 
-        $truck = $driver->truck()->first();
+            if ($running = $driver->activeShift()->first()) {
+                return $running;
+            }
 
-        if (! $truck || ! $truck->active) {
-            throw ValidationException::withMessages(['truck' => 'No truck is assigned to you. Ask an admin to assign one.']);
-        }
+            if (! $truck || ! $truck->active) {
+                throw ValidationException::withMessages(['truck' => 'No truck is assigned to you. Ask an admin to assign one.']);
+            }
 
-        if ($truck->activeShift()->exists()) {
-            throw ValidationException::withMessages(['truck' => "{$truck->name} is already on a shift."]);
-        }
+            if ($truck->activeShift()->exists()) {
+                throw ValidationException::withMessages(['truck' => "{$truck->name} is already on a shift."]);
+            }
 
-        $shift = self::create(['truck_id' => $truck->id, 'user_id' => $driver->id, 'started_at' => now()]);
-        rescue(fn () => broadcast(new FleetChanged), report: false);
+            $shift = self::create(['truck_id' => $truck->id, 'user_id' => $driver->id, 'started_at' => now()]);
+            DB::afterCommit(fn () => rescue(fn () => broadcast(new FleetChanged), report: false));
 
-        return $shift;
+            return $shift;
+        });
     }
 
     public function end(): void
     {
         if ($this->ended_at === null) {
             $this->update(['ended_at' => now()]);
-            rescue(fn () => broadcast(new FleetChanged), report: false);
+            DB::afterCommit(fn () => rescue(fn () => broadcast(new FleetChanged), report: false));
         }
     }
 
@@ -197,9 +200,9 @@ class Shift extends Model
                     'last_position_at' => $newest['time'],
                 ])->save();
             }
-        });
 
-        $this->detectVisits($rows);
+            $this->detectVisits($rows);
+        });
 
         if ($newest) {
             rescue(fn () => broadcast(new TruckMoved($truck->load('driver:id,name'), $this->id)), report: false);

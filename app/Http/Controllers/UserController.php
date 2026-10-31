@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -39,8 +40,12 @@ class UserController extends Controller
             'password' => ['required', Password::min(10)],
         ]);
 
-        $user = User::create($data);
-        Audit::log('user.created', "Created {$user->role} account for {$user->email}", ['user_id' => $user->id]);
+        $user = DB::transaction(function () use ($data) {
+            $user = User::create($data);
+            Audit::log('user.created', "Created {$user->role} account for {$user->email}", ['user_id' => $user->id]);
+
+            return $user;
+        });
 
         return back()->with('success', "Account created for {$user->name}.");
     }
@@ -67,9 +72,11 @@ class UserController extends Controller
             $user->password = $data['password'];
             $changes[] = 'password';
         }
-        $user->save();
 
-        Audit::log('user.updated', "Updated account {$user->email}", ['user_id' => $user->id, 'changed' => $changes]);
+        DB::transaction(function () use ($user, $changes) {
+            $user->save();
+            Audit::log('user.updated', "Updated account {$user->email}", ['user_id' => $user->id, 'changed' => $changes]);
+        });
 
         return back()->with('success', "{$user->name} saved.");
     }
@@ -82,8 +89,10 @@ class UserController extends Controller
             return back()->withErrors(['user' => 'You cannot delete your own account.']);
         }
 
-        $user->delete();
-        Audit::log('user.deleted', "Deleted account {$user->email}", ['user_id' => $user->id]);
+        DB::transaction(function () use ($user) {
+            $user->delete();
+            Audit::log('user.deleted', "Deleted account {$user->email}", ['user_id' => $user->id]);
+        });
 
         return back()->with('success', "{$user->name}'s account was deleted.");
     }

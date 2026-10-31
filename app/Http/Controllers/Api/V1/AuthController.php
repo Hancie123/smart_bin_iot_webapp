@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\Audit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
@@ -42,9 +43,13 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => 'Only driver accounts can use the driver app.']);
         }
 
-        $user->tokens()->where('name', $credentials['device_name'])->delete();
-        $token = $user->createToken($credentials['device_name'], ['driver'], now()->addDays(self::TOKEN_DAYS));
-        Audit::log('auth.login', "Signed in to the driver app on {$credentials['device_name']}", [], $user->id);
+        $token = DB::transaction(function () use ($user, $credentials) {
+            $user->tokens()->where('name', $credentials['device_name'])->delete();
+            $token = $user->createToken($credentials['device_name'], ['driver'], now()->addDays(self::TOKEN_DAYS));
+            Audit::log('auth.login', "Signed in to the driver app on {$credentials['device_name']}", [], $user->id);
+
+            return $token;
+        });
 
         return response()->json([
             'token' => $token->plainTextToken,
@@ -58,8 +63,10 @@ class AuthController extends Controller
      */
     public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()->delete();
-        Audit::log('auth.logout', 'Signed out of the driver app');
+        DB::transaction(function () use ($request) {
+            $request->user()->currentAccessToken()->delete();
+            Audit::log('auth.logout', 'Signed out of the driver app');
+        });
 
         return response()->json(['message' => 'Signed out.']);
     }

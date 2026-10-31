@@ -14,6 +14,7 @@ use App\Support\DriverRound;
 use App\Support\RoutePlanner;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class RoundController extends Controller
@@ -85,11 +86,15 @@ class RoundController extends Controller
         $this->authorizeZone($request, $bin);
         $driver = $request->user();
 
-        $collection = BinCollection::markByDriver($bin, $driver, shift: $driver->activeShift()->first());
+        $collection = DB::transaction(function () use ($bin, $driver) {
+            $collection = BinCollection::markByDriver($bin, $driver, shift: $driver->activeShift()->first());
+            Audit::log('bin.emptied', "Marked {$bin->name} ({$bin->code}) emptied from the driver app", ['bin_id' => $bin->id, 'collection_id' => $collection->id]);
+
+            return $collection;
+        });
 
         // Not seen stopped at the bin: still recorded, but flagged for the admin to check.
         $message = $collection->verified === false ? 'Marked emptied, but your truck was not seen at this bin, so it is flagged for review.' : 'Marked emptied.';
-        Audit::log('bin.emptied', "Marked {$bin->name} ({$bin->code}) emptied from the driver app", ['bin_id' => $bin->id, 'collection_id' => $collection->id]);
 
         return response()->json([
             'message' => $message,

@@ -102,7 +102,8 @@ class Settings
             );
         }
 
-        Cache::forget(self::CACHE_KEY);
+        // After commit, so a request reading settings meanwhile cannot cache the old values again.
+        DB::afterCommit(fn () => Cache::forget(self::CACHE_KEY));
     }
 
     /**

@@ -68,6 +68,23 @@ class DriverManagementTest extends TestCase
         $this->assertSame($first->id, $truck->fresh()->driver_id);
     }
 
+    public function test_a_rejected_truck_assignment_rolls_back_the_rest_of_the_edit(): void
+    {
+        $first = User::factory()->driver()->create();
+        $second = User::factory()->driver()->create(['name' => 'Original Name']);
+        $ownTruck = Truck::factory()->assignedTo($second)->create();
+        $busyTruck = Truck::factory()->assignedTo($first)->create();
+        Shift::start($first);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->put(route('drivers.update', $second), ['name' => 'New Name', 'email' => $second->email, 'truck_id' => $busyTruck->id])
+            ->assertSessionHasErrors('truck_id');
+
+        $this->assertSame('Original Name', $second->fresh()->name);
+        $this->assertSame($second->id, $ownTruck->fresh()->driver_id);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'driver.updated']);
+    }
+
     public function test_drivers_page_lists_drivers_and_the_users_page_does_not(): void
     {
         $admin = User::factory()->admin()->create();

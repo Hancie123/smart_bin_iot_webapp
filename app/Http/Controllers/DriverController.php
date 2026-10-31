@@ -10,6 +10,7 @@ use App\Support\Audit;
 use App\Support\DriverPush;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -79,9 +80,14 @@ class DriverController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
-        $driver = User::create([...collect($data)->except('truck_id')->all(), 'role' => User::ROLE_DRIVER]);
-        $this->assignTruck($driver, $data['truck_id'] ?? null);
-        Audit::log('driver.created', "Created driver account for {$driver->email}", ['user_id' => $driver->id]);
+
+        $driver = DB::transaction(function () use ($data) {
+            $driver = User::create([...collect($data)->except('truck_id')->all(), 'role' => User::ROLE_DRIVER]);
+            $this->assignTruck($driver, $data['truck_id'] ?? null);
+            Audit::log('driver.created', "Created driver account for {$driver->email}", ['user_id' => $driver->id]);
+
+            return $driver;
+        });
 
         return back()->with('success', "Driver account created for {$driver->name}. They can now sign in to the driver app.");
     }
@@ -91,21 +97,25 @@ class DriverController extends Controller
         abort_unless($driver->isDriver(), 404);
         $data = $this->validated($request, $driver);
 
-        $driver->fill(collect($data)->except('truck_id')->all());
-        $changes = array_keys($driver->getDirty());
-        $driver->save();
+        $changes = DB::transaction(function () use ($driver, $data) {
+            $driver->fill(collect($data)->except('truck_id')->all());
+            $changes = array_keys($driver->getDirty());
+            $driver->save();
 
-        if (($data['truck_id'] ?? null) !== $driver->truck?->id) {
-            $this->assignTruck($driver, $data['truck_id'] ?? null);
-            $changes[] = 'truck';
-        }
+            if (($data['truck_id'] ?? null) !== $driver->truck?->id) {
+                $this->assignTruck($driver, $data['truck_id'] ?? null);
+                $changes[] = 'truck';
+            }
+
+            Audit::log('driver.updated', "Updated driver {$driver->email}", ['user_id' => $driver->id, 'changed' => $changes]);
+
+            return $changes;
+        });
 
         // A new zone or truck changes which bins are on the driver's round.
         if (array_intersect($changes, ['zone_id', 'truck'])) {
             DriverPush::roundChanged(collect([$driver]), 'Your admin changed your '.(in_array('truck', $changes, true) ? 'truck' : 'zone').'. Refresh your route.');
         }
-
-        Audit::log('driver.updated', "Updated driver {$driver->email}", ['user_id' => $driver->id, 'changed' => $changes]);
 
         return back()->with('success', "{$driver->name} saved.");
     }
@@ -114,9 +124,11 @@ class DriverController extends Controller
     {
         abort_unless($driver->isDriver(), 404);
 
-        $driver->tokens()->delete();
-        $driver->delete();
-        Audit::log('driver.deleted', "Deleted driver {$driver->email}", ['user_id' => $driver->id]);
+        DB::transaction(function () use ($driver) {
+            $driver->tokens()->delete();
+            $driver->delete();
+            Audit::log('driver.deleted', "Deleted driver {$driver->email}", ['user_id' => $driver->id]);
+        });
 
         return back()->with('success', "{$driver->name}'s account was deleted.");
     }
@@ -134,10 +146,13 @@ class DriverController extends Controller
             'sign_out' => ['boolean'],
         ]);
 
-        $driver->update(['password' => $data['password']]);
-        $signedOut = $request->boolean('sign_out') ? $driver->tokens()->delete() : 0;
+        $signedOut = DB::transaction(function () use ($request, $driver, $data) {
+            $driver->update(['password' => $data['password']]);
+            $signedOut = $request->boolean('sign_out') ? $driver->tokens()->delete() : 0;
+            Audit::log('driver.password_reset', "Reset the password of {$driver->email}", ['user_id' => $driver->id, 'signed_out_devices' => $signedOut]);
 
-        Audit::log('driver.password_reset', "Reset the password of {$driver->email}", ['user_id' => $driver->id, 'signed_out_devices' => $signedOut]);
+            return $signedOut;
+        });
 
         return back()->with('success', "{$driver->name}'s password was reset.".($signedOut ? ' They were signed out of the driver app.' : ''));
     }
@@ -149,8 +164,10 @@ class DriverController extends Controller
     {
         abort_unless($driver->isDriver(), 404);
 
-        $count = $driver->tokens()->delete();
-        Audit::log('driver.signed_out', "Signed {$driver->email} out of the driver app on {$count} device(s)", ['user_id' => $driver->id]);
+        DB::transaction(function () use ($driver) {
+            $count = $driver->tokens()->delete();
+            Audit::log('driver.signed_out', "Signed {$driver->email} out of the driver app on {$count} device(s)", ['user_id' => $driver->id]);
+        });
 
         return back()->with('success', "{$driver->name} was signed out of the driver app.");
     }
@@ -163,8 +180,10 @@ class DriverController extends Controller
         abort_unless($driver->isDriver(), 404);
 
         if ($shift = $driver->activeShift) {
-            $shift->end();
-            Audit::log('shift.ended', "Ended {$driver->name}'s shift from the admin", ['shift_id' => $shift->id]);
+            DB::transaction(function () use ($driver, $shift) {
+                $shift->end();
+                Audit::log('shift.ended', "Ended {$driver->name}'s shift from the admin", ['shift_id' => $shift->id]);
+            });
         }
 
         return back()->with('success', "{$driver->name}'s shift has ended.");
@@ -172,12 +191,13 @@ class DriverController extends Controller
 
     /**
      * Give the driver this truck (taking it from whoever had it), or none. A truck out on
-     * someone else's shift cannot be reassigned until that shift ends.
+     * someone else's shift cannot be reassigned until that shift ends. Runs inside the
+     * caller's transaction; the truck row is locked so a shift cannot start on it meanwhile.
      */
     protected function assignTruck(User $driver, ?int $truckId): void
     {
         if ($truckId !== null) {
-            $truck = Truck::with('activeShift')->findOrFail($truckId);
+            $truck = Truck::with('activeShift')->lockForUpdate()->findOrFail($truckId);
 
             if (! $truck->active && $truck->driver_id !== $driver->id) {
                 throw ValidationException::withMessages(['truck_id' => "{$truck->name} is out of service."]);
