@@ -46,6 +46,25 @@ export default function Bins({ generatedAt, bins: allBins, zones, weekAverages, 
                 title="Bins"
                 actions={
                     <>
+                        {zones.length > 0 && (
+                            <Select aria-label="Zone" value={zone} onChange={(e) => setZone(e.target.value)} className="w-full sm:w-48">
+                                <option value="">All zones</option>
+                                {zones.map((z) => (
+                                    <option key={z.id} value={z.id}>
+                                        {z.name}
+                                    </option>
+                                ))}
+                                <option value="none">No zone</option>
+                            </Select>
+                        )}
+                        <Select aria-label="Waste type" value={type} onChange={(e) => setType(e.target.value)} className="w-full sm:w-48">
+                            <option value="">All waste types</option>
+                            {Object.entries(WASTE_TYPES).map(([value, info]) => (
+                                <option key={value} value={value}>
+                                    {info.label}
+                                </option>
+                            ))}
+                        </Select>
                         <Button variant="secondary" icon="list" onClick={() => setListOpen(true)}>
                             View bins
                         </Button>
@@ -59,30 +78,6 @@ export default function Bins({ generatedAt, bins: allBins, zones, weekAverages, 
             />
 
             <div className={`space-y-4 transition-opacity sm:space-y-6 ${loading ? 'opacity-60' : ''}`}>
-                {(zones.length > 0 || allBins.some((b) => b.wasteType !== 'general')) && (
-                    <div className="flex flex-wrap gap-3">
-                        {zones.length > 0 && (
-                            <Select aria-label="Zone" value={zone} onChange={(e) => setZone(e.target.value)} className="sm:w-56">
-                                <option value="">All zones</option>
-                                {zones.map((z) => (
-                                    <option key={z.id} value={z.id}>
-                                        {z.name}
-                                    </option>
-                                ))}
-                                <option value="none">No zone</option>
-                            </Select>
-                        )}
-                        <Select aria-label="Waste type" value={type} onChange={(e) => setType(e.target.value)} className="sm:w-48">
-                            <option value="">All waste types</option>
-                            {Object.entries(WASTE_TYPES).map(([value, info]) => (
-                                <option key={value} value={value}>
-                                    {info.label}
-                                </option>
-                            ))}
-                        </Select>
-                    </div>
-                )}
-
                 <section aria-label="Summary" className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 xl:grid-cols-5">
                     <StatTile icon="trash" label="Bins" value={bins.length} detail={`${bins.length - offline.length} reporting`} />
                     <StatTile
@@ -108,7 +103,7 @@ export default function Bins({ generatedAt, bins: allBins, zones, weekAverages, 
                     subtitle={`${mapMode === 'week' ? 'Average fill over the last 7 days, so busy areas stand out' : 'Live GPS position of each bin, coloured by fill level'}${unlocated ? `. ${unlocated} bin${unlocated === 1 ? ' has' : 's have'} no location yet` : ''}`}
                     actions={<MapModeToggle mode={mapMode} onChange={setMapMode} />}
                 >
-                    <BinMap bins={bins} className="h-80 sm:h-96" mode={mapMode} averages={weekAverages} />
+                    <BinMap bins={bins} className="h-80" mode={mapMode} averages={weekAverages} fillScreen />
                     <MapLegend mode={mapMode} />
                 </Card>
 

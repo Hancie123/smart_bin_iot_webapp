@@ -34,6 +34,7 @@ export default function BinFormModal({ open, bin, initialCode = '', zones = [], 
         <Modal
             open={open}
             onClose={onClose}
+            size="lg"
             title={bin ? `Edit ${bin.name}` : 'Add bin'}
             description={bin ? null : 'Readings are only saved for bins added here. Devices reporting under an unknown code are listed on this page to add.'}
             footer={
@@ -51,10 +52,10 @@ export default function BinFormModal({ open, bin, initialCode = '', zones = [], 
                 <FormField label="Name" htmlFor="bin-name" error={form.errors.name}>
                     <TextInput id="bin-name" value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} error={form.errors.name} placeholder="e.g. Market Street" required />
                 </FormField>
-                <FormField label="Device code" htmlFor="bin-code" hint={`Publishes to smart_bin/bin/${form.data.code || '<code>'}`} error={form.errors.code}>
+                <FormField label="Device code" htmlFor="bin-code" error={form.errors.code}>
                     <TextInput id="bin-code" value={form.data.code} onChange={(e) => form.setData('code', e.target.value)} error={form.errors.code} placeholder="BIN-001" className="font-mono" required />
                 </FormField>
-                <FormField label="Waste type" htmlFor="bin-type" hint="Organic bins use their own odour thresholds." error={form.errors.waste_type}>
+                <FormField label="Waste type" htmlFor="bin-type" error={form.errors.waste_type}>
                     <Select id="bin-type" value={form.data.waste_type} onChange={(e) => form.setData('waste_type', e.target.value)}>
                         {Object.entries(WASTE_TYPES).map(([value, info]) => (
                             <option key={value} value={value}>
@@ -63,7 +64,7 @@ export default function BinFormModal({ open, bin, initialCode = '', zones = [], 
                         ))}
                     </Select>
                 </FormField>
-                <FormField label="Zone" htmlFor="bin-zone" hint={zones.length ? null : 'Add zones under Manage → Zones.'} error={form.errors.zone_id}>
+                <FormField label="Zone" htmlFor="bin-zone" error={form.errors.zone_id}>
                     <Select id="bin-zone" value={form.data.zone_id ?? ''} onChange={(e) => form.setData('zone_id', e.target.value || null)}>
                         <option value="">No zone</option>
                         {zones.map((zone) => (
@@ -76,13 +77,7 @@ export default function BinFormModal({ open, bin, initialCode = '', zones = [], 
                 <FormField label="Address" htmlFor="bin-address" error={form.errors.address} className="sm:col-span-2">
                     <TextInput id="bin-address" value={form.data.address} onChange={(e) => form.setData('address', e.target.value)} error={form.errors.address} placeholder="Optional" />
                 </FormField>
-                <FormField
-                    label="Bin depth (cm)"
-                    htmlFor="bin-depth"
-                    hint="From the ultrasonic sensor to the bottom of the empty bin. Fill % is worked out from this."
-                    error={form.errors.depth_cm}
-                    className="sm:col-span-2"
-                >
+                <FormField label="Bin depth (cm)" htmlFor="bin-depth" error={form.errors.depth_cm} className="sm:col-span-2">
                     <TextInput id="bin-depth" type="number" min="10" max="500" value={form.data.depth_cm} onChange={(e) => form.setData('depth_cm', e.target.value)} error={form.errors.depth_cm} required />
                 </FormField>
                 <div className="grid gap-4 sm:col-span-2 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
@@ -100,7 +95,7 @@ export default function BinFormModal({ open, bin, initialCode = '', zones = [], 
                 </div>
                 {picking && (
                     <div className="sm:col-span-2">
-                        <Suspense fallback={<div className="h-72 animate-pulse rounded-md bg-wash" />}>
+                        <Suspense fallback={<div className="h-80 animate-pulse rounded-md bg-wash sm:h-96" />}>
                             <LocationPicker
                                 latitude={form.data.latitude}
                                 longitude={form.data.longitude}
@@ -109,7 +104,6 @@ export default function BinFormModal({ open, bin, initialCode = '', zones = [], 
                         </Suspense>
                     </div>
                 )}
-                <p className="-mt-2 text-xs text-muted sm:col-span-2">The bin&apos;s GPS updates its location on every message. Set one by hand only for bins without GPS.</p>
             </form>
         </Modal>
     );

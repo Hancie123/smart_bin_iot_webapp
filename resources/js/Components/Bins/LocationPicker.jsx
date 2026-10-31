@@ -7,22 +7,14 @@ import Button from '../ui/Button';
 // MapLibre looks for its worker next to its own file, which bundling moves; point it at the copy Vite emits.
 setWorkerUrl(workerUrl);
 
-// OpenFreeMap vector styles: free, no API key. Light grey and dark to match the app's theme.
-const STYLES = {
-    light: 'https://tiles.openfreemap.org/styles/positron',
-    dark: 'https://tiles.openfreemap.org/styles/dark',
-};
+// OpenFreeMap's colourful "Liberty" vector style: roads, parks, water and buildings in colour,
+// with clear street labels. Free, no API key.
+const STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 const WORLD = { center: [0, 20], zoom: 1.5 };
 const CLOSE_ZOOM = 17;
 
 const round = (value) => Math.round(value * 1e6) / 1e6;
 const isSet = (value) => value !== '' && value !== null && value !== undefined && !Number.isNaN(Number(value));
-
-function prefersDark() {
-    const theme = document.documentElement.dataset.theme;
-
-    return theme === 'dark' || (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-}
 
 function pinElement() {
     const element = document.createElement('div');
@@ -40,7 +32,7 @@ function pinElement() {
  * the new latitude and longitude. Opens on the given position, or on the user's current
  * location when there is none yet. Typing coordinates elsewhere moves the pin.
  */
-export default function LocationPicker({ latitude, longitude, onChange, className = 'h-72' }) {
+export default function LocationPicker({ latitude, longitude, onChange, className = 'h-80 sm:h-96' }) {
     const container = useRef(null);
     const map = useRef(null);
     const pin = useRef(null);
@@ -93,13 +85,15 @@ export default function LocationPicker({ latitude, longitude, onChange, classNam
     useEffect(() => {
         const start = isSet(latitude) && isSet(longitude) ? { center: [Number(longitude), Number(latitude)], zoom: CLOSE_ZOOM } : WORLD;
 
-        map.current = new MapLibreMap({ container: container.current, style: prefersDark() ? STYLES.dark : STYLES.light, ...start, attributionControl: { compact: true } });
+        map.current = new MapLibreMap({ container: container.current, style: STYLE, ...start, attributionControl: { compact: true } });
         map.current.addControl(new NavigationControl({ visualizePitch: true }), 'bottom-right');
         map.current.getCanvas().style.cursor = 'crosshair';
         map.current.on('click', (e) => place(e.lngLat.lat, e.lngLat.lng));
 
-        // The map mounts inside a dialog that is still laying out; measure again once it settles.
-        const resize = setTimeout(() => map.current?.resize(), 150);
+        // The map mounts inside a dialog that is still laying out, and the dialog can change size;
+        // redraw whenever the box does, so the map always fills it.
+        const observer = new ResizeObserver(() => map.current?.resize());
+        observer.observe(container.current);
 
         if (isSet(latitude) && isSet(longitude)) {
             place(Number(latitude), Number(longitude), { emit: false });
@@ -108,7 +102,7 @@ export default function LocationPicker({ latitude, longitude, onChange, classNam
         }
 
         return () => {
-            clearTimeout(resize);
+            observer.disconnect();
             map.current.remove();
             map.current = null;
             pin.current = null;

@@ -1,5 +1,3 @@
-import StatusBadge from '../Dashboard/StatusBadge';
-
 const MODES = [
     ['now', 'Fill now'],
     ['week', '7-day hotspots'],
@@ -51,17 +49,6 @@ export function MapLegend({ mode }) {
         );
     }
 
-    return (
-        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2">
-            <li>
-                <StatusBadge status="good">Below nearly full</StatusBadge>
-            </li>
-            <li>
-                <StatusBadge status="warning">Nearly full</StatusBadge>
-            </li>
-            <li>
-                <StatusBadge status="critical">Full</StatusBadge>
-            </li>
-        </ul>
-    );
+    // The bin icons show their own fill and colour, so the live map needs no legend.
+    return null;
 }
