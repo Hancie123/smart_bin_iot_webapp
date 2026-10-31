@@ -3,10 +3,10 @@ import { useEffect, useState } from 'react';
 import Icon from '../../Components/Icon';
 import PageHeader from '../../Components/PageHeader';
 import Button from '../../Components/ui/Button';
-import { EmailListInput, FormField, Select, TextInput, Toggle } from '../../Components/ui/Form';
+import { EmailListInput, PasswordInput, Select, TextInput, Toggle } from '../../Components/ui/Form';
 import AppLayout from '../../Layouts/AppLayout';
 import NumberField from './components/NumberField';
-import SettingsSection from './components/SettingsSection';
+import SettingsSection, { SettingRow, SettingsGroup } from './components/SettingsSection';
 
 const SECTIONS = [
     {
@@ -69,6 +69,18 @@ const SECTIONS = [
     },
 ];
 
+// The Bins & alerts section is long, so its groups are tabs across the top of the panel.
+const BIN_TABS = [
+    { id: 'fill', label: 'Fill level', fields: ['bin_nearly_full_percent', 'bin_full_percent', 'forecast_alert_hours'] },
+    {
+        id: 'odour',
+        label: 'Odour',
+        fields: ['odour_moderate_ppm', 'odour_strong_ppm', 'organic_odour_moderate_ppm', 'organic_odour_strong_ppm', 'odour_hot_temperature', 'odour_stale_hours'],
+    },
+    { id: 'fire', label: 'Fire risk', fields: ['fire_temperature', 'fire_temperature_rise'] },
+    { id: 'health', label: 'Device health', fields: ['battery_low_percent', 'bin_moved_metres', 'bin_offline_minutes', 'listener_offline_minutes'] },
+];
+
 /**
  * Whether any validation error belongs to one of a section's fields (list fields report as `name.0`).
  */
@@ -80,6 +92,7 @@ export default function Settings({ values, timezones }) {
     const form = useForm({ ...values, telegram_bot_token: '', telegram_clear: false });
     const [testing, setTesting] = useState(false);
     const [active, setActive] = useState(() => SECTIONS.find((s) => `#${s.id}` === window.location.hash)?.id ?? SECTIONS[0].id);
+    const [binTab, setBinTab] = useState(BIN_TABS[0].id);
     const { data, setData, errors } = form;
 
     // Keep the open section in the URL so a reload or shared link lands on it.
@@ -94,8 +107,16 @@ export default function Settings({ values, timezones }) {
             onError: (errs) => {
                 const failing = SECTIONS.find((section) => sectionHasErrors(section, errs));
                 if (failing) setActive(failing.id);
+
+                const failingTab = BIN_TABS.find((tab) => sectionHasErrors(tab, errs));
+                if (failing?.id === 'bins' && failingTab) setBinTab(failingTab.id);
             },
         });
+    };
+
+    const discard = () => {
+        form.reset();
+        form.clearErrors();
     };
 
     const sendTest = () => {
@@ -108,13 +129,12 @@ export default function Settings({ values, timezones }) {
 
     const fields = {
         time: (
-            <>
-                <FormField
-                    label="Timezone"
+            <SettingsGroup>
+                <SettingRow
+                    label="Time zone"
                     htmlFor="timezone"
                     hint={data.timezone !== browserTz ? `Your browser is in ${browserTz}.` : 'Matches this browser.'}
                     error={errors.timezone}
-                    className="sm:col-span-2"
                 >
                     <Select id="timezone" value={data.timezone} onChange={(e) => setData('timezone', e.target.value)}>
                         {timezones.map((tz) => (
@@ -123,89 +143,124 @@ export default function Settings({ values, timezones }) {
                             </option>
                         ))}
                     </Select>
-                </FormField>
-            </>
+                </SettingRow>
+            </SettingsGroup>
         ),
         bins: (
             <>
-                <NumberField form={form} name="bin_nearly_full_percent" label="Nearly full from" unit="% full" />
-                <NumberField form={form} name="bin_full_percent" label="Full from" unit="% full" hint="Raises a critical alert." />
-                <NumberField form={form} name="odour_moderate_ppm" label="Moderate odour from" unit="ppm gas" />
-                <NumberField form={form} name="odour_strong_ppm" label="Strong odour from" unit="ppm gas" hint="Raises a warning alert." />
-                <NumberField
-                    form={form}
-                    name="odour_hot_temperature"
-                    label="Hot bin from"
-                    unit="°C"
-                    step="0.5"
-                    hint="At or above this, a moderate odour counts as strong."
-                />
-                <NumberField form={form} name="organic_odour_moderate_ppm" label="Organic: moderate odour from" unit="ppm gas" />
-                <NumberField form={form} name="organic_odour_strong_ppm" label="Organic: strong odour from" unit="ppm gas" hint="Food and garden waste smells sooner." />
-                <NumberField
-                    form={form}
-                    name="odour_stale_hours"
-                    label="Stale after"
-                    unit="hours since emptied"
-                    hint="After this, a moderate odour counts as strong. Age weighs double for organic bins."
-                />
-                <NumberField form={form} name="forecast_alert_hours" label="Warn before full" unit="hours ahead" hint="From each bin's fill trend over the last two days." />
-                <NumberField form={form} name="fire_temperature" label="Fire risk from" unit="°C" step="0.5" hint="With a gas spike, raises a critical fire alert." />
-                <NumberField
-                    form={form}
-                    name="fire_temperature_rise"
-                    label="Or a rise of"
-                    unit="°C in 30 min"
-                    step="0.5"
-                    hint="A sudden rise with a gas spike is also a fire risk."
-                />
-                <NumberField form={form} name="battery_low_percent" label="Low battery at" unit="% or less" />
-                <NumberField form={form} name="bin_moved_metres" label="Bin moved after" unit="metres from home" hint="Possible theft or misplacement." />
-                <NumberField form={form} name="bin_offline_minutes" label="Bin offline after" unit="minutes silent" />
-                <NumberField form={form} name="listener_offline_minutes" label="Collector stopped after" unit="minutes silent" />
+                <div role="tablist" aria-label="Bins & alerts" className="flex gap-6 overflow-x-auto px-4 sm:px-6">
+                    {BIN_TABS.map((tab) => {
+                        const current = tab.id === binTab;
+
+                        return (
+                            <button
+                                key={tab.id}
+                                type="button"
+                                role="tab"
+                                id={`bin-tab-${tab.id}`}
+                                aria-selected={current}
+                                aria-controls={`bin-panel-${tab.id}`}
+                                onClick={() => setBinTab(tab.id)}
+                                className={`-mb-px flex h-11 shrink-0 items-center gap-2 border-b-2 text-sm whitespace-nowrap transition-colors ${
+                                    current ? 'border-[var(--accent)] font-semibold text-ink' : 'border-transparent text-ink-2 hover:text-ink'
+                                }`}
+                            >
+                                {tab.label}
+                                {sectionHasErrors(tab, errors) && <span className="size-1.5 rounded-full bg-[var(--status-critical)]" title="Has errors" />}
+                            </button>
+                        );
+                    })}
+                </div>
+                <div role="tabpanel" id={`bin-panel-${binTab}`} aria-labelledby={`bin-tab-${binTab}`}>
+                    {binTab === 'fill' && (
+                        <SettingsGroup description="How full a bin must be to show as nearly full or full on maps, lists and rounds.">
+                            <NumberField form={form} name="bin_nearly_full_percent" label="Nearly full from" unit="% full" hint="Shown in amber." />
+                            <NumberField form={form} name="bin_full_percent" label="Full from" unit="% full" hint="Shown in red. Raises a critical alert." />
+                            <NumberField form={form} name="forecast_alert_hours" label="Warn before full" unit="hours ahead" hint="From each bin's fill trend over the last two days." />
+                        </SettingsGroup>
+                    )}
+                    {binTab === 'odour' && (
+                        <SettingsGroup description="How the gas sensor's reading maps to fresh, moderate and strong.">
+                            <NumberField form={form} name="odour_moderate_ppm" label="Moderate odour from" unit="ppm gas" hint="General and recycling bins." />
+                            <NumberField form={form} name="odour_strong_ppm" label="Strong odour from" unit="ppm gas" hint="Raises a warning alert." />
+                            <NumberField form={form} name="organic_odour_moderate_ppm" label="Organic: moderate from" unit="ppm gas" hint="Food and garden waste smells sooner." />
+                            <NumberField form={form} name="organic_odour_strong_ppm" label="Organic: strong from" unit="ppm gas" hint="Raises a warning alert." />
+                            <NumberField form={form} name="odour_hot_temperature" label="Hot bin from" unit="°C" step="0.5" hint="At or above this, a moderate odour counts as strong." />
+                            <NumberField
+                                form={form}
+                                name="odour_stale_hours"
+                                label="Stale after"
+                                unit="hours since emptied"
+                                hint="After this, a moderate odour counts as strong. Counts double for organic bins."
+                            />
+                        </SettingsGroup>
+                    )}
+                    {binTab === 'fire' && (
+                        <SettingsGroup description="Either condition, together with a gas spike, raises a critical fire alert.">
+                            <NumberField form={form} name="fire_temperature" label="Temperature from" unit="°C" step="0.5" hint="A bin this hot or hotter." />
+                            <NumberField form={form} name="fire_temperature_rise" label="Or a rise of" unit="°C in 30 min" step="0.5" hint="A bin heating up this fast." />
+                        </SettingsGroup>
+                    )}
+                    {binTab === 'health' && (
+                        <SettingsGroup description="When a bin's device or the data collector needs a check.">
+                            <NumberField form={form} name="battery_low_percent" label="Low battery at" unit="% or less" hint="Raises a warning alert." />
+                            <NumberField form={form} name="bin_moved_metres" label="Bin moved after" unit="metres from home" hint="Possible theft or misplacement. Raises a critical alert." />
+                            <NumberField form={form} name="bin_offline_minutes" label="Bin offline after" unit="minutes silent" hint="Raises a warning alert." />
+                            <NumberField form={form} name="listener_offline_minutes" label="Collector stopped after" unit="minutes silent" hint="No bin data is arriving. Raises a critical alert." />
+                        </SettingsGroup>
+                    )}
+                </div>
             </>
         ),
         notifications: (
             <>
-                <FormField label="Notify for" htmlFor="notify_min_severity" hint="Lower-severity alerts stay in the app only." error={errors.notify_min_severity}>
-                    <Select id="notify_min_severity" value={data.notify_min_severity} onChange={(e) => setData('notify_min_severity', e.target.value)}>
-                        <option value="critical">Critical only</option>
-                        <option value="warning">Warning and critical</option>
-                        <option value="info">Everything, including info</option>
-                    </Select>
-                </FormField>
-                <FormField label="Email recipients" htmlFor="notify_emails" hint="Separate addresses with commas." error={errors.notify_emails || firstError(errors, 'notify_emails.')}>
-                    <EmailListInput id="notify_emails" value={data.notify_emails} onChange={(v) => setData('notify_emails', v)} />
-                </FormField>
-                <FormField
-                    label="Telegram bot token"
-                    htmlFor="telegram_bot_token"
-                    hint={values.telegram_configured ? 'A token is saved. Leave blank to keep it.' : 'Create a bot with @BotFather.'}
-                    error={errors.telegram_bot_token}
-                >
-                    <TextInput
-                        id="telegram_bot_token"
-                        type="password"
-                        autoComplete="off"
-                        value={data.telegram_bot_token}
-                        onChange={(e) => setData('telegram_bot_token', e.target.value)}
-                        placeholder={values.telegram_configured ? '••••••••••' : '123456:ABC-DEF…'}
-                    />
-                    {values.telegram_configured && (
-                        <label className="mt-2 flex items-center gap-2 text-xs text-ink-2">
-                            <input type="checkbox" checked={data.telegram_clear} onChange={(e) => setData('telegram_clear', e.target.checked)} className="accent-[var(--accent)]" />
-                            Remove the saved token
-                        </label>
-                    )}
-                </FormField>
-                <FormField label="Telegram chat ID" htmlFor="telegram_chat_id" hint="The person or group the bot messages." error={errors.telegram_chat_id}>
-                    <TextInput id="telegram_chat_id" value={data.telegram_chat_id ?? ''} onChange={(e) => setData('telegram_chat_id', e.target.value)} />
-                </FormField>
+                <SettingsGroup title="Alerts" description="Who hears about new alerts outside the app.">
+                    <SettingRow label="Notify for" htmlFor="notify_min_severity" hint="Lower-severity alerts stay in the app only." error={errors.notify_min_severity}>
+                        <Select id="notify_min_severity" value={data.notify_min_severity} onChange={(e) => setData('notify_min_severity', e.target.value)}>
+                            <option value="critical">Critical only</option>
+                            <option value="warning">Warning and critical</option>
+                            <option value="info">Everything, including info</option>
+                        </Select>
+                    </SettingRow>
+                    <SettingRow
+                        label="Email recipients"
+                        htmlFor="notify_emails"
+                        hint="Separate addresses with commas."
+                        error={errors.notify_emails || firstError(errors, 'notify_emails.')}
+                    >
+                        <EmailListInput id="notify_emails" value={data.notify_emails} onChange={(v) => setData('notify_emails', v)} />
+                    </SettingRow>
+                </SettingsGroup>
+                <SettingsGroup title="Telegram" description="Send alerts to a person or group through your own Telegram bot.">
+                    <SettingRow
+                        label="Bot token"
+                        htmlFor="telegram_bot_token"
+                        hint={values.telegram_configured ? 'A token is saved. Leave blank to keep it.' : 'Create a bot with @BotFather.'}
+                        error={errors.telegram_bot_token}
+                    >
+                        <PasswordInput
+                            id="telegram_bot_token"
+                            autoComplete="off"
+                            value={data.telegram_bot_token}
+                            onChange={(e) => setData('telegram_bot_token', e.target.value)}
+                            placeholder={values.telegram_configured ? '••••••••••' : '123456:ABC-DEF…'}
+                        />
+                        {values.telegram_configured && (
+                            <label className="mt-2 flex items-center gap-2 text-xs text-ink-2">
+                                <input type="checkbox" checked={data.telegram_clear} onChange={(e) => setData('telegram_clear', e.target.checked)} className="accent-[var(--accent)]" />
+                                Remove the saved token
+                            </label>
+                        )}
+                    </SettingRow>
+                    <SettingRow label="Chat ID" htmlFor="telegram_chat_id" hint="The person or group the bot messages." error={errors.telegram_chat_id}>
+                        <TextInput id="telegram_chat_id" value={data.telegram_chat_id ?? ''} onChange={(e) => setData('telegram_chat_id', e.target.value)} />
+                    </SettingRow>
+                </SettingsGroup>
             </>
         ),
         'daily-summary': (
-            <>
-                <div className="sm:col-span-2">
+            <SettingsGroup>
+                <div className="py-4">
                     <Toggle
                         id="daily_report_enabled"
                         checked={data.daily_report_enabled}
@@ -214,37 +269,59 @@ export default function Settings({ values, timezones }) {
                         description="Requires the scheduler (php artisan schedule:work) to be running."
                     />
                 </div>
-                <FormField label="Send at" htmlFor="daily_report_time" error={errors.daily_report_time}>
+                <SettingRow label="Send at" htmlFor="daily_report_time" hint="In the time zone set under Time zone." error={errors.daily_report_time}>
                     <TextInput id="daily_report_time" type="time" value={data.daily_report_time} onChange={(e) => setData('daily_report_time', e.target.value)} />
-                </FormField>
-                <FormField label="Email recipients" htmlFor="daily_report_emails" error={errors.daily_report_emails || firstError(errors, 'daily_report_emails.')}>
+                </SettingRow>
+                <SettingRow
+                    label="Email recipients"
+                    htmlFor="daily_report_emails"
+                    hint="Separate addresses with commas."
+                    error={errors.daily_report_emails || firstError(errors, 'daily_report_emails.')}
+                >
                     <EmailListInput id="daily_report_emails" value={data.daily_report_emails} onChange={(v) => setData('daily_report_emails', v)} />
-                </FormField>
-            </>
+                </SettingRow>
+            </SettingsGroup>
         ),
         routes: (
             <>
-                <NumberField form={form} name="route_fill_threshold" label="Collect bins from" unit="% full" hint="The default on the Routes and Today screens." />
-                <FormField label="Depot name" htmlFor="depot_name" error={errors.depot_name}>
-                    <TextInput id="depot_name" value={data.depot_name ?? ''} onChange={(e) => setData('depot_name', e.target.value)} placeholder="e.g. Municipal yard" />
-                </FormField>
-                <FormField label="Depot latitude" htmlFor="depot_latitude" error={errors.depot_latitude}>
-                    <TextInput id="depot_latitude" type="number" step="any" value={data.depot_latitude ?? ''} onChange={(e) => setData('depot_latitude', e.target.value)} />
-                </FormField>
-                <FormField
-                    label="Depot longitude"
-                    htmlFor="depot_longitude"
-                    hint="Right-click the depot in Google Maps to copy its coordinates."
-                    error={errors.depot_longitude}
-                >
-                    <TextInput id="depot_longitude" type="number" step="any" value={data.depot_longitude ?? ''} onChange={(e) => setData('depot_longitude', e.target.value)} />
-                </FormField>
+                <SettingsGroup title="Pickup">
+                    <NumberField form={form} name="route_fill_threshold" label="Collect bins from" unit="% full" hint="The default on the Routes and Today screens and in the driver app." />
+                </SettingsGroup>
+                <SettingsGroup title="Depot" description="Where rounds start and finish. Leave empty to start from the first bin.">
+                    <SettingRow label="Name" htmlFor="depot_name" hint="Shown as the start of each round." error={errors.depot_name}>
+                        <TextInput id="depot_name" value={data.depot_name ?? ''} onChange={(e) => setData('depot_name', e.target.value)} placeholder="e.g. Municipal yard" />
+                    </SettingRow>
+                    <SettingRow label="Coordinates" htmlFor="depot_latitude" hint="Right-click the depot in Google Maps to copy them." error={errors.depot_latitude || errors.depot_longitude}>
+                        <div className="grid grid-cols-2 gap-2">
+                            <TextInput
+                                id="depot_latitude"
+                                type="number"
+                                step="any"
+                                aria-label="Depot latitude"
+                                placeholder="Latitude"
+                                value={data.depot_latitude ?? ''}
+                                onChange={(e) => setData('depot_latitude', e.target.value)}
+                                error={errors.depot_latitude}
+                            />
+                            <TextInput
+                                id="depot_longitude"
+                                type="number"
+                                step="any"
+                                aria-label="Depot longitude"
+                                placeholder="Longitude"
+                                value={data.depot_longitude ?? ''}
+                                onChange={(e) => setData('depot_longitude', e.target.value)}
+                                error={errors.depot_longitude}
+                            />
+                        </div>
+                    </SettingRow>
+                </SettingsGroup>
             </>
         ),
         retention: (
-            <>
+            <SettingsGroup>
                 <NumberField form={form} name="retention_days" label="Keep data for" unit="days" hint="0 keeps everything. Export your data before lowering this." />
-            </>
+            </SettingsGroup>
         ),
     };
 
@@ -254,7 +331,7 @@ export default function Settings({ values, timezones }) {
 
             <PageHeader title="Settings" />
 
-            <div className="grid items-start gap-4 sm:gap-6 lg:grid-cols-[16rem_1fr]">
+            <div className="grid items-start gap-4 sm:gap-6 lg:grid-cols-[15rem_1fr]">
                 <nav
                     aria-label="Settings sections"
                     className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:sticky lg:top-20 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0"
@@ -269,10 +346,10 @@ export default function Settings({ values, timezones }) {
                                 onClick={() => setActive(item.id)}
                                 aria-current={current ? 'page' : undefined}
                                 className={`flex h-10 shrink-0 items-center gap-3 rounded-md px-3 text-left text-sm whitespace-nowrap transition-colors ${
-                                    current ? 'bg-accent-soft font-semibold text-accent-soft-ink' : 'text-ink hover:bg-wash'
+                                    current ? 'bg-accent-soft font-semibold text-accent-soft-ink' : 'text-ink-2 hover:bg-wash hover:text-ink'
                                 }`}
                             >
-                                <Icon name={item.icon} className={`size-[18px] shrink-0 ${current ? '' : 'text-ink-2'}`} />
+                                <Icon name={item.icon} className="size-[18px] shrink-0" />
                                 <span className="flex-1">{item.label}</span>
                                 {sectionHasErrors(item, errors) && <span className="size-2 rounded-full bg-[var(--status-critical)]" title="Has errors" />}
                             </button>
@@ -285,11 +362,20 @@ export default function Settings({ values, timezones }) {
                         title={section.label}
                         description={section.description}
                         actions={
+                            active === 'notifications' && (
+                                <Button size="sm" variant="secondary" icon="send" loading={testing} onClick={sendTest}>
+                                    Send test
+                                </Button>
+                            )
+                        }
+                        footer={
                             <>
-                                {form.isDirty && <span className="text-xs text-muted">Unsaved changes</span>}
-                                {active === 'notifications' && (
-                                    <Button size="sm" variant="secondary" icon="send" loading={testing} onClick={sendTest}>
-                                        Send test
+                                <p className="mr-auto text-xs text-muted" aria-live="polite">
+                                    {form.isDirty ? 'You have unsaved changes.' : form.recentlySuccessful ? 'Saved.' : 'All changes saved.'}
+                                </p>
+                                {form.isDirty && (
+                                    <Button variant="ghost" size="sm" onClick={discard}>
+                                        Discard
                                     </Button>
                                 )}
                                 <Button type="submit" size="sm" icon="check" loading={form.processing} disabled={!form.isDirty}>
