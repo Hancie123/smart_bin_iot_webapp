@@ -12,7 +12,7 @@ const FEATURES = [
  */
 export default function BrandPanel() {
     return (
-        <aside className="relative hidden overflow-hidden bg-gradient-to-br from-[#0e6655] via-[#138d75] to-[#16a085] p-12 text-white lg:flex lg:flex-col">
+        <aside className="relative hidden overflow-hidden bg-gradient-to-br from-[#000000] via-[#141414] to-[#262626] p-12 text-white lg:flex lg:flex-col">
             <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-64 w-full opacity-15" viewBox="0 0 800 200" preserveAspectRatio="none" aria-hidden="true">
                 <path d="M0 120h220l30-60 45 120 40-150 35 90h430" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
             </svg>
@@ -23,7 +23,7 @@ export default function BrandPanel() {
             <div className="relative mt-auto mb-auto max-w-md pt-16">
                 <h1 className="text-4xl leading-tight font-semibold tracking-tight">Peace of mind for independent living.</h1>
                 <p className="mt-4 text-base leading-relaxed text-white/80">
-                    CareLink turns ambient home sensors into a clear picture of daily routines, so carers can notice
+                    Smart Bin turns ambient home sensors into a clear picture of daily routines, so carers can notice
                     changes early.
                 </p>
 
@@ -42,7 +42,7 @@ export default function BrandPanel() {
                 </ul>
             </div>
 
-            <p className="relative text-xs text-white/60">© {new Date().getFullYear()} CareLink</p>
+            <p className="relative text-xs text-white/60">© {new Date().getFullYear()} Smart Bin</p>
         </aside>
     );
 }

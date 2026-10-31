@@ -3,11 +3,11 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-        <meta name="theme-color" content="#16a085">
+        <meta name="theme-color" content="#0b0b0b">
         <meta name="apple-mobile-web-app-capable" content="yes">
-        <meta name="apple-mobile-web-app-title" content="CareLink">
+        <meta name="apple-mobile-web-app-title" content="Smart Bin">
 
-        <title inertia>{{ config('app.name', 'CareLink') }}</title>
+        <title inertia>{{ config('app.name', 'Smart Bin') }}</title>
 
         <link rel="manifest" href="/manifest.webmanifest">
         <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
@@ -16,7 +16,7 @@
         {{-- Apply the saved theme before first paint (mirrors resources/js/theme.js). --}}
         <script>
             try {
-                const theme = localStorage.getItem('carelink-theme');
+                const theme = localStorage.getItem('smart-bin-theme');
                 if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
             } catch (e) {}
         </script>

@@ -7,8 +7,8 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-#[Signature('carelink:check-alerts')]
-#[Description('Evaluate the CareLink alert rules and raise, update or resolve alerts')]
+#[Signature('smart_bin:check-alerts')]
+#[Description('Evaluate the Smart Bin alert rules and raise, update or resolve alerts')]
 class CheckAlerts extends Command
 {
     /**

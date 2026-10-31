@@ -8,7 +8,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
-#[Signature('carelink:prune {--days= : Override the retention period from settings}')]
+#[Signature('smart_bin:prune {--days= : Override the retention period from settings}')]
 #[Description('Delete sensor data, resolved alerts and audit entries older than the retention period')]
 class PruneData extends Command
 {

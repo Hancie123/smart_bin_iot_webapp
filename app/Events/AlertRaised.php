@@ -15,7 +15,7 @@ class AlertRaised implements ShouldBroadcastNow
 
     public function broadcastOn(): PrivateChannel
     {
-        return new PrivateChannel('carelink');
+        return new PrivateChannel('smart_bin');
     }
 
     public function broadcastAs(): string

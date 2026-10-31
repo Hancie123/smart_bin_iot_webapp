@@ -22,11 +22,11 @@
     --wash: rgba(11, 11, 11, 0.04);
     --sidebar-active: #f2f2ef;
 
-    --accent: #16a085;
-    --accent-hover: #138d75;
+    --accent: #0b0b0b;
+    --accent-hover: #2c2c2a;
     --accent-ink: #ffffff;
-    --accent-soft: #e8f6f3;
-    --accent-soft-ink: #0e6655;
+    --accent-soft: #ededeb;
+    --accent-soft-ink: #0b0b0b;
     --danger-soft: #fbeaea;
     --danger-ink: #a12a2a;
 
@@ -45,8 +45,8 @@
     --diverging-warm: var(--series-8);
     --diverging-mid: #f0efec;
 
-    /* Table header: the brand teal, deepened slightly so white text stays readable. */
-    --table-head: color-mix(in oklab, var(--accent) 85%, black);
+    /* Table header: near-black in both themes so white text stays readable. */
+    --table-head: #1a1a19;
 
     --status-good: #0ca30c;
     --status-warning: #fab219;
@@ -68,11 +68,11 @@
         --wash: rgba(255, 255, 255, 0.05);
         --sidebar-active: rgba(255, 255, 255, 0.07);
 
-        --accent: #16a085;
-        --accent-hover: #1abc9c;
-        --accent-ink: #ffffff;
-        --accent-soft: rgba(22, 160, 133, 0.16);
-        --accent-soft-ink: #48c9b0;
+        --accent: #f0efec;
+        --accent-hover: #ffffff;
+        --accent-ink: #0b0b0b;
+        --accent-soft: rgba(255, 255, 255, 0.1);
+        --accent-soft-ink: #f0efec;
         --danger-soft: rgba(208, 59, 59, 0.16);
         --danger-ink: #f19a9a;
 
@@ -85,6 +85,7 @@
         --series-7: #9085e9;
         --series-8: #e66767;
         --diverging-mid: #383835;
+        --table-head: #2c2c2a;
     }
 }
 
@@ -101,11 +102,11 @@
     --wash: rgba(255, 255, 255, 0.05);
     --sidebar-active: rgba(255, 255, 255, 0.07);
 
-    --accent: #16a085;
-    --accent-hover: #1abc9c;
-    --accent-ink: #ffffff;
-    --accent-soft: rgba(22, 160, 133, 0.16);
-    --accent-soft-ink: #48c9b0;
+    --accent: #f0efec;
+    --accent-hover: #ffffff;
+    --accent-ink: #0b0b0b;
+    --accent-soft: rgba(255, 255, 255, 0.1);
+    --accent-soft-ink: #f0efec;
     --danger-soft: rgba(208, 59, 59, 0.16);
     --danger-ink: #f19a9a;
 
@@ -118,6 +119,7 @@
     --series-7: #9085e9;
     --series-8: #e66767;
     --diverging-mid: #383835;
+    --table-head: #2c2c2a;
 }
 
 @theme inline {

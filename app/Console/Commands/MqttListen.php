@@ -15,8 +15,8 @@ use PhpMqtt\Client\Contracts\MqttClient;
 use PhpMqtt\Client\Facades\MQTT;
 use Throwable;
 
-#[Signature('carelink:mqtt-listen {--connection= : MQTT connection name from config/mqtt-client.php} {--force : Start even if another listener seems to be running}')]
-#[Description('Subscribe to the CareLink MQTT topics and store sensor data')]
+#[Signature('smart_bin:mqtt-listen {--connection= : MQTT connection name from config/mqtt-client.php} {--force : Start even if another listener seems to be running}')]
+#[Description('Subscribe to the Smart Bin MQTT topics and store sensor data')]
 class MqttListen extends Command
 {
     /**
@@ -29,7 +29,7 @@ class MqttListen extends Command
         $heartbeat = ListenerStatus::status()['heartbeatAt'];
         $age = $heartbeat ? (int) now()->diffInSeconds($heartbeat, absolute: true) : null;
         if (! $this->option('force') && $age !== null && $age < 60) {
-            $this->error("Another CareLink listener checked in {$age}s ago. Stop it first, or use --force.");
+            $this->error("Another Smart Bin listener checked in {$age}s ago. Stop it first, or use --force.");
 
             return self::FAILURE;
         }
@@ -80,13 +80,13 @@ class MqttListen extends Command
             ListenerStatus::zigbeeAvailability(substr($topic, strlen('zigbee2mqtt/'), -strlen('/availability')), $this->availabilityState($message));
         }));
 
-        // carelink/ir/<area> from carelink_wired.py
-        $mqtt->subscribe('carelink/ir/+', fn (string $topic, string $message) => $this->safely($topic, $message, function () use ($topic, $message) {
+        // smart_bin/ir/<area> from smart_bin_wired.py
+        $mqtt->subscribe('smart_bin/ir/+', fn (string $topic, string $message) => $this->safely($topic, $message, function () use ($topic, $message) {
             $this->handleIr($topic, $message);
         }));
 
-        // carelink/env/<room> from carelink_wired.py
-        $mqtt->subscribe('carelink/env/+', fn (string $topic, string $message) => $this->safely($topic, $message, function () use ($topic, $message) {
+        // smart_bin/env/<room> from smart_bin_wired.py
+        $mqtt->subscribe('smart_bin/env/+', fn (string $topic, string $message) => $this->safely($topic, $message, function () use ($topic, $message) {
             $this->handleEnvironment($topic, $message);
         }));
     }
@@ -100,7 +100,7 @@ class MqttListen extends Command
             $handler();
         } catch (Throwable $e) {
             $this->error("Failed to handle {$topic}: {$e->getMessage()}");
-            Log::warning('CareLink MQTT message failed', [
+            Log::warning('Smart Bin MQTT message failed', [
                 'topic' => $topic,
                 'message' => $message,
                 'exception' => $e,
@@ -146,7 +146,7 @@ class MqttListen extends Command
 
     protected function handleIr(string $topic, string $message): void
     {
-        $area = substr($topic, strlen('carelink/ir/'));
+        $area = substr($topic, strlen('smart_bin/ir/'));
         $sensor = Sensor::register("ir_{$area}", Sensor::TYPE_IR_MOTION);
 
         $sensor->update(['last_seen_at' => now()]);
@@ -156,7 +156,7 @@ class MqttListen extends Command
 
     protected function handleEnvironment(string $topic, string $message): void
     {
-        $room = substr($topic, strlen('carelink/env/'));
+        $room = substr($topic, strlen('smart_bin/env/'));
         $sensor = Sensor::register("dht22_{$room}", Sensor::TYPE_ENVIRONMENT);
         $payload = $this->decode($message);
 

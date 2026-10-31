@@ -58,7 +58,7 @@ class ExportController extends Controller
 
         Audit::log('data.exported', 'Exported '.self::DATASETS[$data['dataset']]." ({$data['from']} to {$data['to']})", $data);
 
-        $filename = "carelink-{$data['dataset']}-{$data['from']}-to-{$data['to']}.csv";
+        $filename = "smart-bin-{$data['dataset']}-{$data['from']}-to-{$data['to']}.csv";
 
         return response()->streamDownload(function () use ($data, $from, $to, $tz) {
             $out = fopen('php://output', 'w');

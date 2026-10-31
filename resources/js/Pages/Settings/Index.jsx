@@ -23,7 +23,7 @@ const SECTIONS = [
         id: 'alerts',
         label: 'Alert thresholds',
         icon: 'bell',
-        description: 'When CareLink raises an alert. Rules are checked every minute.',
+        description: 'When Smart Bin raises an alert. Rules are checked every minute.',
         fields: [
             'inactivity_hours',
             'low_activity_percent',

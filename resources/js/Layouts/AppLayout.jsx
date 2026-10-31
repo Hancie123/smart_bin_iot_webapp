@@ -184,7 +184,7 @@ function Sidebar({ path }) {
                 <Link href="/" className="flex items-center gap-2.5 rounded-md">
                     <Logo withText={false} />
                     <span className="leading-tight">
-                        <span className="block text-[15px] font-semibold tracking-tight text-ink">CareLink</span>
+                        <span className="block text-[15px] font-semibold tracking-tight text-ink">Smart Bin</span>
                         <span className="block text-[11px] text-ink">Ambient care monitoring</span>
                     </span>
                 </Link>

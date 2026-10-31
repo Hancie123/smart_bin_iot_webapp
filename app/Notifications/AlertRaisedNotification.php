@@ -62,7 +62,7 @@ class AlertRaisedNotification extends Notification
             ->subject('['.ucfirst($this->alert->severity).'] '.$this->alert->title)
             ->greeting($this->alert->title)
             ->line($this->alert->message)
-            ->action('Open CareLink alerts', route('alerts.index'))
+            ->action('Open Smart Bin alerts', route('alerts.index'))
             ->line('Raised '.$this->alert->triggered_at->setTimezone(Settings::timezone())->format('j M Y, H:i').'.');
 
         return $this->alert->severity === Alert::SEVERITY_CRITICAL ? $message->error() : $message;
@@ -77,7 +77,7 @@ class AlertRaisedNotification extends Notification
         };
 
         return sprintf(
-            "%s <b>%s</b>\n%s\n\n<a href=\"%s\">Open CareLink</a>",
+            "%s <b>%s</b>\n%s\n\n<a href=\"%s\">Open Smart Bin</a>",
             $icon,
             e($this->alert->title),
             e($this->alert->message),

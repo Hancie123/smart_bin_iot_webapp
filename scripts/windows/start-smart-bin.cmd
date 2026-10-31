@@ -1,5 +1,5 @@
 @echo off
-rem Starts the CareLink background processes in their own minimized windows:
+rem Starts the Smart Bin background processes in their own minimized windows:
 rem   - MQTT collector (saves sensor data from the Pi)
 rem   - Reverb (live updates to the browser)
 rem   - Scheduler (alert checks every minute, daily report, data retention)
@@ -11,6 +11,6 @@ set "PHP=C:\xampp\php\php.exe"
 
 cd /d "%APP%"
 
-start "CareLink collector" /min "%PHP%" artisan carelink:mqtt-listen
-start "CareLink live updates" /min "%PHP%" artisan reverb:start
-start "CareLink scheduler" /min "%PHP%" artisan schedule:work
+start "Smart Bin collector" /min "%PHP%" artisan smart_bin:mqtt-listen
+start "Smart Bin live updates" /min "%PHP%" artisan reverb:start
+start "Smart Bin scheduler" /min "%PHP%" artisan schedule:work

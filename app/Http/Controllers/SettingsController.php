@@ -85,7 +85,7 @@ class SettingsController extends Controller
             'rule' => 'test',
             'severity' => Alert::SEVERITY_INFO,
             'title' => 'Test notification',
-            'message' => 'Notifications from CareLink are working.',
+            'message' => 'Notifications from Smart Bin are working.',
             'triggered_at' => now(),
         ]);
 

@@ -1,22 +1,22 @@
 # systemd *user* unit: keeps the DHT22 publisher running, restarts it on failure, starts at boot
-# (the carelink account has lingering enabled, so user services run without a login).
+# (the smart_bin account has lingering enabled, so user services run without a login).
 # Install with pi/install.sh, or:
-#   cp carelink-env.service ~/.config/systemd/user/ && systemctl --user enable --now carelink-env
+#   cp smart-bin-env.service ~/.config/systemd/user/ && systemctl --user enable --now smart-bin-env
 [Unit]
-Description=CareLink DHT22 temperature and humidity publisher
+Description=Smart Bin DHT22 temperature and humidity publisher
 After=network-online.target zigbee2mqtt.service
 
 [Service]
-WorkingDirectory=%h/carelink
+WorkingDirectory=%h/smart_bin
 # MQTT_PASSWORD and any overrides (ROOM, DHT_PIN, ...) live in this private file (chmod 600).
-EnvironmentFile=%h/carelink/carelink-env.env
+EnvironmentFile=%h/smart_bin/smart-bin-env.env
 Environment=MQTT_HOST=localhost
 Environment=MQTT_PORT=1883
-Environment=MQTT_USERNAME=carelink
+Environment=MQTT_USERNAME=smart_bin
 Environment=ROOM=bedroom
 Environment=DHT_PIN=D4
 Environment=PUBLISH_SECONDS=3
-ExecStart=%h/carelink/venv/bin/python %h/carelink/carelink_env.py
+ExecStart=%h/smart_bin/venv/bin/python %h/smart_bin/smart_bin_env.py
 Restart=always
 RestartSec=10
 

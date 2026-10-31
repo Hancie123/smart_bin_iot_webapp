@@ -47,7 +47,7 @@ class Settings
      */
     public const SECRET = ['telegram_bot_token'];
 
-    protected const CACHE_KEY = 'carelink.settings';
+    protected const CACHE_KEY = 'smart_bin.settings';
 
     /**
      * @return array<string, mixed>

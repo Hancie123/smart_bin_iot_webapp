@@ -42,7 +42,7 @@ export function heatLevel(room, now = Date.now()) {
     return minutes < 15 ? 3 : minutes < 120 ? 2 : minutes < 720 ? 1 : 0;
 }
 
-// Sequential teal ramp: each step one notch more ink, so heat reads as order, not as category.
+// Sequential monochrome ramp: each step one notch more ink, so heat reads as order, not as category.
 const HEAT_FILL = [
     'var(--surface-1)',
     'color-mix(in oklab, var(--accent) 10%, var(--surface-1))',

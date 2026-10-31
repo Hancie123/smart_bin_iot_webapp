@@ -6,17 +6,17 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Tracks whether `carelink:mqtt-listen` is alive, so a stopped collector never loses data silently.
+ * Tracks whether `smart_bin:mqtt-listen` is alive, so a stopped collector never loses data silently.
  */
 class ListenerStatus
 {
-    protected const HEARTBEAT = 'carelink.listener.heartbeat';
+    protected const HEARTBEAT = 'smart_bin.listener.heartbeat';
 
-    protected const LAST_MESSAGE = 'carelink.listener.last_message';
+    protected const LAST_MESSAGE = 'smart_bin.listener.last_message';
 
-    protected const ZIGBEE_BRIDGE = 'carelink.zigbee.bridge';
+    protected const ZIGBEE_BRIDGE = 'smart_bin.zigbee.bridge';
 
-    protected const ZIGBEE_AVAILABILITY = 'carelink.zigbee.availability.';
+    protected const ZIGBEE_AVAILABILITY = 'smart_bin.zigbee.availability.';
 
     public static function heartbeat(): void
     {

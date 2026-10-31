@@ -98,7 +98,7 @@ class AlertEngine
                 'title' => 'Data collection stopped',
                 'message' => $listener['heartbeatAt']
                     ? 'The MQTT listener last checked in at '.$this->local($listener['heartbeatAt']).'. Sensor data is not being saved.'
-                    : 'The MQTT listener has never checked in. Start `php artisan carelink:mqtt-listen`.',
+                    : 'The MQTT listener has never checked in. Start `php artisan smart_bin:mqtt-listen`.',
             ];
         }
 
@@ -271,7 +271,7 @@ class AlertEngine
                 $alert->forceFill(['notified_at' => now()])->save();
             }
         } catch (Throwable $e) {
-            Log::warning('CareLink alert notification failed', ['alert' => $alert->id, 'exception' => $e]);
+            Log::warning('Smart Bin alert notification failed', ['alert' => $alert->id, 'exception' => $e]);
         }
     }
 

@@ -34,7 +34,7 @@ class ReportController extends Controller
 
     public function send(string $date): RedirectResponse
     {
-        $exit = Artisan::call('carelink:daily-report', ['--date' => $date, '--force' => true]);
+        $exit = Artisan::call('smart_bin:daily-report', ['--date' => $date, '--force' => true]);
         $output = trim(Artisan::output());
 
         if ($exit !== 0 || str_contains($output, 'No daily report recipients')) {

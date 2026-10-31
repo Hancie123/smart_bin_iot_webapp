@@ -15,7 +15,7 @@ class AdminSeeder extends Seeder
      */
     public function run(): void
     {
-        $email = env('ADMIN_EMAIL', 'admin@carelink.local');
+        $email = env('ADMIN_EMAIL', 'admin@smartbin.local');
         $password = env('ADMIN_PASSWORD');
         $admin = User::firstOrNew(['email' => $email]);
         $generated = blank($password) && ! $admin->exists;
@@ -24,7 +24,7 @@ class AdminSeeder extends Seeder
             $password = Str::password(16, symbols: false);
         }
 
-        $admin->name = env('ADMIN_NAME', 'CareLink Admin');
+        $admin->name = env('ADMIN_NAME', 'Smart Bin Admin');
         $admin->role = User::ROLE_ADMIN;
         $admin->email_verified_at ??= now();
 

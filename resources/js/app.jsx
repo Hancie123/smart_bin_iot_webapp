@@ -4,7 +4,7 @@ import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
 
 createInertiaApp({
-    title: (title) => (title ? `${title} · CareLink` : 'CareLink'),
+    title: (title) => (title ? `${title} · Smart Bin` : 'Smart Bin'),
     // Each page lives in its own folder: Inertia::render('Auth/Login') -> ./Pages/Auth/Login/Index.jsx
     resolve: (name) => {
         const pages = import.meta.glob('./Pages/**/Index.jsx', { eager: true });
@@ -15,7 +15,7 @@ createInertiaApp({
         createRoot(el).render(<App {...props} />);
     },
     progress: {
-        color: '#16a085',
+        color: '#0b0b0b',
     },
 });
 

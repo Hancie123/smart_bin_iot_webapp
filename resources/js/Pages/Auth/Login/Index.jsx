@@ -26,7 +26,7 @@ export default function Login() {
                         <Logo className="mb-10 lg:hidden" />
 
                         <h2 className="text-2xl font-semibold tracking-tight text-ink">Welcome back</h2>
-                        <p className="mt-1.5 text-sm text-ink-2">Sign in to view the CareLink dashboard.</p>
+                        <p className="mt-1.5 text-sm text-ink-2">Sign in to view the Smart Bin dashboard.</p>
 
                         <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
                             {form.errors.email && (

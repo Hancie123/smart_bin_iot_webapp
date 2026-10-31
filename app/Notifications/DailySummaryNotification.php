@@ -2,7 +2,6 @@
 
 namespace App\Notifications;
 
-use App\Notifications\Channels\TelegramChannel;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -24,7 +23,7 @@ class DailySummaryNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $mail = (new MailMessage)
-            ->subject('CareLink daily summary: '.$this->summary['label'])
+            ->subject('Smart Bin daily summary: '.$this->summary['label'])
             ->greeting('Daily summary for '.$this->summary['label']);
 
         foreach ($this->lines() as $line) {
@@ -36,7 +35,7 @@ class DailySummaryNotification extends Notification
 
     public function toTelegram(object $notifiable): string
     {
-        return '<b>CareLink daily summary</b> · '.e($this->summary['label'])."\n\n"
+        return '<b>Smart Bin daily summary</b> · '.e($this->summary['label'])."\n\n"
             .implode("\n", array_map(fn ($line) => '• '.e($line), $this->lines()))
             ."\n\n<a href=\"".route('reports.daily', ['date' => $this->summary['date']]).'">Open the full summary</a>';
     }

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-CareLink environment publisher for the Raspberry Pi.
+Smart Bin environment publisher for the Raspberry Pi.
 
 Reads a DHT22 every few seconds and publishes the median of the last minute to MQTT as
-    topic:   carelink/env/<ROOM>
+    topic:   smart_bin/env/<ROOM>
     payload: {"temperature": 21.4, "humidity": 48.2}
-which `php artisan carelink:mqtt-listen` stores as device "dht22_<ROOM>".
+which `php artisan smart_bin:mqtt-listen` stores as device "dht22_<ROOM>".
 
-Configuration comes from environment variables (see carelink-env.service):
+Configuration comes from environment variables (see smart-bin-env.service):
     MQTT_HOST, MQTT_PORT, MQTT_USERNAME, MQTT_PASSWORD, ROOM, DHT_PIN, PUBLISH_SECONDS
 """
 
@@ -24,14 +24,14 @@ import paho.mqtt.client as mqtt
 
 MQTT_HOST = os.environ.get("MQTT_HOST", "localhost")
 MQTT_PORT = int(os.environ.get("MQTT_PORT", "1883"))
-MQTT_USERNAME = os.environ.get("MQTT_USERNAME", "carelink")
+MQTT_USERNAME = os.environ.get("MQTT_USERNAME", "smart_bin")
 MQTT_PASSWORD = os.environ.get("MQTT_PASSWORD", "")
 ROOM = os.environ.get("ROOM", "bedroom")
 DHT_PIN = os.environ.get("DHT_PIN", "D4")
 PUBLISH_SECONDS = int(os.environ.get("PUBLISH_SECONDS", "60"))
 READ_SECONDS = 3  # the DHT22 can't be read faster than every 2 seconds
 
-TOPIC = f"carelink/env/{ROOM}"
+TOPIC = f"smart_bin/env/{ROOM}"
 
 # Readings outside these limits are glitches, not weather.
 VALID_TEMPERATURE = (-20.0, 60.0)
@@ -54,7 +54,7 @@ def log(message):
 
 
 def connect():
-    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"carelink-env-{ROOM}")
+    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"smart-bin-env-{ROOM}")
     client.username_pw_set(MQTT_USERNAME, MQTT_PASSWORD)
     client.on_connect = lambda c, u, f, rc, p: log(f"MQTT connected to {MQTT_HOST}:{MQTT_PORT} ({rc})")
     client.on_disconnect = lambda c, u, f, rc, p: log(f"MQTT disconnected ({rc}), retrying")

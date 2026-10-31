@@ -66,7 +66,7 @@ export default function SensorTable({ sensors, rooms, now }) {
             <section className="overflow-hidden rounded-md border border-hairline bg-surface">
                 {sensors.length === 0 ? (
                     <div className="m-4 flex h-24 items-center justify-center rounded-md bg-wash text-sm text-muted sm:m-5">
-                        No sensors have reported yet. Start <code className="mx-1">php artisan carelink:mqtt-listen</code>.
+                        No sensors have reported yet. Start <code className="mx-1">php artisan smart_bin:mqtt-listen</code>.
                     </div>
                 ) : (
                     <div className="overflow-x-auto">

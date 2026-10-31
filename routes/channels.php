@@ -8,4 +8,4 @@ Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
 });
 
 // Live sensor activity and alerts: every signed-in user may listen.
-Broadcast::channel('carelink', fn (User $user) => true);
+Broadcast::channel('smart_bin', fn (User $user) => true);

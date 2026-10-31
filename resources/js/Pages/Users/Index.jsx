@@ -154,7 +154,7 @@ Users.layout = (page) => <AppLayout>{page}</AppLayout>;
 const COLUMNS = ['User', 'Role', 'Added'];
 
 /**
- * Role as a pill: admins in the brand teal, everyone else neutral, always with the label.
+ * Role as a pill: admins in the brand accent, everyone else neutral, always with the label.
  */
 function RolePill({ role }) {
     return (

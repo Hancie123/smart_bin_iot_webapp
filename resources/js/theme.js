@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-const KEY = 'carelink-theme';
+const KEY = 'smart-bin-theme';
 
 /**
  * Apply a theme choice: 'light' or 'dark' pin the palette, 'system' follows the OS setting.

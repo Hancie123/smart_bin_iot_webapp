@@ -1,7 +1,7 @@
-// CareLink service worker: makes the app installable and shows an offline page when the
+// Smart Bin service worker: makes the app installable and shows an offline page when the
 // network is gone. Pages and data are always fetched live (care data must never be stale);
 // only fingerprinted build assets and icons are cached.
-const CACHE = 'carelink-v1';
+const CACHE = 'smart-bin-v1';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png', '/icons/icon.svg'];
 

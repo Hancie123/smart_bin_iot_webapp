@@ -13,8 +13,8 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 
-#[Signature('carelink:daily-report {--date= : Day to report on (Y-m-d), default yesterday} {--force : Send even if disabled or already sent}')]
-#[Description('Send the CareLink daily summary by email and Telegram')]
+#[Signature('smart_bin:daily-report {--date= : Day to report on (Y-m-d), default yesterday} {--force : Send even if disabled or already sent}')]
+#[Description('Send the Smart Bin daily summary by email and Telegram')]
 class SendDailyReport extends Command
 {
     /**
@@ -63,6 +63,6 @@ class SendDailyReport extends Command
 
     protected function sentKey(CarbonImmutable $now): string
     {
-        return 'carelink.daily-report.sent.'.$now->toDateString();
+        return 'smart_bin.daily-report.sent.'.$now->toDateString();
     }
 }

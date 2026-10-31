@@ -23,6 +23,6 @@ class AppServiceProvider extends ServiceProvider
         // `composer run dev` also runs the alert scheduler and the MQTT collector
         // (Reverb registers its own `reverb:start`).
         DevCommands::artisan('schedule:work', 'scheduler');
-        DevCommands::artisan('carelink:mqtt-listen', 'mqtt');
+        DevCommands::artisan('smart_bin:mqtt-listen', 'mqtt');
     }
 }

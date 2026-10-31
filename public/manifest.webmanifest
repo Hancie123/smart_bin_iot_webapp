@@ -1,12 +1,12 @@
 {
-    "name": "CareLink",
-    "short_name": "CareLink",
+    "name": "Smart Bin",
+    "short_name": "Smart Bin",
     "description": "Ambient activity monitoring for independent living.",
     "start_url": "/",
     "scope": "/",
     "display": "standalone",
-    "background_color": "#f9f9f7",
-    "theme_color": "#16a085",
+    "background_color": "#ffffff",
+    "theme_color": "#0b0b0b",
     "icons": [
         { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
         { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },

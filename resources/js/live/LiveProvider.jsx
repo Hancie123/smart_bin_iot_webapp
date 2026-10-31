@@ -11,7 +11,7 @@ export const useLive = () => useContext(LiveContext);
 export const REFRESH_MS = 3000;
 
 /**
- * Real-time layer for the signed-in app: listens on the private `carelink` channel, refreshes
+ * Real-time layer for the signed-in app: listens on the private `smart_bin` channel, refreshes
  * the current page's data when readings arrive, and surfaces new alerts as toasts and browser
  * notifications. While the socket is down, pages fall back to polling at the same interval.
  */
@@ -51,7 +51,7 @@ export default function LiveProvider({ children }) {
         connection.bind('state_change', onState);
         setConnected(connection.state === 'connected');
 
-        echo.private('carelink')
+        echo.private('smart_bin')
             .listen('.sensor.activity', (event) => {
                 const key = event.roomId ?? event.location;
                 setRoomActivity((map) => ({ ...map, [key]: event }));
@@ -68,7 +68,7 @@ export default function LiveProvider({ children }) {
         return () => {
             clearTimeout(reloadTimer.current);
             connection.unbind('state_change', onState);
-            echo.leave('carelink');
+            echo.leave('smart_bin');
             echo.disconnect();
         };
     }, [toast]);
@@ -81,10 +81,10 @@ function notifyDesktop(alert) {
         return;
     }
 
-    const notification = new Notification(`CareLink: ${alert.title}`, {
+    const notification = new Notification(`Smart Bin: ${alert.title}`, {
         body: alert.message,
         icon: '/icons/icon-192.png',
-        tag: `carelink-alert-${alert.id}`,
+        tag: `smart-bin-alert-${alert.id}`,
         requireInteraction: alert.severity === 'critical',
     });
 
