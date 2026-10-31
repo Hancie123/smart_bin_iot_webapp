@@ -1,15 +1,20 @@
 import { useForm } from '@inertiajs/react';
-import { useEffect } from 'react';
-import Button from '../../../Components/ui/Button';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { WASTE_TYPES } from '../../../Components/Bins/status';
+import Button from '../../../Components/ui/Button';
 import { FormField, Select, TextInput } from '../../../Components/ui/Form';
 import Modal from '../../../Components/ui/Modal';
 
+// The map library is large, so it loads only when someone opens the map.
+const LocationPicker = lazy(() => import('../../../Components/Bins/LocationPicker'));
+
 export default function BinFormModal({ open, bin, initialCode = '', zones = [], onClose }) {
     const form = useForm(blank(bin, initialCode));
+    const [picking, setPicking] = useState(false);
 
     useEffect(() => {
         if (open) {
+            setPicking(false);
             const values = blank(bin, initialCode);
             // reset() would still see the previous defaults this render, so set the values directly.
             form.setDefaults(values);
@@ -80,13 +85,31 @@ export default function BinFormModal({ open, bin, initialCode = '', zones = [], 
                 >
                     <TextInput id="bin-depth" type="number" min="10" max="500" value={form.data.depth_cm} onChange={(e) => form.setData('depth_cm', e.target.value)} error={form.errors.depth_cm} required />
                 </FormField>
-                <FormField label="Latitude" htmlFor="bin-latitude" error={form.errors.latitude}>
-                    <TextInput id="bin-latitude" type="number" step="any" value={form.data.latitude} onChange={(e) => form.setData('latitude', e.target.value)} error={form.errors.latitude} placeholder="Set by GPS" />
-                </FormField>
-                <FormField label="Longitude" htmlFor="bin-longitude" error={form.errors.longitude}>
-                    <TextInput id="bin-longitude" type="number" step="any" value={form.data.longitude} onChange={(e) => form.setData('longitude', e.target.value)} error={form.errors.longitude} placeholder="Set by GPS" />
-                </FormField>
-                <p className="-mt-2 text-xs text-muted sm:col-span-2">The bin&apos;s GPS updates its location on every message. Enter one by hand only for bins without GPS.</p>
+                <div className="grid gap-4 sm:col-span-2 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
+                    <FormField label="Latitude" htmlFor="bin-latitude" error={form.errors.latitude}>
+                        <TextInput id="bin-latitude" type="number" step="any" value={form.data.latitude} onChange={(e) => form.setData('latitude', e.target.value)} error={form.errors.latitude} placeholder="Set by GPS" />
+                    </FormField>
+                    <FormField label="Longitude" htmlFor="bin-longitude" error={form.errors.longitude}>
+                        <TextInput id="bin-longitude" type="number" step="any" value={form.data.longitude} onChange={(e) => form.setData('longitude', e.target.value)} error={form.errors.longitude} placeholder="Set by GPS" />
+                    </FormField>
+                    <div className="sm:pt-6">
+                        <Button type="button" variant={picking ? 'primary' : 'secondary'} icon="map" onClick={() => setPicking((p) => !p)} aria-expanded={picking} className="w-full">
+                            {picking ? 'Hide map' : 'Pick on map'}
+                        </Button>
+                    </div>
+                </div>
+                {picking && (
+                    <div className="sm:col-span-2">
+                        <Suspense fallback={<div className="h-72 animate-pulse rounded-md bg-wash" />}>
+                            <LocationPicker
+                                latitude={form.data.latitude}
+                                longitude={form.data.longitude}
+                                onChange={(latitude, longitude) => form.setData((data) => ({ ...data, latitude, longitude }))}
+                            />
+                        </Suspense>
+                    </div>
+                )}
+                <p className="-mt-2 text-xs text-muted sm:col-span-2">The bin&apos;s GPS updates its location on every message. Set one by hand only for bins without GPS.</p>
             </form>
         </Modal>
     );
