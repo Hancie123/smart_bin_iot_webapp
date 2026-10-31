@@ -7,7 +7,7 @@ import { formatDateTime, timeAgo } from '../../Components/Dashboard/time';
 import Icon from '../../Components/Icon';
 import PageHeader from '../../Components/PageHeader';
 import Button from '../../Components/ui/Button';
-import Card from '../../Components/ui/Card';
+import Card, { EmptyState } from '../../Components/ui/Card';
 import Drawer from '../../Components/ui/Drawer';
 import AppLayout from '../../Layouts/AppLayout';
 import { useLive } from '../../live/LiveProvider';
@@ -111,7 +111,15 @@ export default function Trucks({ generatedAt, trucks, trails }) {
                     </label>
                 </div>
                 {shown.length === 0 ? (
-                    <p className="px-5 py-10 text-center text-sm text-muted">{trucks.length === 0 ? 'No trucks yet. Add one, then assign it to a driver.' : `No trucks match “${query}”.`}</p>
+                    trucks.length === 0 ? (
+                        <EmptyState plain icon="truck" title="No trucks yet">
+                            Add one, then assign it to a driver.
+                        </EmptyState>
+                    ) : (
+                        <EmptyState plain variant="search" icon="truck" title="No matching trucks">
+                            No trucks match “{query}”. Try a name, plate, driver or status.
+                        </EmptyState>
+                    )
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-[720px] text-left text-sm">

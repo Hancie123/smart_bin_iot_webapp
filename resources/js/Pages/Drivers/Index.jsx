@@ -13,6 +13,7 @@ import DriverDrawer from './components/DriverDrawer';
 import DriverFormModal from './components/DriverFormModal';
 import ResetPasswordModal from './components/ResetPasswordModal';
 import ShiftStatus from './components/ShiftStatus';
+import { EmptyState } from '../../Components/ui/Card';
 
 /**
  * Driver management: accounts for the driver app, the truck and zone each driver works, and
@@ -99,9 +100,15 @@ export default function Drivers({ generatedAt, drivers, trucks, zones }) {
 
                 <section aria-label="Drivers" className="overflow-hidden rounded-md border border-hairline bg-surface">
                     {shown.length === 0 ? (
-                        <p className="px-4 py-10 text-center text-sm text-muted sm:px-5">
-                            {drivers.length === 0 ? 'No drivers yet. Add one, then give them their email and password for the driver app.' : `No drivers match “${query}”.`}
-                        </p>
+                        drivers.length === 0 ? (
+                            <EmptyState plain icon="users" title="No drivers yet">
+                                Add one, then give them their email and password for the driver app.
+                            </EmptyState>
+                        ) : (
+                            <EmptyState plain variant="search" icon="users" title="No matching drivers">
+                                No drivers match “{query}”. Try a name, email, truck or zone.
+                            </EmptyState>
+                        )
                     ) : (
                         <div className="overflow-x-auto">
                             <table className="w-full min-w-[860px] text-left text-sm">

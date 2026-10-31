@@ -42,7 +42,7 @@ export default function Zones({ zones, unzonedBins }) {
                 </p>
 
                 {zones.length === 0 ? (
-                    <EmptyState icon={<Icon name="map" className="size-6 text-muted" />} title="No zones yet">
+                    <EmptyState icon="map" title="No zones yet">
                         Add one, such as Ward 5, Market area or Campus, then pick it on each bin.
                     </EmptyState>
                 ) : (

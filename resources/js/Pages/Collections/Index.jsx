@@ -5,7 +5,6 @@ import { formatDateTime, timeAgo } from '../../Components/Dashboard/time';
 import PageHeader from '../../Components/PageHeader';
 import { EmptyState } from '../../Components/ui/Card';
 import { Select } from '../../Components/ui/Form';
-import Icon from '../../Components/Icon';
 import Pagination from '../../Components/ui/Pagination';
 import AppLayout from '../../Layouts/AppLayout';
 
@@ -69,11 +68,9 @@ export default function Collections({ collections, filters, drivers, zones, bins
 
                 <section className="overflow-hidden rounded-md border border-hairline bg-surface">
                     {collections.data.length === 0 ? (
-                        <div className="p-4 sm:p-5">
-                            <EmptyState icon={<Icon name="trash" className="size-6 text-muted" />} title="No collections yet">
-                                Emptying is logged when a bin&apos;s fill drops sharply or a driver marks it emptied.
-                            </EmptyState>
-                        </div>
+                        <EmptyState plain icon="trash" title="No collections yet">
+                            Emptying is logged when a bin&apos;s fill drops sharply or a driver marks it emptied.
+                        </EmptyState>
                     ) : (
                         <div className="overflow-x-auto">
                             <table className="w-full min-w-[720px] text-left text-sm">

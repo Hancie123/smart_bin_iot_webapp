@@ -4,7 +4,7 @@ import StatusBadge from '../../../Components/Dashboard/StatusBadge';
 import { formatDateTime } from '../../../Components/Dashboard/time';
 import PageHeader from '../../../Components/PageHeader';
 import Button from '../../../Components/ui/Button';
-import Card from '../../../Components/ui/Card';
+import Card, { EmptyState } from '../../../Components/ui/Card';
 import AppLayout from '../../../Layouts/AppLayout';
 import { formatMinutes, km } from '../Index';
 import ShiftMap from './components/ShiftMap';
@@ -66,7 +66,9 @@ export default function ShiftShow({ shift, track, visits, collections }) {
                 <div className="grid gap-4 sm:gap-6 xl:grid-cols-2">
                     <Card title="Planned stops" subtitle={planned ? 'In planned order' : 'This shift was started before plans were recorded'}>
                         {plannedStops.length === 0 ? (
-                            <p className="text-sm text-muted">No stops were planned.</p>
+                            <EmptyState compact icon="route" title="No stops were planned">
+                                No bin was due when this shift started.
+                            </EmptyState>
                         ) : (
                             <ol className="-my-2 divide-y divide-hairline text-sm">
                                 {plannedStops.map((stop) => (
@@ -86,7 +88,9 @@ export default function ShiftShow({ shift, track, visits, collections }) {
 
                     <Card title="Emptied this shift">
                         {collections.length === 0 ? (
-                            <p className="text-sm text-muted">Nothing emptied yet.</p>
+                            <EmptyState compact icon="trash" title="Nothing emptied yet">
+                                Bins the driver marks emptied appear here.
+                            </EmptyState>
                         ) : (
                             <ul className="-my-2 divide-y divide-hairline text-sm">
                                 {collections.map((collection) => (

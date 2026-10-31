@@ -4,11 +4,13 @@ import { FILL_LEVELS, FillBar, HealthBadges, ODOUR_LEVELS, OdourBadge, WASTE_TYP
 import StatusBadge from '../../../Components/Dashboard/StatusBadge';
 import { formatDateTime, timeAgo } from '../../../Components/Dashboard/time';
 import Icon from '../../../Components/Icon';
+import { EmptyState } from '../../../Components/ui/Card';
 
 const COLUMNS = ['Bin', 'Fill level', 'Odour', 'Location', 'Last seen'];
 
 /**
  * Every bin, fullest first, searchable by name, code, address, zone, waste type or status.
+ * Laid out for the "View bins" side panel: search bar on top, then the table edge to edge.
  */
 export default function BinTable({ bins, now, onEdit }) {
     const { auth } = usePage().props;
@@ -34,15 +36,10 @@ export default function BinTable({ bins, now, onEdit }) {
     };
 
     return (
-        <div className="space-y-3">
+        <div>
             {bins.length > 0 && (
-                <div className="flex items-center justify-end gap-3">
-                    {query && (
-                        <p className="mr-auto text-xs text-muted" aria-live="polite">
-                            {shown.length} of {bins.length} bins
-                        </p>
-                    )}
-                    <label className="relative w-full sm:w-72">
+                <div className="flex items-center gap-3 border-b border-hairline px-5 py-3">
+                    <label className="relative min-w-0 flex-1">
                         <span className="sr-only">Search bins</span>
                         <Icon name="search" className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted" />
                         <input
@@ -53,19 +50,20 @@ export default function BinTable({ bins, now, onEdit }) {
                             className="h-9 w-full rounded-md border border-hairline bg-surface pr-3 pl-8.5 text-sm text-ink outline-none placeholder:text-muted focus:border-[var(--accent)]"
                         />
                     </label>
+                    {query && (
+                        <p className="shrink-0 text-xs text-muted" aria-live="polite">
+                            {shown.length} of {bins.length}
+                        </p>
+                    )}
                 </div>
             )}
 
-            <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+            <section aria-label="Bins">
                 {bins.length === 0 ? (
-                    <div className="m-4 flex flex-col items-center justify-center gap-1 rounded-md bg-wash px-6 py-10 text-center text-sm text-muted sm:m-5">
-                        <Icon name="trash" className="size-6" />
-                        <p className="mt-1 font-medium text-ink">No bins yet</p>
-                        <p>
-                            Bins appear when their device publishes to <code>smart_bin/bin/&lt;code&gt;</code>
-                            {manage ? ', or add one now.' : '.'}
-                        </p>
-                    </div>
+                    <EmptyState plain icon="trash" title="No bins yet">
+                        Bins appear when their device publishes to <code>smart_bin/bin/&lt;code&gt;</code>
+                        {manage ? ', or add one now.' : '.'}
+                    </EmptyState>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-[860px] text-left text-sm">
@@ -77,8 +75,8 @@ export default function BinTable({ bins, now, onEdit }) {
                                         </th>
                                     ))}
                                     {manage && (
-                                        <th scope="col" className="h-10 w-24 px-4 sm:pr-5">
-                                            <span className="sr-only">Actions</span>
+                                        <th scope="col" className="h-10 px-4 text-right font-semibold whitespace-nowrap sm:pr-5">
+                                            Actions
                                         </th>
                                     )}
                                 </tr>
@@ -86,8 +84,10 @@ export default function BinTable({ bins, now, onEdit }) {
                             <tbody className="divide-y divide-hairline">
                                 {shown.length === 0 && (
                                     <tr>
-                                        <td colSpan={COLUMNS.length + (manage ? 1 : 0)} className="px-5 py-10 text-center text-sm text-muted">
-                                            No bins match “{query}”.
+                                        <td colSpan={COLUMNS.length + (manage ? 1 : 0)}>
+                                            <EmptyState plain variant="search" icon="trash" title="No matching bins">
+                                                No bins match “{query}”. Try a code, name, address or zone.
+                                            </EmptyState>
                                         </td>
                                     </tr>
                                 )}
@@ -163,7 +163,7 @@ export default function BinTable({ bins, now, onEdit }) {
                                         </td>
                                         {manage && (
                                             <td className="px-4 py-2.5 sm:pr-5">
-                                                <div className="flex justify-end gap-1 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+                                                <div className="flex justify-end gap-1">
                                                     <button
                                                         type="button"
                                                         onClick={() => onEdit(bin)}

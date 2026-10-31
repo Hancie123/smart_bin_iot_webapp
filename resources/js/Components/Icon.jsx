@@ -1,4 +1,4 @@
-const PATHS = {
+export const PATHS = {
     overview: 'M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z',
     activity: 'M22 12h-4l-3 9L9 3l-3 9H2',
     thermometer: 'M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z',

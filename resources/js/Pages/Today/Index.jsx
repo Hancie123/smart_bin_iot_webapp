@@ -6,7 +6,7 @@ import StatTile from '../../Components/Dashboard/StatTile';
 import { formatDateTime } from '../../Components/Dashboard/time';
 import PageHeader from '../../Components/PageHeader';
 import Button from '../../Components/ui/Button';
-import Card from '../../Components/ui/Card';
+import Card, { EmptyState } from '../../Components/ui/Card';
 import AppLayout from '../../Layouts/AppLayout';
 
 /**
@@ -62,7 +62,9 @@ export default function Today({ zone, type, wasteTypes, threshold, emptied, star
 
                 <Card title="Your round" subtitle="In driving order. Tap Emptied after each bin.">
                     {stops.length === 0 && unlocated.length === 0 ? (
-                        <p className="rounded-md bg-wash px-4 py-10 text-center text-sm text-muted">All done. Nothing else needs emptying today.</p>
+                        <EmptyState variant="done" icon="truck" title="All done">
+                            Nothing else needs emptying today.
+                        </EmptyState>
                     ) : (
                         <>
                             <StopList start={start} stops={stops} returnToStart={returnToStart} returnMetres={returnMetres} canMark />

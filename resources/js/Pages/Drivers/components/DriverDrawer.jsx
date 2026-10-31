@@ -4,6 +4,7 @@ import Button from '../../../Components/ui/Button';
 import Drawer from '../../../Components/ui/Drawer';
 import { km } from '../../Shifts/Index';
 import ShiftStatus from './ShiftStatus';
+import { EmptyState } from '../../../Components/ui/Card';
 
 /**
  * One driver at a glance in a side panel: contact, truck and zone, the shift running now and
@@ -53,7 +54,9 @@ export default function DriverDrawer({ driver, position, now, onClose, onEdit })
                             </Link>
                         </div>
                         {driver.recentShifts.length === 0 ? (
-                            <p className="text-sm text-muted">No finished shifts yet.</p>
+                            <EmptyState compact icon="route" title="No finished shifts yet">
+                                Shifts show here after the driver ends one in the app.
+                            </EmptyState>
                         ) : (
                             <ul className="divide-y divide-hairline rounded-md border border-hairline">
                                 {driver.recentShifts.map((shift) => (

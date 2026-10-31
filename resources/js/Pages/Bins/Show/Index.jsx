@@ -22,7 +22,7 @@ import { formatDateTime, timeAgo } from '../../../Components/Dashboard/time';
 import Icon from '../../../Components/Icon';
 import PageHeader from '../../../Components/PageHeader';
 import Button from '../../../Components/ui/Button';
-import Card from '../../../Components/ui/Card';
+import Card, { EmptyState } from '../../../Components/ui/Card';
 import AppLayout from '../../../Layouts/AppLayout';
 import BinFormModal from '../components/BinFormModal';
 import BinHistoryChart from './components/BinHistoryChart';
@@ -191,7 +191,9 @@ export default function BinShow({ range, since, generatedAt, bin, zones, history
                         }
                     >
                         {collections.length === 0 ? (
-                            <p className="rounded-md bg-wash px-4 py-8 text-center text-sm text-muted">Not emptied yet.</p>
+                            <EmptyState compact icon="trash" title="Not emptied yet">
+                                Emptying is logged when the fill drops sharply or a driver marks it emptied.
+                            </EmptyState>
                         ) : (
                             <ul className="-my-2 divide-y divide-hairline text-sm">
                                 {collections.map((collection) => (

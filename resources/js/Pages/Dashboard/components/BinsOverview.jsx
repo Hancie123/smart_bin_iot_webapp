@@ -4,7 +4,7 @@ import BinMap from '../../../Components/Bins/BinMap';
 import MapModeToggle, { MapLegend } from '../../../Components/Bins/MapModeToggle';
 import { FillBar, HealthBadges, OdourBadge, forecastText } from '../../../Components/Bins/status';
 import StatusBadge from '../../../Components/Dashboard/StatusBadge';
-import Card from '../../../Components/ui/Card';
+import Card, { EmptyState } from '../../../Components/ui/Card';
 
 const SHOWN = 6;
 
@@ -45,7 +45,9 @@ export default function BinsOverview({ bins, weekAverages = {} }) {
 
             <Card title="Empty first" subtitle="Full now, then the soonest to fill" actions={viewAll}>
                 {bins.length === 0 ? (
-                    <p className="rounded-md bg-wash px-4 py-10 text-center text-sm text-muted">No bins have reported yet.</p>
+                    <EmptyState compact icon="trash" title="No bins have reported yet">
+                        They appear here once their sensors send a reading.
+                    </EmptyState>
                 ) : (
                     <ul className="-my-2 divide-y divide-hairline">
                         {urgent.map((bin) => (

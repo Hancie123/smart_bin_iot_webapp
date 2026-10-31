@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import AlertItem from '../../../Components/AlertItem';
-import SeverityIcon from '../../../Components/ui/SeverityIcon';
+import { EmptyState } from '../../../Components/ui/Card';
 
 export default function OpenAlerts({ alerts }) {
     return (
@@ -16,9 +16,10 @@ export default function OpenAlerts({ alerts }) {
             </header>
 
             {alerts.length === 0 ? (
-                <div className="mt-3 flex items-center gap-3 rounded-md bg-wash px-4 py-5">
-                    <SeverityIcon severity="good" className="size-5 shrink-0" />
-                    <p className="text-sm text-ink-2">Everything looks normal. No open alerts.</p>
+                <div className="mt-3">
+                    <EmptyState compact variant="done" icon="bell" title="Everything looks normal">
+                        No open alerts.
+                    </EmptyState>
                 </div>
             ) : (
                 <div className="divide-y divide-hairline">

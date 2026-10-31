@@ -117,9 +117,9 @@ export default function AuditLog({ entries, actions, filters }) {
 
                 <section className="overflow-hidden rounded-md border border-hairline bg-surface">
                     {entries.data.length === 0 && !filtered ? (
-                        <div className="p-4 sm:p-5">
-                            <EmptyState title="Nothing logged yet" />
-                        </div>
+                        <EmptyState plain icon="shield" title="Nothing logged yet">
+                            Sign-ins and every change to bins, drivers, trucks and settings are recorded here.
+                        </EmptyState>
                     ) : (
                         <div className="overflow-x-auto">
                             <table className="w-full min-w-[820px] text-left text-sm">
@@ -135,8 +135,10 @@ export default function AuditLog({ entries, actions, filters }) {
                                 <tbody className="divide-y divide-hairline">
                                     {entries.data.length === 0 && (
                                         <tr>
-                                            <td colSpan={COLUMNS.length} className="px-5 py-10 text-center text-sm text-muted">
-                                                No entries match these filters.
+                                            <td colSpan={COLUMNS.length}>
+                                                <EmptyState plain variant="search" icon="shield" title="No matching entries">
+                                                    No entries match these filters. Try a wider date range or another area.
+                                                </EmptyState>
                                             </td>
                                         </tr>
                                     )}

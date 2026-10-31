@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { FILL_LEVELS, OdourBadge } from '../../../../Components/Bins/status';
 import StatusBadge from '../../../../Components/Dashboard/StatusBadge';
-import Card from '../../../../Components/ui/Card';
+import Card, { EmptyState } from '../../../../Components/ui/Card';
 
 const COLUMNS = ['Bin', 'Peak fill', 'End of day', 'Emptied', 'Peak gas', 'Avg temp', 'Odour'];
 
@@ -12,7 +12,9 @@ export default function BinsSection({ bins }) {
     return (
         <Card title="Bins" subtitle="Fullest first. Emptied counts each drop in fill of 30 points or more." padded={false} className="print:break-inside-avoid">
             {bins.length === 0 ? (
-                <p className="px-4 pb-5 text-sm text-muted sm:px-5">No bins yet.</p>
+                <EmptyState plain compact icon="trash" title="No bins yet">
+                    Bins show here once their devices start reporting.
+                </EmptyState>
             ) : (
                 <div className="overflow-x-auto">
                     <table className="w-full min-w-[720px] text-left text-sm tabular-nums">

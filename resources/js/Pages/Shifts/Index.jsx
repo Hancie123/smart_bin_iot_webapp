@@ -4,7 +4,6 @@ import { formatDateTime } from '../../Components/Dashboard/time';
 import PageHeader from '../../Components/PageHeader';
 import { EmptyState } from '../../Components/ui/Card';
 import { Select } from '../../Components/ui/Form';
-import Icon from '../../Components/Icon';
 import Pagination from '../../Components/ui/Pagination';
 import AppLayout from '../../Layouts/AppLayout';
 
@@ -48,7 +47,7 @@ export default function Shifts({ shifts, filters, drivers, trucks }) {
                 </div>
 
                 {shifts.data.length === 0 ? (
-                    <EmptyState icon={<Icon name="route" className="size-6 text-muted" />} title="No shifts yet">
+                    <EmptyState icon="route" title="No shifts yet">
                         Shifts appear when a driver taps “Start truck” in the driver app.
                     </EmptyState>
                 ) : (

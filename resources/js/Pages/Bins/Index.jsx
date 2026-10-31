@@ -10,6 +10,7 @@ import { timeAgo } from '../../Components/Dashboard/time';
 import PageHeader from '../../Components/PageHeader';
 import Button from '../../Components/ui/Button';
 import Card from '../../Components/ui/Card';
+import Drawer from '../../Components/ui/Drawer';
 import { Select } from '../../Components/ui/Form';
 import AppLayout from '../../Layouts/AppLayout';
 import BinFormModal from './components/BinFormModal';
@@ -19,6 +20,7 @@ export default function Bins({ generatedAt, bins: allBins, zones, weekAverages, 
     const { auth } = usePage().props;
     const loading = useLiveData();
     const [editing, setEditing] = useState(null);
+    const [listOpen, setListOpen] = useState(false);
     const [zone, setZone] = useState('');
     const [type, setType] = useState('');
     const [mapMode, setMapMode] = useState('now');
@@ -43,11 +45,16 @@ export default function Bins({ generatedAt, bins: allBins, zones, weekAverages, 
             <PageHeader
                 title="Bins"
                 actions={
-                    auth.can.manage && (
-                        <Button icon="plus" onClick={() => setEditing({})}>
-                            Add bin
+                    <>
+                        <Button variant="secondary" icon="list" onClick={() => setListOpen(true)}>
+                            View bins
                         </Button>
-                    )
+                        {auth.can.manage && (
+                            <Button icon="plus" onClick={() => setEditing({})}>
+                                Add bin
+                            </Button>
+                        )}
+                    </>
                 }
             />
 
@@ -125,8 +132,24 @@ export default function Bins({ generatedAt, bins: allBins, zones, weekAverages, 
                     </Card>
                 )}
 
-                <BinTable bins={bins} now={now} onEdit={setEditing} />
             </div>
+
+            <Drawer
+                open={listOpen}
+                onClose={() => setListOpen(false)}
+                size="xl"
+                title="All bins"
+                description={`${bins.length} bin${bins.length === 1 ? '' : 's'}${bins.length !== allBins.length ? ' matching the zone and waste type filters' : ''} · ${full.length} full · ${offline.length} offline`}
+                actions={
+                    auth.can.manage && (
+                        <Button size="sm" icon="plus" onClick={() => setEditing({})}>
+                            Add bin
+                        </Button>
+                    )
+                }
+            >
+                <BinTable bins={bins} now={now} onEdit={setEditing} />
+            </Drawer>
 
             <BinFormModal open={editing !== null} bin={editing?.id ? editing : null} initialCode={editing?.code ?? ''} zones={zones} onClose={() => setEditing(null)} />
         </>

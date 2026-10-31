@@ -7,7 +7,7 @@ import StatTile from '../../Components/Dashboard/StatTile';
 import { useLiveData } from '../../Components/Dashboard/hooks';
 import PageHeader from '../../Components/PageHeader';
 import Button from '../../Components/ui/Button';
-import Card from '../../Components/ui/Card';
+import Card, { EmptyState } from '../../Components/ui/Card';
 import { Select } from '../../Components/ui/Form';
 import AppLayout from '../../Layouts/AppLayout';
 
@@ -157,7 +157,9 @@ export default function Routes({ filters, depot, zones, wasteTypes, forecastHour
 
                     <Card title="Stops" subtitle={stops.length ? 'Open in Google Maps for turn-by-turn directions' : null} actions={<MapsLinks links={mapsLinks} />} className="xl:col-span-2">
                         {stops.length === 0 ? (
-                            <p className="rounded-md bg-wash px-4 py-10 text-center text-sm text-muted">No bins with a GPS position are {filters.threshold}% full or more.</p>
+                            <EmptyState variant="done" icon="route" title="No stops needed">
+                                No bins with a GPS position are {filters.threshold}% full or more.
+                            </EmptyState>
                         ) : (
                             <StopList start={start} stops={stops} returnToStart={returnToStart} returnMetres={returnMetres} canMark={auth.can.respond} />
                         )}

@@ -49,11 +49,14 @@ export default function Alerts({ alerts, filters, zones, counts }) {
 
                 <section className="overflow-hidden rounded-md border border-hairline bg-surface">
                     {alerts.data.length === 0 ? (
-                        <div className="p-4 sm:p-5">
-                            <EmptyState icon={<SeverityIcon severity="good" className="size-6" />} title="No alerts here">
-                                {filters.status === 'open' ? 'Nothing needs attention right now.' : 'Try a different filter.'}
-                            </EmptyState>
-                        </div>
+                        <EmptyState
+                            plain
+                            icon="bell"
+                            variant={filters.status === 'open' ? 'done' : 'search'}
+                            title={filters.status === 'open' ? 'All clear' : 'No alerts here'}
+                        >
+                            {filters.status === 'open' ? 'Nothing needs attention right now. New alerts appear here as soon as a bin raises one.' : 'No alerts match this filter. Try a different one.'}
+                        </EmptyState>
                     ) : (
                         <div className="divide-y divide-hairline">
                             {alerts.data.map((alert) => (

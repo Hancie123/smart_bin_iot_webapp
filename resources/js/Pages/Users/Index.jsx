@@ -6,6 +6,7 @@ import PageHeader from '../../Components/PageHeader';
 import Button from '../../Components/ui/Button';
 import AppLayout from '../../Layouts/AppLayout';
 import UserFormModal, { ROLE_INFO } from './components/UserFormModal';
+import { EmptyState } from '../../Components/ui/Card';
 
 export default function Users({ users, roles }) {
     const [editing, setEditing] = useState(null);
@@ -77,8 +78,10 @@ export default function Users({ users, roles }) {
                                 <tbody className="divide-y divide-hairline">
                                     {shown.length === 0 && (
                                         <tr>
-                                            <td colSpan={COLUMNS.length + 1} className="px-5 py-10 text-center text-sm text-muted">
-                                                No users match “{query}”.
+                                            <td colSpan={COLUMNS.length + 1}>
+                                                <EmptyState plain variant="search" icon="users" title="No matching users">
+                                                    No users match “{query}”. Try a name, email or role.
+                                                </EmptyState>
                                             </td>
                                         </tr>
                                     )}
