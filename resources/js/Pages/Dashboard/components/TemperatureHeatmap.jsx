@@ -10,7 +10,7 @@ const NEUTRAL = { background: 'var(--diverging-mid)' };
 const tone = (pole, percent) => ({ background: `color-mix(in oklab, var(--diverging-${pole}) ${percent}%, var(--diverging-mid))` });
 
 /**
- * Hourly indoor temperature, averaged across rooms, on a cool-to-warm scale. The cold end is
+ * Hourly indoor temperature, averaged across sensors, on a cool-to-warm scale. The cold end is
  * the configured cold threshold and the midpoint sits 3°C above it, so cold spells, overnight
  * dips and overheating read at a glance.
  */
@@ -57,7 +57,7 @@ export default function TemperatureHeatmap({ readings, since, until, detailsHref
                 <div>
                     <h2 className="text-sm font-semibold text-ink">Temperature by hour</h2>
                     <p className="mt-0.5 text-xs text-ink-2">
-                        Average across rooms{days.length === MAX_DAYS ? `, last ${MAX_DAYS} days` : ''}. The bar marks night hours.
+                        Average across sensors{days.length === MAX_DAYS ? `, last ${MAX_DAYS} days` : ''}. The bar marks night hours.
                     </p>
                 </div>
                 <Link href={detailsHref} className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-accent-soft-ink hover:bg-accent-soft">

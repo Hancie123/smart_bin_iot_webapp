@@ -15,7 +15,6 @@ const AREAS = {
     auth: { label: 'Sign-in', icon: 'lock' },
     data: { label: 'Data', icon: 'download' },
     report: { label: 'Report', icon: 'report' },
-    room: { label: 'Room', icon: 'home' },
     sensor: { label: 'Sensor', icon: 'sensor' },
     settings: { label: 'Settings', icon: 'settings' },
     user: { label: 'User', icon: 'users' },

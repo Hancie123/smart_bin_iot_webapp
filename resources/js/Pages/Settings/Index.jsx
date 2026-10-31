@@ -137,7 +137,7 @@ export default function Settings({ values, timezones }) {
             <>
                 <NumberField form={form} name="inactivity_hours" label="No movement for" unit="hours" hint="Daytime only." />
                 <NumberField form={form} name="low_activity_percent" label="Less active than usual below" unit="% of typical" />
-                <NumberField form={form} name="cold_threshold" label="Cold room below" unit="°C" step="0.5" />
+                <NumberField form={form} name="cold_threshold" label="Low temperature below" unit="°C" step="0.5" />
                 <NumberField form={form} name="cold_minutes" label="…for at least" unit="minutes" />
                 <NumberField form={form} name="low_battery" label="Low battery at" unit="% or less" />
                 <NumberField form={form} name="listener_offline_minutes" label="Collector stopped after" unit="minutes silent" />

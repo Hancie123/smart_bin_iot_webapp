@@ -78,24 +78,24 @@ class ExportController extends Controller
      */
     protected function query(string $dataset, CarbonImmutable $from, CarbonImmutable $to, string $tz): array
     {
-        $location = 'coalesce(r.name, s.device_id)';
+        $location = 's.device_id';
 
         return match ($dataset) {
             'motion' => [
-                ['time_utc', 'time_local', 'device_id', 'room', 'room_kind', 'occupancy'],
+                ['time_utc', 'time_local', 'device_id', 'occupancy'],
                 "SELECT to_char(m.time AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS time_utc,
                         to_char(m.time AT TIME ZONE ?, 'YYYY-MM-DD HH24:MI:SS') AS time_local,
-                        s.device_id, r.name AS room, r.kind AS room_kind, m.occupancy::int AS occupancy
-                 FROM motion_events m JOIN sensors s ON s.id = m.sensor_id LEFT JOIN rooms r ON r.id = s.room_id
+                        s.device_id, m.occupancy::int AS occupancy
+                 FROM motion_events m JOIN sensors s ON s.id = m.sensor_id
                  WHERE m.time >= ? AND m.time < ? ORDER BY m.time",
                 [$tz, $from, $to],
             ],
             'environment' => [
-                ['time_utc', 'time_local', 'device_id', 'room', 'temperature_c', 'humidity_percent'],
+                ['time_utc', 'time_local', 'device_id', 'temperature_c', 'humidity_percent'],
                 "SELECT to_char(e.time AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS time_utc,
                         to_char(e.time AT TIME ZONE ?, 'YYYY-MM-DD HH24:MI:SS') AS time_local,
-                        s.device_id, r.name AS room, e.temperature, e.humidity
-                 FROM environment_readings e JOIN sensors s ON s.id = e.sensor_id LEFT JOIN rooms r ON r.id = s.room_id
+                        s.device_id, e.temperature, e.humidity
+                 FROM environment_readings e JOIN sensors s ON s.id = e.sensor_id
                  WHERE e.time >= ? AND e.time < ? ORDER BY e.time",
                 [$tz, $from, $to],
             ],
@@ -105,7 +105,7 @@ class ExportController extends Controller
                  FROM (
                      SELECT m.time, m.occupancy, {$location} AS location,
                             lag(m.occupancy) OVER (PARTITION BY m.sensor_id ORDER BY m.time) AS previous
-                     FROM motion_events m JOIN sensors s ON s.id = m.sensor_id LEFT JOIN rooms r ON r.id = s.room_id
+                     FROM motion_events m JOIN sensors s ON s.id = m.sensor_id
                      WHERE m.time >= ?::timestamptz - interval '1 day' AND m.time < ?
                  ) events
                  WHERE occupancy AND previous IS NOT TRUE AND time >= ?

@@ -39,11 +39,11 @@ export function isNightHour(hour, settings) {
 }
 
 /**
- * Colour slots from every known location, so a room keeps its colour on every page.
+ * Colour slots from every known location, so a sensor keeps its colour on every page.
  */
 export function useLocationSlots(sensors = [], ...series) {
     return useMemo(
-        () => assignSlots([...sensors.map((s) => s.room ?? s.deviceId), ...series.flat().map((row) => row.location)]),
+        () => assignSlots([...sensors.map((s) => s.deviceId), ...series.flat().map((row) => row.location)]),
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [sensors, ...series],
     );

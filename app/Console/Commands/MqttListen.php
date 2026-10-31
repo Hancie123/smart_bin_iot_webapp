@@ -85,7 +85,7 @@ class MqttListen extends Command
             $this->handleIr($topic, $message);
         }));
 
-        // smart_bin/env/<room> from smart_bin_wired.py
+        // smart_bin/env/<name> from smart_bin_wired.py
         $mqtt->subscribe('smart_bin/env/+', fn (string $topic, string $message) => $this->safely($topic, $message, function () use ($topic, $message) {
             $this->handleEnvironment($topic, $message);
         }));
@@ -156,8 +156,8 @@ class MqttListen extends Command
 
     protected function handleEnvironment(string $topic, string $message): void
     {
-        $room = substr($topic, strlen('smart_bin/env/'));
-        $sensor = Sensor::register("dht22_{$room}", Sensor::TYPE_ENVIRONMENT);
+        $name = substr($topic, strlen('smart_bin/env/'));
+        $sensor = Sensor::register("dht22_{$name}", Sensor::TYPE_ENVIRONMENT);
         $payload = $this->decode($message);
 
         $temperature = isset($payload['temperature']) ? (float) $payload['temperature'] : null;
@@ -218,8 +218,7 @@ class MqttListen extends Command
         rescue(function () use ($sensor, $kind, $payload) {
             broadcast(new SensorActivity($kind, [
                 'deviceId' => $sensor->device_id,
-                'roomId' => $sensor->room_id,
-                'location' => $sensor->room?->name ?? $sensor->device_id,
+                'location' => $sensor->device_id,
                 ...$payload,
             ]));
         }, report: false);

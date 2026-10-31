@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useToast } from '../Components/ui/Toaster';
 import { createEcho } from './echo';
 
-const LiveContext = createContext({ connected: false, roomActivity: {}, recent: [] });
+const LiveContext = createContext({ connected: false, recent: [] });
 
 export const useLive = () => useContext(LiveContext);
 
@@ -18,7 +18,6 @@ export const REFRESH_MS = 3000;
 export default function LiveProvider({ children }) {
     const toast = useToast();
     const [connected, setConnected] = useState(false);
-    const [roomActivity, setRoomActivity] = useState({});
     const [recent, setRecent] = useState([]);
     const reloadTimer = useRef(null);
     const lastReload = useRef(0);
@@ -53,8 +52,6 @@ export default function LiveProvider({ children }) {
 
         echo.private('smart_bin')
             .listen('.sensor.activity', (event) => {
-                const key = event.roomId ?? event.location;
-                setRoomActivity((map) => ({ ...map, [key]: event }));
                 setRecent((list) => [event, ...list].slice(0, 20));
                 scheduleReload();
             })
@@ -73,7 +70,7 @@ export default function LiveProvider({ children }) {
         };
     }, [toast]);
 
-    return <LiveContext.Provider value={{ connected, roomActivity, recent }}>{children}</LiveContext.Provider>;
+    return <LiveContext.Provider value={{ connected, recent }}>{children}</LiveContext.Provider>;
 }
 
 function notifyDesktop(alert) {

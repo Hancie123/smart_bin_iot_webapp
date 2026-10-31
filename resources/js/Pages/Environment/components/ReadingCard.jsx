@@ -4,7 +4,7 @@ import { timeAgo } from '../../../Components/Dashboard/time';
 import Icon from '../../../Components/Icon';
 
 /**
- * The latest temperature and humidity for one room.
+ * The latest temperature and humidity for one sensor.
  */
 export default function ReadingCard({ reading, now, color }) {
     const coldThreshold = Number(useSettings().cold_threshold);

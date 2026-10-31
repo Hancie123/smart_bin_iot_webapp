@@ -7,14 +7,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Higher-level analytics built on motion activations: activity baselines and movement between
- * locations. All day/hour boundaries use the configured local timezone.
+ * Higher-level analytics built on motion activations: activity baselines. All day/hour boundaries use the configured local timezone.
  */
 class ActivityInsights
 {
-    /** A move between rooms only counts if the next room activates within this time. */
-    protected const TRANSITION_WINDOW_MINUTES = 30;
-
     /** Days of history that make up the "typical day" baseline. */
     public const BASELINE_DAYS = 14;
 
@@ -28,22 +24,19 @@ class ActivityInsights
     /**
      * Activation moments (a sensor switching to occupied) between two instants, in local time.
      *
-     * @return Collection<int, object{time: CarbonImmutable, location: string, room_id: int|null, kind: string}>
+     * @return Collection<int, object{time: CarbonImmutable, location: string}|null, kind: string}>
      */
     public function activationEvents(CarbonImmutable $from, CarbonImmutable $to): Collection
     {
         $rows = DB::select(<<<'SQL'
-            SELECT time, location, room_id, kind
+            SELECT time, location
             FROM (
                 SELECT m.time,
                        m.occupancy,
                        lag(m.occupancy) OVER (PARTITION BY m.sensor_id ORDER BY m.time) AS previous,
-                       coalesce(r.name, s.device_id) AS location,
-                       r.id AS room_id,
-                       coalesce(r.kind, 'other') AS kind
+                       s.device_id AS location
                 FROM motion_events m
                 JOIN sensors s ON s.id = m.sensor_id
-                LEFT JOIN rooms r ON r.id = s.room_id
                 WHERE m.time >= ?::timestamptz - interval '1 day' AND m.time < ?
             ) events
             WHERE occupancy AND previous IS NOT TRUE AND time >= ?
@@ -104,41 +97,5 @@ class ActivityInsights
             'typicalSoFar' => round($typicalSoFar, 1),
             'currentHour' => $now->hour,
         ];
-    }
-
-    /**
-     * Counted moves between rooms: one room activating, then a different room within 30 minutes.
-     *
-     * @return list<array{from: string, to: string, count: int}>
-     */
-    public function transitions(CarbonImmutable $from, CarbonImmutable $to, int $limit = 12): array
-    {
-        $counts = [];
-        $previous = null;
-
-        foreach ($this->activationEvents($from, $to) as $event) {
-            if (
-                $previous
-                && $previous->location !== $event->location
-                && $previous->time->diffInMinutes($event->time) <= self::TRANSITION_WINDOW_MINUTES
-            ) {
-                $key = $previous->location."\0".$event->location;
-                $counts[$key] = ($counts[$key] ?? 0) + 1;
-            }
-
-            $previous = $event;
-        }
-
-        arsort($counts);
-
-        return collect($counts)
-            ->take($limit)
-            ->map(function ($count, $key) {
-                [$from, $to] = explode("\0", $key);
-
-                return ['from' => $from, 'to' => $to, 'count' => $count];
-            })
-            ->values()
-            ->all();
     }
 }

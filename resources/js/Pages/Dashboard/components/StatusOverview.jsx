@@ -3,7 +3,6 @@ import { useSettings } from '../../../Components/Dashboard/hooks';
 import { timeAgo } from '../../../Components/Dashboard/time';
 import Icon from '../../../Components/Icon';
 import SeverityIcon from '../../../Components/ui/SeverityIcon';
-import { useRoomStates } from './LivePresence';
 
 const TONE = {
     good: 'var(--status-good)',
@@ -14,10 +13,8 @@ const TONE = {
 /**
  * The one-line answer to "are all bins okay?", with the vitals behind it.
  */
-export default function StatusOverview({ alerts, lastMotion, sensors, rooms, now }) {
+export default function StatusOverview({ alerts, lastMotion, sensors, now }) {
     const settings = useSettings();
-    const roomStates = useRoomStates(rooms);
-    const occupied = roomStates.filter((r) => r.occupied);
     const online = sensors.filter((s) => s.status === 'online').length;
     const offline = sensors.filter((s) => s.status === 'offline').length;
     const idle = sensors.length - online - offline;
@@ -65,8 +62,7 @@ export default function StatusOverview({ alerts, lastMotion, sensors, rooms, now
                     </div>
                 </div>
 
-                <dl className="grid grid-cols-3 divide-x divide-hairline rounded-md bg-wash py-2.5 lg:min-w-[26rem]">
-                    <Vital icon="home" label="Active locations" value={`${occupied.length}/${rooms.length}`} detail={occupied.map((r) => r.name).join(', ') || 'None right now'} />
+                <dl className="grid grid-cols-2 divide-x divide-hairline rounded-md bg-wash py-2.5 lg:min-w-[18rem]">
                     <Vital icon="sensor" label="Sensors online" value={`${online}/${sensors.length}`} detail={offline > 0 ? `${offline} offline` : idle > 0 ? `${idle} idle` : 'All reporting'} />
                     <Vital icon="bell" label="Open alerts" value={alerts.length} detail={critical > 0 ? `${critical} critical` : alerts.length ? 'Needs review' : 'None'} />
                 </dl>

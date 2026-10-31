@@ -13,7 +13,7 @@ export default function RulesInfo() {
     const rules = [
         ['critical', 'No movement', `No motion anywhere for ${s.inactivity_hours} hours during the day (${pad(s.night_end)}–${pad(s.night_start)}).`],
         ['critical', 'Data collection stopped', `The MQTT collector hasn't checked in for ${s.listener_offline_minutes} minutes.`],
-        ['warning', 'Cold room', `A room stays below ${s.cold_threshold}°C for ${s.cold_minutes} minutes.`],
+        ['warning', 'Low temperature', `A sensor stays below ${s.cold_threshold}°C for ${s.cold_minutes} minutes.`],
         ['warning', 'Less activity than usual', `Today's activity so far is under ${s.low_activity_percent}% of the typical day (needs 3+ days of history).`],
         ['warning', 'Sensor offline', `A motion sensor is silent for ${s.offline_motion_minutes} minutes, or a temperature sensor for ${s.offline_environment_minutes}.`],
         ['warning', 'Low battery', `A sensor battery is at ${s.low_battery}% or less.`],

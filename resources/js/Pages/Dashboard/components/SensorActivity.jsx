@@ -6,7 +6,7 @@ import { OTHER, seriesFor } from '../../../Components/Dashboard/colors';
  * Where the activity happened: each location's share of activations, ranked, with the same
  * colour it wears in the timeline so the two charts read together.
  */
-export default function RoomActivity({ activations, slots, colors, detailsHref }) {
+export default function SensorActivity({ activations, slots, colors, detailsHref }) {
     const rows = useMemo(() => {
         const totals = new Map();
 
@@ -25,7 +25,7 @@ export default function RoomActivity({ activations, slots, colors, detailsHref }
         <section className="flex flex-col rounded-md border border-hairline bg-surface p-4 sm:p-5">
             <header className="mb-4 flex items-start justify-between gap-3">
                 <div>
-                    <h2 className="text-sm font-semibold text-ink">Activity by room</h2>
+                    <h2 className="text-sm font-semibold text-ink">Activity by sensor</h2>
                     <p className="mt-0.5 text-xs text-ink-2">Share of all motion in this range</p>
                 </div>
                 <Link href={detailsHref} className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-accent-soft-ink hover:bg-accent-soft">

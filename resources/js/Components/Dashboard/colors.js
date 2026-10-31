@@ -44,7 +44,7 @@ export function useChartColors() {
 }
 
 /**
- * Give every location a fixed categorical slot by name, so colour follows the room and never
+ * Give every location a fixed categorical slot by name, so colour follows the sensor and never
  * its rank in the current data. Past eight locations, the rest fold into "Other".
  */
 export function assignSlots(locations) {

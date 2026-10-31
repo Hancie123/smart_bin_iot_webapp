@@ -4,10 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['device_id', 'type', 'room_id', 'battery', 'link_quality', 'last_seen_at'])]
+#[Fillable(['device_id', 'type', 'battery', 'link_quality', 'last_seen_at'])]
 class Sensor extends Model
 {
     public const TYPE_ZIGBEE_MOTION = 'zigbee_motion';
@@ -28,11 +27,6 @@ class Sensor extends Model
             'link_quality' => 'integer',
             'last_seen_at' => 'datetime',
         ];
-    }
-
-    public function room(): BelongsTo
-    {
-        return $this->belongsTo(Room::class);
     }
 
     public function motionEvents(): HasMany

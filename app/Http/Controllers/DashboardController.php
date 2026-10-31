@@ -10,7 +10,7 @@ use Inertia\Response;
 class DashboardController extends Controller
 {
     /**
-     * Overview: headline figures, live room presence, open alerts, and activity and temperature.
+     * Overview: headline figures, open alerts, and activity and temperature.
      */
     public function __invoke(SensorAnalytics $analytics): Response
     {
@@ -22,7 +22,6 @@ class DashboardController extends Controller
             'lastMotion' => $analytics->lastMotion(),
             'latestEnvironment' => $analytics->latestEnvironment(),
             'sensors' => $analytics->sensors(),
-            'rooms' => $analytics->roomStates(),
             'openAlerts' => Alert::open()
                 ->orderByRaw("CASE severity WHEN 'critical' THEN 0 WHEN 'warning' THEN 1 ELSE 2 END")
                 ->latest('triggered_at')

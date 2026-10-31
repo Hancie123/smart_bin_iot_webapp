@@ -5,7 +5,7 @@ import { FormField, Select, TextInput } from '../../../Components/ui/Form';
 import Modal from '../../../Components/ui/Modal';
 
 export const ROLE_INFO = {
-    admin: { label: 'Admin', description: 'Everything, including users, rooms, settings and the audit log.' },
+    admin: { label: 'Admin', description: 'Everything, including users, settings and the audit log.' },
     carer: { label: 'Carer', description: 'Views all monitoring and acknowledges or resolves alerts.' },
     family: { label: 'Family member', description: 'Views monitoring and reports only.' },
 };

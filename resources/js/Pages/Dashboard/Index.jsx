@@ -9,9 +9,8 @@ import StatusBadge from '../../Components/Dashboard/StatusBadge';
 import { RANGES, bucketStarts, floorToBucket, timeAgo } from '../../Components/Dashboard/time';
 import PageHeader from '../../Components/PageHeader';
 import AppLayout from '../../Layouts/AppLayout';
-import LivePresence from './components/LivePresence';
 import OpenAlerts from './components/OpenAlerts';
-import RoomActivity from './components/RoomActivity';
+import SensorActivity from './components/SensorActivity';
 import StatusOverview from './components/StatusOverview';
 import TemperatureHeatmap from './components/TemperatureHeatmap';
 import TrendTile from './components/TrendTile';
@@ -28,7 +27,6 @@ export default function Dashboard({
     lastMotion,
     latestEnvironment,
     sensors,
-    rooms,
     openAlerts,
 }) {
     const { auth } = usePage().props;
@@ -77,7 +75,7 @@ export default function Dashboard({
             />
 
             <div className={`space-y-4 transition-opacity sm:space-y-5 ${loading ? 'opacity-60' : ''}`}>
-                <StatusOverview alerts={openAlerts} lastMotion={lastMotion} sensors={sensors} rooms={rooms} now={now} />
+                <StatusOverview alerts={openAlerts} lastMotion={lastMotion} sensors={sensors} now={now} />
 
                 <section aria-label="Key measures" className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:gap-5 xl:grid-cols-4">
                     <TrendTile
@@ -128,13 +126,6 @@ export default function Dashboard({
 
                 <div className="grid gap-4 sm:gap-5 xl:grid-cols-3">
                     <div className="xl:col-span-2">
-                        <LivePresence rooms={rooms} />
-                    </div>
-                    <OpenAlerts alerts={openAlerts} />
-                </div>
-
-                <div className="grid gap-4 sm:gap-5 xl:grid-cols-3">
-                    <div className="xl:col-span-2">
                         <ActivityChart
                             activations={activations}
                             since={since}
@@ -145,10 +136,15 @@ export default function Dashboard({
                             detailsHref={`/activity${query}`}
                         />
                     </div>
-                    <RoomActivity activations={activations} slots={slots} colors={colors} detailsHref={`/activity${query}`} />
+                    <OpenAlerts alerts={openAlerts} />
                 </div>
 
-                <TemperatureHeatmap readings={environment} since={since} until={generatedAt} detailsHref={`/environment${query}`} />
+                <div className="grid gap-4 sm:gap-5 xl:grid-cols-3">
+                    <SensorActivity activations={activations} slots={slots} colors={colors} detailsHref={`/activity${query}`} />
+                    <div className="xl:col-span-2">
+                        <TemperatureHeatmap readings={environment} since={since} until={generatedAt} detailsHref={`/environment${query}`} />
+                    </div>
+                </div>
 
                 <div className="grid gap-4 sm:gap-5 xl:grid-cols-2">
                     {['temperature', 'humidity'].map((metric) => (

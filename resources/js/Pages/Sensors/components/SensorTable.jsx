@@ -17,7 +17,7 @@ const TYPE_ICONS = {
     environment: 'thermometer',
 };
 
-const COLUMNS = ['Device', 'Room', 'Status', 'Battery', 'Signal', 'Last seen'];
+const COLUMNS = ['Device', 'Status', 'Battery', 'Signal', 'Last seen'];
 
 // Solid fills with white text; status hues are deepened so white text stays readable.
 const STATUS_PILLS = {
@@ -27,15 +27,15 @@ const STATUS_PILLS = {
     unknown: { label: 'Unknown', background: '#52514e' },
 };
 
-export default function SensorTable({ sensors, rooms, now }) {
+export default function SensorTable({ sensors, now }) {
     const { auth } = usePage().props;
     const manage = auth.can.manage;
     const [query, setQuery] = useState('');
 
-    // Match the device, its type, room and status, so "kitchen", "offline" or "zigbee" all work.
+    // Match the device, its type and status, so "offline" or "zigbee" all work.
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     const shown = sensors.filter((s) => {
-        const text = [s.deviceId, TYPE_LABELS[s.type] ?? s.type, s.room ?? 'Unassigned', STATUS_PILLS[s.status]?.label].join(' ').toLowerCase();
+        const text = [s.deviceId, TYPE_LABELS[s.type] ?? s.type, STATUS_PILLS[s.status]?.label].join(' ').toLowerCase();
 
         return terms.every((term) => text.includes(term));
     });
@@ -56,7 +56,7 @@ export default function SensorTable({ sensors, rooms, now }) {
                             type="search"
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
-                            placeholder="Search device, room or status"
+                            placeholder="Search device or status"
                             className="h-9 w-full rounded-md border border-hairline bg-surface pr-3 pl-8.5 text-sm text-ink outline-none placeholder:text-muted focus:border-[var(--accent)]"
                         />
                     </label>
@@ -106,9 +106,6 @@ export default function SensorTable({ sensors, rooms, now }) {
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="px-4 py-2.5 text-ink">
-                                            {manage ? <RoomSelect sensor={s} rooms={rooms} /> : (s.room ?? <span className="text-muted">Unassigned</span>)}
-                                        </td>
                                         <td className="px-4 py-2.5 whitespace-nowrap">
                                             <StatusPill status={s.status} />
                                         </td>
@@ -145,24 +142,6 @@ function StatusPill({ status }) {
             <span className="size-1.5 rounded-full bg-white/85" />
             {label}
         </span>
-    );
-}
-
-function RoomSelect({ sensor, rooms }) {
-    return (
-        <select
-            aria-label={`Room for ${sensor.deviceId}`}
-            value={sensor.roomId ?? ''}
-            onChange={(e) => router.put(`/sensors/${sensor.id}`, { room_id: e.target.value || null }, { preserveScroll: true })}
-            className="-ml-2 h-8 w-full max-w-44 min-w-32 cursor-pointer rounded-md border border-transparent bg-transparent px-2 text-sm text-ink outline-none hover:border-hairline hover:bg-surface focus:border-[var(--accent)] focus:bg-surface focus:ring-3 focus:ring-[var(--accent-soft)]"
-        >
-            <option value="">Unassigned</option>
-            {rooms.map((room) => (
-                <option key={room.id} value={room.id}>
-                    {room.name}
-                </option>
-            ))}
-        </select>
     );
 }
 

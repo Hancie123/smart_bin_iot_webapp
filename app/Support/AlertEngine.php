@@ -50,7 +50,6 @@ class AlertEngine
                 'severity' => $condition['severity'],
                 'dedupe_key' => $key,
                 'sensor_id' => $condition['sensor_id'] ?? null,
-                'room_id' => $condition['room_id'] ?? null,
                 'title' => $condition['title'],
                 'message' => $condition['message'],
                 'data' => $condition['data'] ?? null,
@@ -102,10 +101,10 @@ class AlertEngine
             ];
         }
 
-        $sensors = Sensor::with('room')->get();
+        $sensors = Sensor::all();
 
         foreach ($sensors as $sensor) {
-            $name = $sensor->room?->name ? "{$sensor->device_id} ({$sensor->room->name})" : $sensor->device_id;
+            $name = $sensor->device_id;
 
             if (! SensorAnalytics::isOnline($sensor, $this->now)) {
                 $conditions[] = [
@@ -113,7 +112,6 @@ class AlertEngine
                     'rule' => 'sensor_offline',
                     'severity' => Alert::SEVERITY_WARNING,
                     'sensor_id' => $sensor->id,
-                    'room_id' => $sensor->room_id,
                     'title' => 'Sensor offline',
                     'message' => "{$name} has not reported since ".($sensor->last_seen_at ? $this->local($sensor->last_seen_at) : 'it was registered').'.',
                 ];
@@ -125,7 +123,6 @@ class AlertEngine
                     'rule' => 'low_battery',
                     'severity' => Alert::SEVERITY_WARNING,
                     'sensor_id' => $sensor->id,
-                    'room_id' => $sensor->room_id,
                     'title' => 'Low sensor battery',
                     'message' => "{$name} battery is at {$sensor->battery}%. Replace it soon to avoid gaps in monitoring.",
                     'data' => ['battery' => $sensor->battery],
@@ -133,7 +130,7 @@ class AlertEngine
             }
         }
 
-        $conditions = [...$conditions, ...$this->coldRooms($sensors)];
+        $conditions = [...$conditions, ...$this->lowTemperatures($sensors)];
 
         // Activity rules are meaningless while data isn't being collected.
         if ($listener['online'] && $sensors->contains(fn ($s) => $s->type !== Sensor::TYPE_ENVIRONMENT)) {
@@ -146,7 +143,7 @@ class AlertEngine
     /**
      * @return list<array<string, mixed>>
      */
-    protected function coldRooms($sensors): array
+    protected function lowTemperatures($sensors): array
     {
         $threshold = (float) Settings::get('cold_threshold');
         $minutes = (int) Settings::get('cold_minutes');
@@ -166,14 +163,13 @@ class AlertEngine
             // readings cover at least half the window so one early reading can't trigger it.
             if ($window && $window->warmest < $threshold
                 && CarbonImmutable::parse($window->first_reading)->lte($this->now->subMinutes(intdiv($minutes, 2)))) {
-                $where = $sensor->room?->name ?? $sensor->device_id;
+                $where = $sensor->device_id;
                 $conditions[] = [
                     'key' => "cold:{$sensor->id}",
-                    'rule' => 'cold_room',
+                    'rule' => 'low_temperature',
                     'severity' => Alert::SEVERITY_WARNING,
                     'sensor_id' => $sensor->id,
-                    'room_id' => $sensor->room_id,
-                    'title' => "Cold room: {$where}",
+                    'title' => "Low temperature: {$where}",
                     'message' => sprintf('%s has stayed below %s°C for %d minutes (now %.1f°C).', $where, $threshold, $minutes, $window->coldest),
                     'data' => ['temperature' => (float) $window->coldest],
                 ];

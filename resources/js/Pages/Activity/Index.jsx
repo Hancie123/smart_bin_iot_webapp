@@ -9,9 +9,8 @@ import { RANGES, formatDateTime, timeAgo } from '../../Components/Dashboard/time
 import PageHeader from '../../Components/PageHeader';
 import AppLayout from '../../Layouts/AppLayout';
 import LocationBreakdown from './components/LocationBreakdown';
-import TransitionList from './components/TransitionList';
 
-export default function Activity({ range, since, generatedAt, activations, previousTotal, lastMotionByLocation, transitions, sensors }) {
+export default function Activity({ range, since, generatedAt, activations, previousTotal, lastMotionByLocation, sensors }) {
     const colors = useChartColors();
     const loading = useLiveData();
     const slots = useLocationSlots(sensors, activations);
@@ -72,10 +71,7 @@ export default function Activity({ range, since, generatedAt, activations, previ
 
                 <ActivityChart activations={activations} since={since} until={generatedAt} range={range} slots={slots} colors={colors} />
 
-                <div className="grid gap-4 sm:gap-6 xl:grid-cols-2">
-                    <LocationBreakdown locations={locations} total={total} rangeLabel={rangeLabel} colors={colors} slots={slots} now={now} />
-                    <TransitionList transitions={transitions} colors={colors} slots={slots} />
-                </div>
+                <LocationBreakdown locations={locations} total={total} rangeLabel={rangeLabel} colors={colors} slots={slots} now={now} />
             </div>
         </>
     );

@@ -7,7 +7,6 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\ReportController;
-use App\Http\Controllers\RoomController;
 use App\Http\Controllers\SensorController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UserController;
@@ -22,7 +21,6 @@ Route::middleware('auth')->group(function () {
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
     Route::get('/', DashboardController::class)->name('dashboard');
-    Route::get('floor-plan', [AnalyticsController::class, 'floorPlan'])->name('floor-plan');
     Route::get('activity', [AnalyticsController::class, 'activity'])->name('activity');
     Route::get('environment', [AnalyticsController::class, 'environment'])->name('environment');
     Route::get('sensors', [AnalyticsController::class, 'sensors'])->name('sensors');
@@ -38,12 +36,6 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('role:admin')->group(function () {
-        Route::get('rooms', [RoomController::class, 'index'])->name('rooms.index');
-        Route::post('rooms', [RoomController::class, 'store'])->name('rooms.store');
-        Route::put('rooms/{room}', [RoomController::class, 'update'])->name('rooms.update');
-        Route::delete('rooms/{room}', [RoomController::class, 'destroy'])->name('rooms.destroy');
-
-        Route::put('sensors/{sensor}', [SensorController::class, 'update'])->name('sensors.update');
         Route::delete('sensors/{sensor}', [SensorController::class, 'destroy'])->name('sensors.destroy');
 
         Route::get('users', [UserController::class, 'index'])->name('users.index');

@@ -12,7 +12,6 @@ const NAV = [
         group: 'Monitoring',
         items: [
             { href: '/', label: 'Dashboard', icon: 'overview', ranged: true },
-            { href: '/floor-plan', label: 'Floor plan', icon: 'map' },
             { href: '/alerts', label: 'Alerts', icon: 'bell', badge: 'alertCount' },
             { href: '/activity', label: 'Motion activity', icon: 'activity', ranged: true },
             { href: '/environment', label: 'Environment', icon: 'thermometer', ranged: true },
@@ -29,7 +28,6 @@ const NAV = [
         group: 'Manage',
         items: [
             { href: '/sensors', label: 'Sensors', icon: 'sensor' },
-            { href: '/rooms', label: 'Rooms', icon: 'home', admin: true },
             { href: '/users', label: 'Users', icon: 'users', admin: true },
             { href: '/settings', label: 'Settings', icon: 'settings', admin: true },
             { href: '/audit-log', label: 'Audit log', icon: 'list', admin: true },

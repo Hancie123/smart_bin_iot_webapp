@@ -18,7 +18,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     /**
-     * Admins manage users, rooms and settings; carers also act on alerts; family members only view.
+     * Admins manage users and settings; carers also act on alerts; family members only view.
      */
     public const ROLE_ADMIN = 'admin';
 

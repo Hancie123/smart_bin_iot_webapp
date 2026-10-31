@@ -2,7 +2,6 @@
 
 namespace App\Support;
 
-use App\Models\Room;
 use App\Models\Sensor;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -28,7 +27,7 @@ class SensorAnalytics
 
     /**
      * A motion sensor heard from this recently is certainly online. Past it, but inside the
-     * offline window, it is only "idle": a quiet room and a dead sensor look the same.
+     * offline window, it is only "idle": a quiet bin and a dead sensor look the same.
      */
     public const RECENT_MOTION_MINUTES = 15;
 
@@ -67,10 +66,9 @@ class SensorAnalytics
                 SELECT m.time,
                        m.occupancy,
                        lag(m.occupancy) OVER (PARTITION BY m.sensor_id ORDER BY m.time) AS previous,
-                       coalesce(r.name, s.device_id) AS location
+                       s.device_id AS location
                 FROM motion_events m
                 JOIN sensors s ON s.id = m.sensor_id
-                LEFT JOIN rooms r ON r.id = s.room_id
                 WHERE m.time >= ?::timestamptz - interval '1 day'
             ) events
             WHERE occupancy AND previous IS NOT TRUE AND time >= ?
@@ -92,12 +90,11 @@ class SensorAnalytics
     {
         $rows = DB::select(<<<'SQL'
             SELECT date_bin(?::interval, e.time, TIMESTAMPTZ '2000-01-01') AS t,
-                   coalesce(r.name, s.device_id) AS location,
+                   s.device_id AS location,
                    avg(e.temperature) AS temperature,
                    avg(e.humidity) AS humidity
             FROM environment_readings e
             JOIN sensors s ON s.id = e.sensor_id
-            LEFT JOIN rooms r ON r.id = s.room_id
             WHERE e.time >= ?
             GROUP BY 1, 2
             ORDER BY 1
@@ -117,10 +114,9 @@ class SensorAnalytics
     public function lastMotion(): ?array
     {
         $row = DB::selectOne(<<<'SQL'
-            SELECT m.time, coalesce(r.name, s.device_id) AS location
+            SELECT m.time, s.device_id AS location
             FROM motion_events m
             JOIN sensors s ON s.id = m.sensor_id
-            LEFT JOIN rooms r ON r.id = s.room_id
             WHERE m.occupancy
             ORDER BY m.time DESC
             LIMIT 1
@@ -137,10 +133,9 @@ class SensorAnalytics
     public function lastMotionByLocation(): array
     {
         $rows = DB::select(<<<'SQL'
-            SELECT coalesce(r.name, s.device_id) AS location, max(m.time) AS time
+            SELECT s.device_id AS location, max(m.time) AS time
             FROM motion_events m
             JOIN sensors s ON s.id = m.sensor_id
-            LEFT JOIN rooms r ON r.id = s.room_id
             WHERE m.occupancy
             GROUP BY 1
             ORDER BY 2 DESC
@@ -157,10 +152,9 @@ class SensorAnalytics
     public function latestEnvironment(): array
     {
         $rows = DB::select(<<<'SQL'
-            SELECT DISTINCT ON (e.sensor_id) e.time, coalesce(r.name, s.device_id) AS location, e.temperature, e.humidity
+            SELECT DISTINCT ON (e.sensor_id) e.time, s.device_id AS location, e.temperature, e.humidity
             FROM environment_readings e
             JOIN sensors s ON s.id = e.sensor_id
-            LEFT JOIN rooms r ON r.id = s.room_id
             ORDER BY e.sensor_id, e.time DESC
             SQL);
 
@@ -180,15 +174,12 @@ class SensorAnalytics
         $listenerOnline = ListenerStatus::status()['online'];
         $bridge = ListenerStatus::zigbeeBridgeState();
 
-        return Sensor::with('room')
-            ->orderBy('device_id')
+        return Sensor::orderBy('device_id')
             ->get()
             ->map(fn (Sensor $sensor) => [
                 'id' => $sensor->id,
                 'deviceId' => $sensor->device_id,
                 'type' => $sensor->type,
-                'roomId' => $sensor->room_id,
-                'room' => $sensor->room?->name,
                 'battery' => $sensor->battery,
                 'linkQuality' => $sensor->link_quality,
                 'lastSeenAt' => $sensor->last_seen_at?->toIso8601ZuluString(),
@@ -240,55 +231,6 @@ class SensorAnalytics
         $length = self::RANGES[$this->range]['hours'];
 
         return app(ActivityInsights::class)->activationCount($this->since->subHours($length), $this->since);
-    }
-
-    /**
-     * Per-room live state for the floor plan: last motion, whether it is occupied now, and the
-     * latest environment reading.
-     *
-     * @return list<array<string, mixed>>
-     */
-    public function roomStates(): array
-    {
-        $motion = collect(DB::select(<<<'SQL'
-            SELECT s.room_id, max(m.time) FILTER (WHERE m.occupancy) AS last_motion
-            FROM motion_events m
-            JOIN sensors s ON s.id = m.sensor_id
-            WHERE s.room_id IS NOT NULL
-            GROUP BY s.room_id
-            SQL))->keyBy('room_id');
-
-        // A room is occupied while any of its motion sensors' latest state is occupancy = true.
-        $occupied = collect(DB::select(<<<'SQL'
-            SELECT DISTINCT s.room_id
-            FROM sensors s
-            JOIN LATERAL (
-                SELECT occupancy, time FROM motion_events WHERE sensor_id = s.id ORDER BY time DESC LIMIT 1
-            ) latest ON true
-            WHERE s.room_id IS NOT NULL AND latest.occupancy AND latest.time >= now() - interval '10 minutes'
-            SQL))->pluck('room_id')->flip();
-
-        $environment = collect(DB::select(<<<'SQL'
-            SELECT DISTINCT ON (s.room_id) s.room_id, e.time, e.temperature, e.humidity
-            FROM environment_readings e
-            JOIN sensors s ON s.id = e.sensor_id
-            WHERE s.room_id IS NOT NULL
-            ORDER BY s.room_id, e.time DESC
-            SQL))->keyBy('room_id');
-
-        return Room::withCount('sensors')->orderBy('name')->get()->map(fn (Room $room) => [
-            'id' => $room->id,
-            'name' => $room->name,
-            'kind' => $room->kind,
-            'plan' => $room->plan_x === null ? null : [
-                'x' => $room->plan_x, 'y' => $room->plan_y, 'w' => $room->plan_w, 'h' => $room->plan_h,
-            ],
-            'sensorCount' => $room->sensors_count,
-            'lastMotion' => ($t = $motion[$room->id]->last_motion ?? null) ? $this->iso($t) : null,
-            'occupied' => $occupied->has($room->id),
-            'temperature' => isset($environment[$room->id]->temperature) ? (float) $environment[$room->id]->temperature : null,
-            'humidity' => isset($environment[$room->id]->humidity) ? (float) $environment[$room->id]->humidity : null,
-        ])->all();
     }
 
     protected function iso(string $timestamp): string

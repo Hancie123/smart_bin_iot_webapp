@@ -5,7 +5,7 @@ import AppLayout from '../../Layouts/AppLayout';
 import SensorSummary from './components/SensorSummary';
 import SensorTable from './components/SensorTable';
 
-export default function Sensors({ generatedAt, sensors, rooms }) {
+export default function Sensors({ generatedAt, sensors }) {
     const loading = useLiveData();
     const now = new Date(generatedAt).getTime();
 
@@ -18,7 +18,7 @@ export default function Sensors({ generatedAt, sensors, rooms }) {
             <div className={`space-y-4 transition-opacity sm:space-y-6 ${loading ? 'opacity-60' : ''}`}>
                 <SensorSummary sensors={sensors} />
 
-                <SensorTable sensors={sensors} rooms={rooms} now={now} />
+                <SensorTable sensors={sensors} now={now} />
             </div>
         </>
     );
