@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { useEffect } from 'react';
 import Button from '../../../Components/ui/Button';
-import { FormField, Select, TextInput } from '../../../Components/ui/Form';
+import { FormField, Select, PasswordInput, TextInput } from '../../../Components/ui/Form';
 import Modal from '../../../Components/ui/Modal';
 
 export default function DriverFormModal({ open, driver, zones, trucks, onClose }) {
@@ -67,15 +67,14 @@ export default function DriverFormModal({ open, driver, zones, trucks, onClose }
                         ))}
                     </Select>
                 </FormField>
-                <FormField label="Truck" htmlFor="driver-truck" hint="Taking a truck from another driver unassigns it from them." error={form.errors.truck_id}>
+                <FormField label="Truck" htmlFor="driver-truck" hint="Only free, in-service trucks are listed. Unassign a truck from its driver to free it." error={form.errors.truck_id}>
                     <Select id="driver-truck" value={form.data.truck_id ?? ''} onChange={(e) => form.setData('truck_id', e.target.value ? Number(e.target.value) : null)}>
                         <option value="">No truck</option>
                         {trucks
-                            .filter((truck) => truck.active || truck.id === driver?.truckId)
+                            .filter((truck) => (truck.active && !truck.driverId) || truck.id === driver?.truckId)
                             .map((truck) => (
                                 <option key={truck.id} value={truck.id}>
                                     {truck.name} · {truck.plate}
-                                    {truck.driverId && truck.driverId !== driver?.id ? ` (${truck.driverName})` : ''}
                                 </option>
                             ))}
                     </Select>
@@ -87,9 +86,8 @@ export default function DriverFormModal({ open, driver, zones, trucks, onClose }
                     error={form.errors.password}
                     className="sm:col-span-2"
                 >
-                    <TextInput
+                    <PasswordInput
                         id="driver-password"
-                        type="password"
                         autoComplete="new-password"
                         value={form.data.password}
                         onChange={(e) => form.setData('password', e.target.value)}

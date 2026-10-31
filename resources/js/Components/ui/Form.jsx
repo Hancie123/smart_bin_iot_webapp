@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import Icon from '../Icon';
+
 /**
  * Small form primitives sharing one look: label, hint, error, and control styling.
  */
@@ -25,6 +28,28 @@ export const controlClass = (error) =>
 
 export function TextInput({ error, className = '', ...props }) {
     return <input className={`${controlClass(error)} ${className}`} {...props} />;
+}
+
+/**
+ * Password field with an eye button to show or hide what was typed.
+ */
+export function PasswordInput({ error, className = '', ...props }) {
+    const [visible, setVisible] = useState(false);
+
+    return (
+        <div className="relative">
+            <input type={visible ? 'text' : 'password'} className={`${controlClass(error)} pr-10 ${className}`} {...props} />
+            <button
+                type="button"
+                onClick={() => setVisible((v) => !v)}
+                className="absolute inset-y-0 right-0 grid w-10 place-items-center text-muted hover:text-ink-2"
+                aria-label={visible ? 'Hide password' : 'Show password'}
+                aria-pressed={visible}
+            >
+                <Icon name={visible ? 'eyeOff' : 'eye'} className="size-[18px]" />
+            </button>
+        </div>
+    );
 }
 
 export function Select({ error, className = '', children, ...props }) {

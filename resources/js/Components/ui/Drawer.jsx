@@ -7,12 +7,15 @@ import Icon from '../Icon';
  */
 export default function Drawer({ open, onClose, title, description, actions, size = 'lg', children }) {
     const panel = useRef(null);
+    const closeRef = useRef(onClose);
+    closeRef.current = onClose;
 
+    // Runs only when the drawer opens, so a re-render with a new `onClose` does not steal focus.
     useEffect(() => {
         if (!open) return;
 
         // A dialog opened from inside the drawer (e.g. an edit form) handles Escape itself.
-        const onKey = (e) => e.key === 'Escape' && !document.querySelector('[role="dialog"][aria-modal="true"]:not([data-drawer])') && onClose();
+        const onKey = (e) => e.key === 'Escape' && !document.querySelector('[role="dialog"][aria-modal="true"]:not([data-drawer])') && closeRef.current();
         document.addEventListener('keydown', onKey);
         document.body.style.overflow = 'hidden';
         panel.current?.focus();
@@ -21,7 +24,7 @@ export default function Drawer({ open, onClose, title, description, actions, siz
             document.removeEventListener('keydown', onKey);
             document.body.style.overflow = '';
         };
-    }, [open, onClose]);
+    }, [open]);
 
     return (
         <div className={`fixed inset-0 z-40 ${open ? '' : 'pointer-events-none'}`} aria-hidden={!open}>

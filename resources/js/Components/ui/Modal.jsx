@@ -6,11 +6,15 @@ import Icon from '../Icon';
  */
 export default function Modal({ open, onClose, title, description, footer, size = 'md', children }) {
     const panel = useRef(null);
+    const closeRef = useRef(onClose);
+    closeRef.current = onClose;
 
+    // Runs only when the dialog opens: parents re-render (live updates, clocks) with a new
+    // `onClose` each time, and re-focusing the first field then would pull the cursor away.
     useEffect(() => {
         if (!open) return;
 
-        const onKey = (e) => e.key === 'Escape' && onClose();
+        const onKey = (e) => e.key === 'Escape' && closeRef.current();
         document.addEventListener('keydown', onKey);
         document.body.style.overflow = 'hidden';
         panel.current?.querySelector('input, select, textarea, button')?.focus();
@@ -19,7 +23,7 @@ export default function Modal({ open, onClose, title, description, footer, size 
             document.removeEventListener('keydown', onKey);
             document.body.style.overflow = '';
         };
-    }, [open, onClose]);
+    }, [open]);
 
     if (!open) return null;
 

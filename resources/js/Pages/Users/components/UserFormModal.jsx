@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { useEffect } from 'react';
 import Button from '../../../Components/ui/Button';
-import { FormField, Select, TextInput } from '../../../Components/ui/Form';
+import { FormField, Select, PasswordInput, TextInput } from '../../../Components/ui/Form';
 import Modal from '../../../Components/ui/Modal';
 
 export const ROLE_INFO = {
@@ -74,9 +74,8 @@ export default function UserFormModal({ open, user, roles, onClose }) {
                     hint={user ? 'Leave blank to keep the current password. At least 10 characters.' : 'At least 10 characters.'}
                     error={form.errors.password}
                 >
-                    <TextInput
+                    <PasswordInput
                         id="user-password"
-                        type="password"
                         autoComplete="new-password"
                         value={form.data.password}
                         onChange={(e) => form.setData('password', e.target.value)}
