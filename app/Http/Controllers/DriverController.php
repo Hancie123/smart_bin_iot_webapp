@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BinCollection;
+use App\Models\Shift;
 use App\Models\Truck;
 use App\Models\User;
 use App\Support\Audit;
@@ -29,7 +30,12 @@ class DriverController extends Controller
             ->pluck('total', 'user_id');
 
         $drivers = User::where('role', User::ROLE_DRIVER)
-            ->with(['zone:id,name', 'truck:id,name,plate,driver_id', 'activeShift.truck:id,name'])
+            ->with([
+                'zone:id,name',
+                'truck:id,name,plate,driver_id',
+                'activeShift.truck:id,name',
+                'shifts' => fn ($query) => $query->whereNotNull('ended_at')->latest('started_at')->limit(5)->with('truck:id,name')->withCount('collections'),
+            ])
             ->withCount('tokens')
             ->orderBy('name')
             ->get();
@@ -49,6 +55,15 @@ class DriverController extends Controller
                 'truckName' => $driver->truck ? "{$driver->truck->name} · {$driver->truck->plate}" : null,
                 'devices' => $driver->tokens_count,
                 'collectedToday' => (int) ($collectedToday[$driver->id] ?? 0),
+                'createdAt' => $driver->created_at?->toIso8601ZuluString(),
+                'recentShifts' => $driver->shifts->map(fn (Shift $shift) => [
+                    'id' => $shift->id,
+                    'truckName' => $shift->truck?->name,
+                    'startedAt' => $shift->started_at->toIso8601ZuluString(),
+                    'endedAt' => $shift->ended_at->toIso8601ZuluString(),
+                    'distanceMetres' => $shift->distance_metres,
+                    'collections' => $shift->collections_count,
+                ]),
                 'shift' => $driver->activeShift ? [
                     'id' => $driver->activeShift->id,
                     'startedAt' => $driver->activeShift->started_at->toIso8601ZuluString(),
@@ -76,12 +91,8 @@ class DriverController extends Controller
         abort_unless($driver->isDriver(), 404);
         $data = $this->validated($request, $driver);
 
-        $driver->fill(collect($data)->except(['truck_id', 'password'])->all());
+        $driver->fill(collect($data)->except('truck_id')->all());
         $changes = array_keys($driver->getDirty());
-        if (filled($data['password'] ?? null)) {
-            $driver->password = $data['password'];
-            $changes[] = 'password';
-        }
         $driver->save();
 
         if (($data['truck_id'] ?? null) !== $driver->truck?->id) {
@@ -108,6 +119,27 @@ class DriverController extends Controller
         Audit::log('driver.deleted', "Deleted driver {$driver->email}", ['user_id' => $driver->id]);
 
         return back()->with('success', "{$driver->name}'s account was deleted.");
+    }
+
+    /**
+     * Give the driver a new password, optionally signing them out of the app everywhere so a
+     * lost or shared phone stops working.
+     */
+    public function resetPassword(Request $request, User $driver): RedirectResponse
+    {
+        abort_unless($driver->isDriver(), 404);
+
+        $data = $request->validate([
+            'password' => ['required', Password::min(10)],
+            'sign_out' => ['boolean'],
+        ]);
+
+        $driver->update(['password' => $data['password']]);
+        $signedOut = $request->boolean('sign_out') ? $driver->tokens()->delete() : 0;
+
+        Audit::log('driver.password_reset', "Reset the password of {$driver->email}", ['user_id' => $driver->id, 'signed_out_devices' => $signedOut]);
+
+        return back()->with('success', "{$driver->name}'s password was reset.".($signedOut ? ' They were signed out of the driver app.' : ''));
     }
 
     /**
@@ -174,7 +206,7 @@ class DriverController extends Controller
             'phone' => ['nullable', 'string', 'max:30'],
             'zone_id' => ['nullable', 'integer', Rule::exists('zones', 'id')],
             'truck_id' => ['nullable', 'integer', Rule::exists('trucks', 'id')],
-            'password' => [$driver ? 'nullable' : 'required', Password::min(10)],
+            'password' => [$driver ? 'exclude' : 'required', Password::min(10)],
         ]);
     }
 }

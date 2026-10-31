@@ -6,6 +6,7 @@ use App\Models\Shift;
 use App\Models\Truck;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -85,6 +86,45 @@ class DriverManagementTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page->has('users', 1)->where('users.0.id', $admin->id));
 
         $this->actingAs($admin)->put(route('users.update', $driver), [...$driver->only('name', 'email'), 'role' => 'admin'])->assertNotFound();
+    }
+
+    public function test_drivers_page_includes_each_drivers_last_five_finished_shifts(): void
+    {
+        $driver = User::factory()->driver()->create();
+        $truck = Truck::factory()->assignedTo($driver)->create();
+        Shift::factory()->ended()->count(6)->for($driver, 'driver')->for($truck)->create();
+        Shift::factory()->for($driver, 'driver')->for($truck)->create(['ended_at' => null]);
+
+        $this->actingAs(User::factory()->admin()->create())->get(route('drivers.index'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('drivers.0.recentShifts', 5)->where('drivers.0.recentShifts.0.truckName', $truck->name));
+    }
+
+    public function test_editing_a_driver_does_not_change_their_password(): void
+    {
+        $driver = User::factory()->driver()->create(['password' => 'original-password']);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->put(route('drivers.update', $driver), ['name' => 'Renamed', 'email' => $driver->email, 'password' => 'sneaky-new-password'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('Renamed', $driver->fresh()->name);
+        $this->assertTrue(Hash::check('original-password', $driver->fresh()->password));
+    }
+
+    public function test_admin_resets_a_drivers_password_and_can_sign_them_out(): void
+    {
+        $driver = User::factory()->driver()->create();
+        $driver->createToken('phone', ['driver']);
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->post(route('drivers.password', $driver), ['password' => 'short'])->assertSessionHasErrors('password');
+
+        $this->actingAs($admin)
+            ->post(route('drivers.password', $driver), ['password' => 'brand-new-password', 'sign_out' => true])
+            ->assertSessionHasNoErrors();
+
+        $this->assertTrue(Hash::check('brand-new-password', $driver->fresh()->password));
+        $this->assertSame(0, $driver->tokens()->count());
     }
 
     public function test_admin_can_sign_a_driver_out_and_end_their_shift(): void

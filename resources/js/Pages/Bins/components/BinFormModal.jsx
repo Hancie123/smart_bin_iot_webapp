@@ -10,8 +10,10 @@ export default function BinFormModal({ open, bin, initialCode = '', zones = [], 
 
     useEffect(() => {
         if (open) {
-            form.setDefaults(blank(bin, initialCode));
-            form.reset();
+            const values = blank(bin, initialCode);
+            // reset() would still see the previous defaults this render, so set the values directly.
+            form.setDefaults(values);
+            form.setData(values);
             form.clearErrors();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps

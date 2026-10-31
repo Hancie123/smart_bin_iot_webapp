@@ -38,7 +38,7 @@ export default function Drawer({ open, onClose, title, description, actions, siz
                 tabIndex={-1}
                 inert={!open}
                 className={`absolute inset-y-0 right-0 flex w-full flex-col bg-surface shadow-2xl outline-none transition-transform duration-200 motion-reduce:transition-none ${
-                    size === 'xl' ? 'sm:max-w-5xl' : 'sm:max-w-3xl'
+                    { md: 'sm:max-w-md', lg: 'sm:max-w-3xl', xl: 'sm:max-w-5xl' }[size]
                 } ${open ? 'translate-x-0' : 'translate-x-full'}`}
             >
                 <header className="flex items-start justify-between gap-4 border-b border-hairline px-5 py-4">

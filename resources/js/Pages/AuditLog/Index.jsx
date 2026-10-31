@@ -30,6 +30,7 @@ const VERBS = {
     acknowledged_all: 'Acknowledged all',
     test_notification: 'Test notification',
     signed_out: 'Signed out of app',
+    password_reset: 'Password reset',
 };
 
 // Only changes that add or remove something, and failed sign-ins, get a coloured dot.

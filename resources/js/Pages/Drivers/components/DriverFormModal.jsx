@@ -9,8 +9,10 @@ export default function DriverFormModal({ open, driver, zones, trucks, onClose }
 
     useEffect(() => {
         if (open) {
-            form.setDefaults(blank(driver));
-            form.reset();
+            const values = blank(driver);
+            // reset() would still see the previous defaults this render, so set the values directly.
+            form.setDefaults(values);
+            form.setData(values);
             form.clearErrors();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -79,22 +81,24 @@ export default function DriverFormModal({ open, driver, zones, trucks, onClose }
                             ))}
                     </Select>
                 </FormField>
-                <FormField
-                    label={driver ? 'New password' : 'Password'}
-                    htmlFor="driver-password"
-                    hint={driver ? 'Leave blank to keep the current password. At least 10 characters.' : 'At least 10 characters. Share it with the driver securely.'}
-                    error={form.errors.password}
-                    className="sm:col-span-2"
-                >
-                    <PasswordInput
-                        id="driver-password"
-                        autoComplete="new-password"
-                        value={form.data.password}
-                        onChange={(e) => form.setData('password', e.target.value)}
+                {!driver && (
+                    <FormField
+                        label="Password"
+                        htmlFor="driver-password"
+                        hint="At least 10 characters. Share it with the driver securely."
                         error={form.errors.password}
-                        required={!driver}
-                    />
-                </FormField>
+                        className="sm:col-span-2"
+                    >
+                        <PasswordInput
+                            id="driver-password"
+                            autoComplete="new-password"
+                            value={form.data.password}
+                            onChange={(e) => form.setData('password', e.target.value)}
+                            error={form.errors.password}
+                            required
+                        />
+                    </FormField>
+                )}
             </form>
         </Modal>
     );
@@ -107,6 +111,6 @@ function blank(driver) {
         phone: driver?.phone ?? '',
         zone_id: driver?.zoneId ?? null,
         truck_id: driver?.truckId ?? null,
-        password: '',
+        ...(driver ? {} : { password: '' }),
     };
 }

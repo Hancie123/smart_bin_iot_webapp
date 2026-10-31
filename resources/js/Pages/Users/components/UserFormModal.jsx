@@ -14,8 +14,10 @@ export default function UserFormModal({ open, user, roles, onClose }) {
 
     useEffect(() => {
         if (open) {
-            form.setDefaults(blank(user));
-            form.reset();
+            const values = blank(user);
+            // reset() would still see the previous defaults this render, so set the values directly.
+            form.setDefaults(values);
+            form.setData(values);
             form.clearErrors();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps

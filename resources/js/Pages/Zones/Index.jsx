@@ -103,8 +103,10 @@ function ZoneFormModal({ open, zone, onClose }) {
 
     useEffect(() => {
         if (open) {
-            form.setDefaults(blank(zone));
-            form.reset();
+            const values = blank(zone);
+            // reset() would still see the previous defaults this render, so set the values directly.
+            form.setDefaults(values);
+            form.setData(values);
             form.clearErrors();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps

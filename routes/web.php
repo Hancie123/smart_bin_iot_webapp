@@ -61,6 +61,7 @@ Route::middleware('auth')->group(function () {
         Route::post('drivers', [DriverController::class, 'store'])->name('drivers.store');
         Route::put('drivers/{driver}', [DriverController::class, 'update'])->name('drivers.update');
         Route::delete('drivers/{driver}', [DriverController::class, 'destroy'])->name('drivers.destroy');
+        Route::post('drivers/{driver}/password', [DriverController::class, 'resetPassword'])->name('drivers.password');
         Route::post('drivers/{driver}/sign-out', [DriverController::class, 'signOut'])->name('drivers.sign-out');
         Route::post('drivers/{driver}/end-shift', [DriverController::class, 'endShift'])->name('drivers.end-shift');
 

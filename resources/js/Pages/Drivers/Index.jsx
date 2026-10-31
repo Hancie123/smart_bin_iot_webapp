@@ -1,17 +1,18 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import StatTile from '../../Components/Dashboard/StatTile';
-import StatusBadge from '../../Components/Dashboard/StatusBadge';
 import { useLiveData } from '../../Components/Dashboard/hooks';
-import { formatDateTime, timeAgo } from '../../Components/Dashboard/time';
 import Icon from '../../Components/Icon';
 import PageHeader from '../../Components/PageHeader';
 import Button from '../../Components/ui/Button';
-import Card from '../../Components/ui/Card';
+import ConfirmModal from '../../Components/ui/ConfirmModal';
 import AppLayout from '../../Layouts/AppLayout';
 import { useLive } from '../../live/LiveProvider';
-import { isStale, silentMinutes, useNow } from '../Trucks/components/FleetMap';
+import { useNow } from '../Trucks/components/FleetMap';
+import DriverDrawer from './components/DriverDrawer';
 import DriverFormModal from './components/DriverFormModal';
+import ResetPasswordModal from './components/ResetPasswordModal';
+import ShiftStatus from './components/ShiftStatus';
 
 /**
  * Driver management: accounts for the driver app, the truck and zone each driver works, and
@@ -21,14 +22,40 @@ export default function Drivers({ generatedAt, drivers, trucks, zones }) {
     const loading = useLiveData();
     const { trucks: live } = useLive();
     const [editingDriver, setEditingDriver] = useState(null);
+    const [viewingId, setViewingId] = useState(null);
+    const [resettingDriver, setResettingDriver] = useState(null);
+    const [query, setQuery] = useState('');
+    const viewing = drivers.find((d) => d.id === viewingId) ?? null;
     const now = Math.max(new Date(generatedAt).getTime(), useNow());
 
     const onShift = drivers.filter((d) => d.shift);
     const collectedToday = drivers.reduce((sum, d) => sum + d.collectedToday, 0);
     const kilometres = onShift.reduce((sum, d) => sum + d.shift.distanceMetres, 0) / 1000;
 
-    const confirm = (message, action) => window.confirm(message) && action();
-    const post = (url) => router.post(url, {}, { preserveScroll: true });
+    // Match name, email, phone, truck, zone and status, so "on shift" or a plate both work.
+    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const shown = drivers.filter((driver) => {
+        const text = [driver.name, driver.email, driver.phone, driver.truckName ?? 'no truck', driver.zoneName ?? 'every zone', driver.shift ? 'on shift' : 'off shift']
+            .join(' ')
+            .toLowerCase();
+
+        return terms.every((term) => text.includes(term));
+    });
+
+    const [confirming, setConfirming] = useState(null);
+    const [processing, setProcessing] = useState(false);
+
+    /** Run the confirmed request, keeping the dialog open with a spinner until it finishes. */
+    const visit = (method, url) => () =>
+        router.visit(url, {
+            method,
+            preserveScroll: true,
+            onStart: () => setProcessing(true),
+            onFinish: () => {
+                setProcessing(false);
+                setConfirming(null);
+            },
+        });
 
     return (
         <>
@@ -56,9 +83,25 @@ export default function Drivers({ generatedAt, drivers, trucks, zones }) {
                     <StatTile icon="check" label="Emptied today" value={collectedToday} detail={`${kilometres.toFixed(1)} km driven on current shifts`} />
                 </section>
 
-                <Card title="Drivers" padded={false}>
-                    {drivers.length === 0 ? (
-                        <p className="px-4 pb-5 text-sm text-muted sm:px-5">No drivers yet. Add one, then give them their email and password for the driver app.</p>
+                <div className="flex justify-end">
+                    <label className="relative block w-full sm:w-72">
+                        <span className="sr-only">Search drivers</span>
+                        <Icon name="search" className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted" />
+                        <input
+                            type="search"
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            placeholder="Search name, email, truck or zone"
+                            className="h-9 w-full rounded-md border border-hairline bg-surface pr-3 pl-8.5 text-sm text-ink outline-none placeholder:text-muted focus:border-[var(--accent)]"
+                        />
+                    </label>
+                </div>
+
+                <section aria-label="Drivers" className="overflow-hidden rounded-md border border-hairline bg-surface">
+                    {shown.length === 0 ? (
+                        <p className="px-4 py-10 text-center text-sm text-muted sm:px-5">
+                            {drivers.length === 0 ? 'No drivers yet. Add one, then give them their email and password for the driver app.' : `No drivers match “${query}”.`}
+                        </p>
                     ) : (
                         <div className="overflow-x-auto">
                             <table className="w-full min-w-[860px] text-left text-sm">
@@ -69,13 +112,13 @@ export default function Drivers({ generatedAt, drivers, trucks, zones }) {
                                                 {label}
                                             </th>
                                         ))}
-                                        <th scope="col" className="h-10 w-28 px-4 sm:pr-5">
-                                            <span className="sr-only">Actions</span>
+                                        <th scope="col" className="h-10 px-4 text-right font-semibold whitespace-nowrap sm:pr-5">
+                                            Actions
                                         </th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-hairline">
-                                    {drivers.map((driver) => {
+                                    {shown.map((driver) => {
                                         const position = driver.truckId ? live[driver.truckId] ?? trucks.find((t) => t.id === driver.truckId) : null;
 
                                         return (
@@ -87,50 +130,55 @@ export default function Drivers({ generatedAt, drivers, trucks, zones }) {
                                                 <td className="px-4 py-2.5 text-ink">{driver.truckName ?? <span className="text-muted">No truck</span>}</td>
                                                 <td className="px-4 py-2.5 text-ink-2">{driver.zoneName ?? 'Every zone'}</td>
                                                 <td className="px-4 py-2.5">
-                                                    {driver.shift ? (
-                                                        <>
-                                                            {position && isStale({ ...position, onShift: true }, now) ? (
-                                                                <StatusBadge status="warning">On shift · no signal {silentMinutes(position, now) ?? 'yet'}{silentMinutes(position, now) !== null ? ' min' : ''}</StatusBadge>
-                                                            ) : (
-                                                                <StatusBadge status="good">On shift since {formatDateTime(driver.shift.startedAt)}</StatusBadge>
-                                                            )}
-                                                            <Link href={`/shifts/${driver.shift.id}`} className="ml-2 text-xs font-medium text-accent-soft-ink hover:underline">
-                                                                View shift
-                                                            </Link>
-                                                            <p className="mt-0.5 text-xs text-muted tabular-nums">
-                                                                {(driver.shift.distanceMetres / 1000).toFixed(1)} km
-                                                                {position?.positionAt && ` · seen ${timeAgo(position.positionAt, Math.max(now, Date.now()))}`}
-                                                                {position?.speedKmh != null && ` · ${Math.round(position.speedKmh)} km/h`}
-                                                            </p>
-                                                        </>
-                                                    ) : (
-                                                        <StatusBadge status="neutral">Off shift</StatusBadge>
-                                                    )}
+                                                    <ShiftStatus driver={driver} position={position} now={now} />
                                                 </td>
                                                 <td className="px-4 py-2.5 text-ink tabular-nums">{driver.collectedToday} emptied</td>
                                                 <td className="px-4 py-2.5 text-ink-2">{driver.devices ? `${driver.devices} device${driver.devices === 1 ? '' : 's'}` : 'Not signed in'}</td>
                                                 <td className="px-4 py-2.5 sm:pr-5">
-                                                    <div className="flex justify-end gap-1 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+                                                    <div className="flex justify-end gap-1">
+                                                        <IconButton icon="eye" label={`View ${driver.name}`} onClick={() => setViewingId(driver.id)} />
                                                         {driver.shift && (
                                                             <IconButton
                                                                 icon="close"
                                                                 label={`End ${driver.name}'s shift`}
-                                                                onClick={() => confirm(`End ${driver.name}'s shift? Their app stops tracking.`, () => post(`/drivers/${driver.id}/end-shift`))}
+                                                                onClick={() =>
+                                                                    setConfirming({
+                                                                        title: `End ${driver.name}'s shift?`,
+                                                                        message: 'Their app stops tracking and the shift is closed.',
+                                                                        label: 'End shift',
+                                                                        onConfirm: visit('post', `/drivers/${driver.id}/end-shift`),
+                                                                    })
+                                                                }
                                                             />
                                                         )}
                                                         {driver.devices > 0 && (
                                                             <IconButton
                                                                 icon="logout"
                                                                 label={`Sign ${driver.name} out of the app`}
-                                                                onClick={() => confirm(`Sign ${driver.name} out of the driver app on every device?`, () => post(`/drivers/${driver.id}/sign-out`))}
+                                                                onClick={() =>
+                                                                    setConfirming({
+                                                                        title: `Sign ${driver.name} out?`,
+                                                                        message: 'They are signed out of the driver app on every device and must sign in again.',
+                                                                        label: 'Sign out',
+                                                                        onConfirm: visit('post', `/drivers/${driver.id}/sign-out`),
+                                                                    })
+                                                                }
                                                             />
                                                         )}
                                                         <IconButton icon="edit" label={`Edit ${driver.name}`} onClick={() => setEditingDriver(driver)} />
+                                                        <IconButton icon="lock" label={`Reset ${driver.name}'s password`} onClick={() => setResettingDriver(driver)} />
                                                         <IconButton
                                                             icon="trash"
                                                             danger
                                                             label={`Delete ${driver.name}`}
-                                                            onClick={() => confirm(`Delete ${driver.name}'s account? Their collection history is kept.`, () => router.delete(`/drivers/${driver.id}`, { preserveScroll: true }))}
+                                                            onClick={() =>
+                                                                setConfirming({
+                                                                    title: `Delete ${driver.name}?`,
+                                                                    message: 'Their account is deleted and they can no longer sign in to the driver app. Their collection and shift history is kept.',
+                                                                    label: 'Delete driver',
+                                                                    onConfirm: visit('delete', `/drivers/${driver.id}`),
+                                                                })
+                                                            }
                                                         />
                                                     </div>
                                                 </td>
@@ -141,9 +189,18 @@ export default function Drivers({ generatedAt, drivers, trucks, zones }) {
                             </table>
                         </div>
                     )}
-                </Card>
+                </section>
             </div>
 
+            <DriverDrawer
+                driver={viewing}
+                position={viewing?.truckId ? live[viewing.truckId] ?? trucks.find((t) => t.id === viewing.truckId) : null}
+                now={now}
+                onClose={() => setViewingId(null)}
+                onEdit={setEditingDriver}
+            />
+            <ConfirmModal confirm={confirming} processing={processing} onClose={() => !processing && setConfirming(null)} />
+            <ResetPasswordModal driver={resettingDriver} onClose={() => setResettingDriver(null)} />
             <DriverFormModal open={editingDriver !== null} driver={editingDriver?.id ? editingDriver : null} zones={zones} trucks={trucks} onClose={() => setEditingDriver(null)} />
         </>
     );
