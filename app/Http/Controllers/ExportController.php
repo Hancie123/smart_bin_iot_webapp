@@ -18,28 +18,22 @@ class ExportController extends Controller
      * Datasets: label, CSV header, and the query producing rows for a time window.
      */
     protected const DATASETS = [
-        'motion' => 'Motion events',
-        'environment' => 'Environment readings',
-        'hourly' => 'Hourly activity summary',
+        'bin_readings' => 'Bin readings',
         'alerts' => 'Alerts',
     ];
 
     public function index(): Response
     {
         $counts = DB::selectOne(<<<'SQL'
-            SELECT (SELECT count(*) FROM motion_events) AS motion,
-                   (SELECT count(*) FROM environment_readings) AS environment,
+            SELECT (SELECT count(*) FROM bin_readings) AS bin_readings,
                    (SELECT count(*) FROM alerts) AS alerts,
-                   (SELECT min(time) FROM motion_events) AS first_motion,
-                   (SELECT min(time) FROM environment_readings) AS first_environment
+                   (SELECT min(time) FROM bin_readings) AS first_reading
             SQL);
-
-        $first = collect([$counts->first_motion, $counts->first_environment])->filter()->min();
 
         return Inertia::render('Export', [
             'datasets' => collect(self::DATASETS)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values(),
-            'counts' => ['motion' => $counts->motion, 'environment' => $counts->environment, 'alerts' => $counts->alerts],
-            'firstDate' => $first ? CarbonImmutable::parse($first)->setTimezone(Settings::timezone())->toDateString() : null,
+            'counts' => ['bin_readings' => $counts->bin_readings, 'alerts' => $counts->alerts],
+            'firstDate' => $counts->first_reading ? CarbonImmutable::parse($counts->first_reading)->setTimezone(Settings::timezone())->toDateString() : null,
             'timezone' => Settings::timezone(),
         ]);
     }
@@ -78,39 +72,15 @@ class ExportController extends Controller
      */
     protected function query(string $dataset, CarbonImmutable $from, CarbonImmutable $to, string $tz): array
     {
-        $location = 's.device_id';
-
         return match ($dataset) {
-            'motion' => [
-                ['time_utc', 'time_local', 'device_id', 'occupancy'],
-                "SELECT to_char(m.time AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS time_utc,
-                        to_char(m.time AT TIME ZONE ?, 'YYYY-MM-DD HH24:MI:SS') AS time_local,
-                        s.device_id, m.occupancy::int AS occupancy
-                 FROM motion_events m JOIN sensors s ON s.id = m.sensor_id
-                 WHERE m.time >= ? AND m.time < ? ORDER BY m.time",
+            'bin_readings' => [
+                ['time_utc', 'time_local', 'bin_code', 'bin_name', 'distance_cm', 'fill_percent', 'latitude', 'longitude', 'temperature_c', 'gas_ppm'],
+                "SELECT to_char(r.time AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS time_utc,
+                        to_char(r.time AT TIME ZONE ?, 'YYYY-MM-DD HH24:MI:SS') AS time_local,
+                        b.code, b.name, r.distance_cm, r.fill_percent, r.latitude, r.longitude, r.temperature, r.gas_ppm
+                 FROM bin_readings r JOIN bins b ON b.id = r.bin_id
+                 WHERE r.time >= ? AND r.time < ? ORDER BY r.time",
                 [$tz, $from, $to],
-            ],
-            'environment' => [
-                ['time_utc', 'time_local', 'device_id', 'temperature_c', 'humidity_percent'],
-                "SELECT to_char(e.time AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS time_utc,
-                        to_char(e.time AT TIME ZONE ?, 'YYYY-MM-DD HH24:MI:SS') AS time_local,
-                        s.device_id, e.temperature, e.humidity
-                 FROM environment_readings e JOIN sensors s ON s.id = e.sensor_id
-                 WHERE e.time >= ? AND e.time < ? ORDER BY e.time",
-                [$tz, $from, $to],
-            ],
-            'hourly' => [
-                ['hour_local', 'location', 'activations'],
-                "SELECT to_char(date_trunc('hour', time AT TIME ZONE ?), 'YYYY-MM-DD HH24:00') AS hour_local, location, count(*) AS activations
-                 FROM (
-                     SELECT m.time, m.occupancy, {$location} AS location,
-                            lag(m.occupancy) OVER (PARTITION BY m.sensor_id ORDER BY m.time) AS previous
-                     FROM motion_events m JOIN sensors s ON s.id = m.sensor_id
-                     WHERE m.time >= ?::timestamptz - interval '1 day' AND m.time < ?
-                 ) events
-                 WHERE occupancy AND previous IS NOT TRUE AND time >= ?
-                 GROUP BY 1, 2 ORDER BY 1, 2",
-                [$tz, $from, $to, $from],
             ],
             'alerts' => [
                 ['triggered_local', 'severity', 'rule', 'title', 'message', 'acknowledged_local', 'acknowledged_by', 'resolved_local', 'resolved_by'],

@@ -3,9 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Events\SensorActivity;
-use App\Models\EnvironmentReading;
-use App\Models\MotionEvent;
-use App\Models\Sensor;
+use App\Models\Bin;
+use App\Models\BinReading;
 use App\Support\ListenerStatus;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -16,7 +15,7 @@ use PhpMqtt\Client\Facades\MQTT;
 use Throwable;
 
 #[Signature('smart_bin:mqtt-listen {--connection= : MQTT connection name from config/mqtt-client.php} {--force : Start even if another listener seems to be running}')]
-#[Description('Subscribe to the Smart Bin MQTT topics and store sensor data')]
+#[Description('Subscribe to the Smart Bin MQTT topics and store smart bin readings')]
 class MqttListen extends Command
 {
     /**
@@ -67,27 +66,9 @@ class MqttListen extends Command
 
     protected function subscribe(MqttClient $mqtt): void
     {
-        // zigbee2mqtt/<friendly_name>; other bridge topics are ignored.
-        $mqtt->subscribe('zigbee2mqtt/+', fn (string $topic, string $message) => $this->safely($topic, $message, function () use ($topic, $message) {
-            $this->handleZigbee($topic, $message);
-        }));
-
-        // Whether zigbee2mqtt itself is running, and (when its availability feature is on) each device.
-        $mqtt->subscribe('zigbee2mqtt/bridge/state', fn (string $topic, string $message) => $this->safely($topic, $message, function () use ($message) {
-            ListenerStatus::zigbeeBridge($this->availabilityState($message));
-        }));
-        $mqtt->subscribe('zigbee2mqtt/+/availability', fn (string $topic, string $message) => $this->safely($topic, $message, function () use ($topic, $message) {
-            ListenerStatus::zigbeeAvailability(substr($topic, strlen('zigbee2mqtt/'), -strlen('/availability')), $this->availabilityState($message));
-        }));
-
-        // smart_bin/ir/<area> from smart_bin_wired.py
-        $mqtt->subscribe('smart_bin/ir/+', fn (string $topic, string $message) => $this->safely($topic, $message, function () use ($topic, $message) {
-            $this->handleIr($topic, $message);
-        }));
-
-        // smart_bin/env/<name> from smart_bin_wired.py
-        $mqtt->subscribe('smart_bin/env/+', fn (string $topic, string $message) => $this->safely($topic, $message, function () use ($topic, $message) {
-            $this->handleEnvironment($topic, $message);
+        // smart_bin/bin/<code> from each smart bin: fill distance, GPS, temperature and gas in one JSON.
+        $mqtt->subscribe('smart_bin/bin/+', fn (string $topic, string $message) => $this->safely($topic, $message, function () use ($topic, $message) {
+            $this->handleBin($topic, $message);
         }));
     }
 
@@ -108,99 +89,70 @@ class MqttListen extends Command
         }
     }
 
-    protected function handleZigbee(string $topic, string $message): void
+    /**
+     * One smart bin message: {"distance_cm", "lat", "lng", "temperature", "gas"}, any of them
+     * optional. A 0,0 position is a GPS without a fix and is ignored.
+     */
+    protected function handleBin(string $topic, string $message): void
     {
-        $deviceId = substr($topic, strlen('zigbee2mqtt/'));
+        $bin = Bin::register(substr($topic, strlen('smart_bin/bin/')));
+        $reading = self::binReading($this->decode($message), $bin->depth_cm);
 
-        if ($deviceId === 'bridge') {
-            return;
+        if ($reading === []) {
+            throw new \UnexpectedValueException('Payload has no distance, location, temperature or gas');
         }
 
-        $payload = $this->decode($message);
+        BinReading::create(['bin_id' => $bin->id, 'time' => now(), ...$reading]);
+        $bin->fill($reading);
+        $bin->last_seen_at = now();
+        $bin->save();
 
-        if (! array_key_exists('occupancy', $payload)) {
-            return;
-        }
+        $this->broadcast($bin->code, 'bin', $reading);
 
-        $sensor = Sensor::register($deviceId, Sensor::TYPE_ZIGBEE_MOTION);
-
-        $sensor->fill(array_filter([
-            'battery' => $payload['battery'] ?? null,
-            'link_quality' => $payload['linkquality'] ?? null,
-        ], fn ($value) => $value !== null));
-        $sensor->last_seen_at = now();
-        $sensor->save();
-
-        $this->storeMotion($sensor, (bool) $payload['occupancy']);
+        $this->line(sprintf(
+            '<fg=green>bin</> %s: %s%% full, %s°C, %s ppm%s',
+            $bin->code,
+            $reading['fill_percent'] ?? '-',
+            $reading['temperature'] ?? '-',
+            $reading['gas_ppm'] ?? '-',
+            isset($reading['latitude']) ? sprintf(', at %.5f,%.5f', $reading['latitude'], $reading['longitude']) : '',
+        ));
     }
 
     /**
-     * zigbee2mqtt sends availability as {"state":"online"} (or plain "online" in older versions).
+     * The stored values from a bin payload, accepting a few common key spellings. Fill comes
+     * from the ultrasonic distance and the bin's depth.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, float|int>
      */
-    protected function availabilityState(string $message): string
+    public static function binReading(array $payload, int $depthCm): array
     {
-        $payload = json_decode($message, true);
+        $number = function (string ...$keys) use ($payload): ?float {
+            foreach ($keys as $key) {
+                if (isset($payload[$key]) && is_numeric($payload[$key])) {
+                    return (float) $payload[$key];
+                }
+            }
 
-        return is_array($payload) ? (string) ($payload['state'] ?? 'unknown') : trim($message);
-    }
+            return null;
+        };
 
-    protected function handleIr(string $topic, string $message): void
-    {
-        $area = substr($topic, strlen('smart_bin/ir/'));
-        $sensor = Sensor::register("ir_{$area}", Sensor::TYPE_IR_MOTION);
+        $distance = $number('distance_cm', 'distance');
+        $latitude = $number('lat', 'latitude');
+        $longitude = $number('lng', 'lon', 'longitude');
+        $hasFix = $latitude !== null && $longitude !== null
+            && abs($latitude) <= 90 && abs($longitude) <= 180
+            && ! ($latitude === 0.0 && $longitude === 0.0);
 
-        $sensor->update(['last_seen_at' => now()]);
-
-        $this->storeMotion($sensor, $this->parseMotion($message));
-    }
-
-    protected function handleEnvironment(string $topic, string $message): void
-    {
-        $name = substr($topic, strlen('smart_bin/env/'));
-        $sensor = Sensor::register("dht22_{$name}", Sensor::TYPE_ENVIRONMENT);
-        $payload = $this->decode($message);
-
-        $temperature = isset($payload['temperature']) ? (float) $payload['temperature'] : null;
-        $humidity = isset($payload['humidity']) ? (float) $payload['humidity'] : null;
-
-        if ($temperature === null && $humidity === null) {
-            throw new \UnexpectedValueException('Payload has neither temperature nor humidity');
-        }
-
-        $sensor->update(['last_seen_at' => now()]);
-
-        EnvironmentReading::create([
-            'sensor_id' => $sensor->id,
-            'time' => now(),
-            'temperature' => $temperature,
-            'humidity' => $humidity,
-        ]);
-
-        $this->broadcast($sensor, 'environment', ['temperature' => $temperature, 'humidity' => $humidity]);
-
-        $this->line(sprintf(
-            '<fg=cyan>env</> %s: %s°C, %s%%',
-            $sensor->device_id,
-            $temperature ?? '-',
-            $humidity ?? '-',
-        ));
-    }
-
-    protected function storeMotion(Sensor $sensor, bool $occupancy): void
-    {
-        MotionEvent::create([
-            'sensor_id' => $sensor->id,
-            'time' => now(),
-            'occupancy' => $occupancy,
-        ]);
-
-        $this->broadcast($sensor, 'motion', ['occupancy' => $occupancy]);
-
-        $this->line(sprintf(
-            '<fg=yellow>motion</> %s: %s',
-            $sensor->device_id,
-            $occupancy ? 'detected' : 'clear',
-        ));
+        return array_filter([
+            'distance_cm' => $distance,
+            'fill_percent' => $distance === null ? null : Bin::fillFromDistance($distance, $depthCm),
+            'latitude' => $hasFix ? $latitude : null,
+            'longitude' => $hasFix ? $longitude : null,
+            'temperature' => $number('temperature', 'temp'),
+            'gas_ppm' => $number('gas', 'gas_ppm'),
+        ], fn ($value) => $value !== null);
     }
 
     /**
@@ -209,49 +161,19 @@ class MqttListen extends Command
      *
      * @param  array<string, mixed>  $payload
      */
-    protected function broadcast(Sensor $sensor, string $kind, array $payload): void
+    protected function broadcast(string $deviceId, string $kind, array $payload): void
     {
         ListenerStatus::messageReceived();
 
         // A statement closure, so the broadcast (sent when the pending broadcast is destroyed)
         // happens inside rescue().
-        rescue(function () use ($sensor, $kind, $payload) {
+        rescue(function () use ($deviceId, $kind, $payload) {
             broadcast(new SensorActivity($kind, [
-                'deviceId' => $sensor->device_id,
-                'location' => $sensor->device_id,
+                'deviceId' => $deviceId,
+                'location' => $deviceId,
                 ...$payload,
             ]));
         }, report: false);
-    }
-
-    /**
-     * Accept either a JSON object ({"motion": true}, {"occupancy": 1}, {"state": "detected"})
-     * or a plain value ("1", "true", "detected", "on").
-     */
-    protected function parseMotion(string $message): bool
-    {
-        $decoded = json_decode($message, true);
-
-        if (is_array($decoded)) {
-            foreach (['occupancy', 'motion', 'detected', 'state', 'value'] as $key) {
-                if (array_key_exists($key, $decoded)) {
-                    return $this->truthy($decoded[$key]);
-                }
-            }
-
-            throw new \UnexpectedValueException('No motion field in payload');
-        }
-
-        return $this->truthy($decoded ?? trim($message));
-    }
-
-    protected function truthy(mixed $value): bool
-    {
-        if (is_string($value)) {
-            return in_array(strtolower(trim($value)), ['1', 'true', 'on', 'yes', 'detected', 'motion'], true);
-        }
-
-        return (bool) $value;
     }
 
     /**

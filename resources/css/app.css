@@ -146,6 +146,22 @@ body {
     color: var(--text-primary);
 }
 
+/* Bin map: match the app's type and surfaces, and dim the bright map tiles in dark mode. */
+.bin-map .leaflet-container {
+    background: var(--wash);
+    font: inherit;
+}
+
+:root[data-theme='dark'] .bin-map .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) .bin-map .leaflet-tile-pane {
+        filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9);
+    }
+}
+
 @media (prefers-reduced-motion: no-preference) {
     html {
         scroll-behavior: smooth;

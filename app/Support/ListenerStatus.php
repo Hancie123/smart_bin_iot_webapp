@@ -14,10 +14,6 @@ class ListenerStatus
 
     protected const LAST_MESSAGE = 'smart_bin.listener.last_message';
 
-    protected const ZIGBEE_BRIDGE = 'smart_bin.zigbee.bridge';
-
-    protected const ZIGBEE_AVAILABILITY = 'smart_bin.zigbee.availability.';
-
     public static function heartbeat(): void
     {
         Cache::forever(self::HEARTBEAT, now()->toIso8601ZuluString());
@@ -26,32 +22,6 @@ class ListenerStatus
     public static function messageReceived(): void
     {
         Cache::forever(self::LAST_MESSAGE, now()->toIso8601ZuluString());
-    }
-
-    /**
-     * zigbee2mqtt's own bridge state ("online"/"offline"), retained on its bridge/state topic.
-     */
-    public static function zigbeeBridge(string $state): void
-    {
-        Cache::forever(self::ZIGBEE_BRIDGE, $state);
-    }
-
-    public static function zigbeeBridgeState(): ?string
-    {
-        return Cache::get(self::ZIGBEE_BRIDGE);
-    }
-
-    /**
-     * Per-device availability, published by zigbee2mqtt when its availability feature is enabled.
-     */
-    public static function zigbeeAvailability(string $deviceId, string $state): void
-    {
-        Cache::forever(self::ZIGBEE_AVAILABILITY.$deviceId, $state);
-    }
-
-    public static function zigbeeAvailabilityState(string $deviceId): ?string
-    {
-        return Cache::get(self::ZIGBEE_AVAILABILITY.$deviceId);
     }
 
     /**

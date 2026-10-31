@@ -28,8 +28,7 @@ class PruneData extends Command
         $cutoff = now()->subDays($days);
 
         $counts = [
-            'motion events' => DB::table('motion_events')->where('time', '<', $cutoff)->delete(),
-            'environment readings' => DB::table('environment_readings')->where('time', '<', $cutoff)->delete(),
+            'bin readings' => DB::table('bin_readings')->where('time', '<', $cutoff)->delete(),
             'resolved alerts' => DB::table('alerts')->whereNotNull('resolved_at')->where('triggered_at', '<', $cutoff)->delete(),
             'audit entries' => DB::table('audit_logs')->where('created_at', '<', $cutoff)->delete(),
         ];

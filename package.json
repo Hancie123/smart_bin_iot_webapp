@@ -21,6 +21,7 @@
         "@inertiajs/react": "^3.9.1",
         "@laravel/echo-react": "^2.6.1",
         "laravel-echo": "^2.6.1",
+        "leaflet": "^1.9.4",
         "pusher-js": "^8.6.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",

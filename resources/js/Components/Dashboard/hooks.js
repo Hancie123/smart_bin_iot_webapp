@@ -1,6 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { useEffect, useMemo, useState } from 'react';
-import { assignSlots } from './colors';
+import { useEffect, useState } from 'react';
 
 /**
  * Report when a user-started visit (e.g. a range change) is loading so the page can dim its
@@ -23,28 +22,8 @@ export function useLiveData() {
 }
 
 /**
- * Admin-configured thresholds and night hours, shared on every page.
+ * Admin-configured thresholds, shared on every page.
  */
 export function useSettings() {
     return usePage().props.settings;
-}
-
-/**
- * Whether a local hour falls in the configured night window (which may wrap midnight).
- */
-export function isNightHour(hour, settings) {
-    const { night_start: start, night_end: end } = settings;
-
-    return start > end ? hour >= start || hour < end : hour >= start && hour < end;
-}
-
-/**
- * Colour slots from every known location, so a sensor keeps its colour on every page.
- */
-export function useLocationSlots(sensors = [], ...series) {
-    return useMemo(
-        () => assignSlots([...sensors.map((s) => s.deviceId), ...series.flat().map((row) => row.location)]),
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [sensors, ...series],
-    );
 }

@@ -11,20 +11,19 @@ use Illuminate\Support\Facades\DB;
 class Settings
 {
     public const DEFAULTS = [
-        // Local clock used for night hours, the activity baseline and the daily report.
+        // Local clock used for dates and times, exports and the daily report.
         'timezone' => 'UTC',
-        'night_start' => 22,
-        'night_end' => 6,
 
-        // Alert thresholds.
-        'cold_threshold' => 18.0,
-        'cold_minutes' => 30,
-        'inactivity_hours' => 4,
-        'low_activity_percent' => 50,
-        'low_battery' => 20,
-        'offline_motion_minutes' => 120,
-        'offline_environment_minutes' => 5,
+        // How long the MQTT collector may be silent before data collection counts as stopped.
         'listener_offline_minutes' => 3,
+
+        // Smart bins: fill thresholds, MQ-series gas thresholds (ppm), and when heat makes odour worse.
+        'bin_nearly_full_percent' => 75,
+        'bin_full_percent' => 90,
+        'odour_moderate_ppm' => 600.0,
+        'odour_strong_ppm' => 1000.0,
+        'odour_hot_temperature' => 30.0,
+        'bin_offline_minutes' => 30,
 
         // Notifications.
         'notify_min_severity' => 'warning',
@@ -114,16 +113,5 @@ class Settings
     public static function timezone(): string
     {
         return self::get('timezone');
-    }
-
-    /**
-     * Whether a local hour falls in the configured night window (which may wrap midnight).
-     */
-    public static function isNightHour(int $hour): bool
-    {
-        $start = (int) self::get('night_start');
-        $end = (int) self::get('night_end');
-
-        return $start > $end ? ($hour >= $start || $hour < $end) : ($hour >= $start && $hour < $end);
     }
 }

@@ -13,9 +13,9 @@ const COLUMNS = ['When', 'User', 'Action', 'Event', 'IP address'];
 const AREAS = {
     alert: { label: 'Alert', icon: 'bell' },
     auth: { label: 'Sign-in', icon: 'lock' },
+    bin: { label: 'Bin', icon: 'trash' },
     data: { label: 'Data', icon: 'download' },
     report: { label: 'Report', icon: 'report' },
-    sensor: { label: 'Sensor', icon: 'sensor' },
     settings: { label: 'Settings', icon: 'settings' },
     user: { label: 'User', icon: 'users' },
 };

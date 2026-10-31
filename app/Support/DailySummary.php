@@ -3,16 +3,21 @@
 namespace App\Support;
 
 use App\Models\Alert;
+use App\Models\Bin;
+use App\Models\BinReading;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Collection;
 
 /**
- * One local day at a glance: activity against the usual, comfort, and alerts.
- * Shared by the Daily summary page, the morning email and the Telegram digest.
+ * One local day of bins at a glance: how full each got, how often it was emptied, odour, and
+ * alerts. Shared by the Daily summary page, the morning email and the Telegram digest.
  */
 class DailySummary
 {
-    public function __construct(protected ActivityInsights $insights) {}
+    /**
+     * A fill drop at least this large between two readings counts as the bin being emptied.
+     */
+    public const EMPTIED_DROP_PERCENT = 30;
 
     /**
      * @return array<string, mixed>
@@ -25,51 +30,32 @@ class DailySummary
         $now = CarbonImmutable::now();
         $until = $end->lt($now) ? $end : $now;
 
-        $events = $this->insights->activationEvents($start->utc(), $until->utc());
-        $byHour = $events->countBy(fn ($e) => $e->time->hour);
-        $byLocation = $events->countBy('location')->sortDesc();
+        $readings = BinReading::whereBetween('time', [$start->utc(), $until->utc()])
+            ->orderBy('time')
+            ->get(['bin_id', 'time', 'fill_percent', 'temperature', 'gas_ppm'])
+            ->groupBy('bin_id');
 
-        // The typical full day, from the baseline days before this one.
-        $baselineStart = $start->subDays(ActivityInsights::BASELINE_DAYS);
-        $history = $this->insights->activationEvents($baselineStart->utc(), $start->utc());
-        $baselineDays = $history->map(fn ($e) => $e->time->toDateString())->unique()->count();
-        $typicalTotal = $baselineDays ? round($history->count() / $baselineDays) : null;
-
-        $environment = DB::selectOne(<<<'SQL'
-            SELECT min(temperature) AS min_t, avg(temperature) AS avg_t, max(temperature) AS max_t, avg(humidity) AS avg_h,
-                   count(*) FILTER (WHERE temperature < ?) AS cold_readings, count(*) AS readings
-            FROM environment_readings
-            WHERE time >= ? AND time < ?
-            SQL, [Settings::get('cold_threshold'), $start->utc(), $until->utc()]);
+        $bins = Bin::orderBy('name')->get()
+            ->map(fn (Bin $bin) => $this->binDay($bin, $readings->get($bin->id, collect())))
+            ->sortByDesc(fn ($bin) => $bin['maxFill'] ?? -1)
+            ->values();
 
         $alerts = Alert::whereBetween('triggered_at', [$start->utc(), $until->utc()])
             ->orderByDesc('triggered_at')
             ->get(['id', 'severity', 'title', 'message', 'triggered_at', 'resolved_at']);
 
-        $peakHour = $byHour->isEmpty() ? null : $byHour->sortDesc()->keys()->first();
-        $first = $events->first(fn ($e) => ! Settings::isNightHour($e->time->hour))?->time;
-        $last = $events->last(fn ($e) => ! Settings::isNightHour($e->time->hour))?->time;
-
         return [
             'date' => $start->toDateString(),
             'label' => $start->format('l j F Y'),
             'complete' => $end->lte($now),
-            'activity' => [
-                'total' => $events->count(),
-                'typical' => $typicalTotal,
-                'baselineDays' => $baselineDays,
-                'peakHour' => $peakHour,
-                'firstActive' => $first?->format('H:i'),
-                'lastActive' => $last?->format('H:i'),
-                'byLocation' => $byLocation->map(fn ($count, $location) => ['location' => $location, 'count' => $count])->values()->all(),
+            'totals' => [
+                'bins' => $bins->count(),
+                'reporting' => $bins->where('readings', '>', 0)->count(),
+                'reachedFull' => $bins->where('reachedFull', true)->count(),
+                'emptied' => $bins->sum('emptied'),
+                'strongOdour' => $bins->where('odourLevel', Bin::ODOUR_STRONG)->count(),
             ],
-            'environment' => [
-                'min' => $environment->min_t === null ? null : round((float) $environment->min_t, 1),
-                'avg' => $environment->avg_t === null ? null : round((float) $environment->avg_t, 1),
-                'max' => $environment->max_t === null ? null : round((float) $environment->max_t, 1),
-                'humidity' => $environment->avg_h === null ? null : round((float) $environment->avg_h),
-                'coldMinutesShare' => $environment->readings ? round($environment->cold_readings / $environment->readings * 100) : null,
-            ],
+            'bins' => $bins->all(),
             'alerts' => $alerts->map(fn (Alert $a) => [
                 'id' => $a->id,
                 'severity' => $a->severity,
@@ -78,6 +64,42 @@ class DailySummary
                 'triggeredAt' => $a->triggered_at->toIso8601ZuluString(),
                 'resolved' => $a->resolved_at !== null,
             ])->all(),
+        ];
+    }
+
+    /**
+     * @param  Collection<int, BinReading>  $readings
+     * @return array<string, mixed>
+     */
+    protected function binDay(Bin $bin, $readings): array
+    {
+        $fills = $readings->pluck('fill_percent')->filter(fn ($fill) => $fill !== null)->values();
+        $gas = $readings->pluck('gas_ppm')->filter(fn ($value) => $value !== null);
+        $temperatures = $readings->pluck('temperature')->filter(fn ($value) => $value !== null);
+
+        $emptied = 0;
+        for ($i = 1; $i < $fills->count(); $i++) {
+            if ($fills[$i - 1] - $fills[$i] >= self::EMPTIED_DROP_PERCENT) {
+                $emptied++;
+            }
+        }
+
+        $maxFill = $fills->max();
+        $maxGas = $gas->isEmpty() ? null : round((float) $gas->max());
+        $avgTemperature = $temperatures->isEmpty() ? null : round((float) $temperatures->avg(), 1);
+
+        return [
+            'id' => $bin->id,
+            'name' => $bin->name,
+            'code' => $bin->code,
+            'readings' => $readings->count(),
+            'maxFill' => $maxFill,
+            'lastFill' => $fills->last(),
+            'reachedFull' => Bin::fillLevel($maxFill) === Bin::FILL_FULL,
+            'emptied' => $emptied,
+            'maxGas' => $maxGas,
+            'avgTemperature' => $avgTemperature,
+            'odourLevel' => Bin::odourLevel($maxGas, $avgTemperature),
         ];
     }
 }

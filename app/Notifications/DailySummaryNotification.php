@@ -45,17 +45,16 @@ class DailySummaryNotification extends Notification
      */
     protected function lines(): array
     {
-        $activity = $this->summary['activity'];
-        $env = $this->summary['environment'];
+        $totals = $this->summary['totals'];
+        $full = collect($this->summary['bins'])->where('reachedFull', true)->pluck('name');
+        $smelly = collect($this->summary['bins'])->where('odourLevel', 'strong')->pluck('name');
 
         $lines = [];
-        $lines[] = 'Activity: '.$activity['total'].' activations'
-            .($activity['typical'] !== null ? " (typical {$activity['typical']})" : '')
-            .($activity['firstActive'] ? ", active {$activity['firstActive']}–{$activity['lastActive']}" : '').'.';
+        $lines[] = "Bins: {$totals['reporting']} of {$totals['bins']} reported, emptied {$totals['emptied']} time(s).";
+        $lines[] = $full->isEmpty() ? 'No bin reached full.' : 'Reached full: '.$full->implode(', ').'.';
 
-        if ($env['avg'] !== null) {
-            $lines[] = "Temperature: {$env['min']}–{$env['max']}°C (average {$env['avg']}°C)"
-                .($env['coldMinutesShare'] ? ", below threshold {$env['coldMinutesShare']}% of the time" : '').'.';
+        if ($smelly->isNotEmpty()) {
+            $lines[] = 'Strong odour: '.$smelly->implode(', ').'.';
         }
 
         $lines[] = count($this->summary['alerts']) === 0

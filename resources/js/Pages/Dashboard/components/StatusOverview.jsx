@@ -1,5 +1,4 @@
-import { Link } from '@inertiajs/react';
-import { useSettings } from '../../../Components/Dashboard/hooks';
+import { Link, usePage } from '@inertiajs/react';
 import { timeAgo } from '../../../Components/Dashboard/time';
 import Icon from '../../../Components/Icon';
 import SeverityIcon from '../../../Components/ui/SeverityIcon';
@@ -11,30 +10,30 @@ const TONE = {
 };
 
 /**
- * The one-line answer to "are all bins okay?", with the vitals behind it.
+ * The one-line answer to "do any bins need attention?", with the figures behind it.
  */
-export default function StatusOverview({ alerts, lastMotion, sensors, now }) {
-    const settings = useSettings();
-    const online = sensors.filter((s) => s.status === 'online').length;
-    const offline = sensors.filter((s) => s.status === 'offline').length;
-    const idle = sensors.length - online - offline;
-
-    const quietMs = lastMotion ? now - new Date(lastMotion.t).getTime() : null;
-    const inactive = sensors.length > 0 && (quietMs === null || quietMs > settings.inactivity_hours * 3_600_000);
+export default function StatusOverview({ alerts, bins, now }) {
+    const { collector } = usePage().props;
+    const full = bins.filter((b) => b.fillLevel === 'full');
+    const offline = bins.filter((b) => !b.online);
     const critical = alerts.filter((a) => a.severity === 'critical').length;
 
-    const status = critical > 0 ? 'critical' : alerts.length > 0 || offline > 0 || inactive ? 'warning' : 'good';
+    const status = critical > 0 || full.length > 0 ? 'critical' : alerts.length > 0 || offline.length > 0 ? 'warning' : 'good';
     const headline =
-        alerts.length > 0
-            ? `${alerts.length} open alert${alerts.length === 1 ? '' : 's'} need${alerts.length === 1 ? 's' : ''} attention`
-            : offline > 0
-              ? `${offline} sensor${offline === 1 ? ' is' : 's are'} not reporting`
-              : inactive
-                ? `No motion for over ${settings.inactivity_hours} hours`
-                : 'All clear. All bins are reporting normally';
+        full.length > 0
+            ? `${full.length} bin${full.length === 1 ? ' needs' : 's need'} emptying`
+            : alerts.length > 0
+              ? `${alerts.length} open alert${alerts.length === 1 ? '' : 's'} need${alerts.length === 1 ? 's' : ''} attention`
+              : offline.length > 0
+                ? `${offline.length} bin${offline.length === 1 ? ' is' : 's are'} not reporting`
+                : bins.length === 0
+                  ? 'No bins yet'
+                  : 'All clear. Every bin has room to spare';
+
+    const latest = bins.map((b) => b.lastSeenAt).filter(Boolean).sort().at(-1);
 
     return (
-        <section aria-label="System status" className="relative overflow-hidden rounded-md border border-hairline bg-surface">
+        <section aria-label="Bin status" className="relative overflow-hidden rounded-md border border-hairline bg-surface">
             <span className="absolute inset-y-0 left-0 w-1" style={{ background: TONE[status] }} aria-hidden="true" />
 
             <div className="flex flex-col gap-4 p-4 pl-5 sm:p-5 sm:pl-6 lg:flex-row lg:items-center lg:justify-between">
@@ -43,13 +42,8 @@ export default function StatusOverview({ alerts, lastMotion, sensors, now }) {
                     <div>
                         <p className="text-base font-semibold text-ink">{headline}</p>
                         <p className="mt-0.5 text-sm text-ink-2">
-                            {lastMotion ? (
-                                <>
-                                    Last movement {timeAgo(lastMotion.t, now)} in <span className="font-medium text-ink">{lastMotion.location}</span>
-                                </>
-                            ) : (
-                                'No movement recorded yet'
-                            )}
+                            {latest ? `Last bin reading ${timeAgo(latest, now)}` : 'Waiting for the first bin reading'}
+                            {!collector?.online && ' · the MQTT collector is not running'}
                             {alerts.length > 0 && (
                                 <>
                                     {' · '}
@@ -62,8 +56,9 @@ export default function StatusOverview({ alerts, lastMotion, sensors, now }) {
                     </div>
                 </div>
 
-                <dl className="grid grid-cols-2 divide-x divide-hairline rounded-md bg-wash py-2.5 lg:min-w-[18rem]">
-                    <Vital icon="sensor" label="Sensors online" value={`${online}/${sensors.length}`} detail={offline > 0 ? `${offline} offline` : idle > 0 ? `${idle} idle` : 'All reporting'} />
+                <dl className="grid grid-cols-3 divide-x divide-hairline rounded-md bg-wash py-2.5 lg:min-w-[26rem]">
+                    <Vital icon="trash" label="Bins reporting" value={`${bins.length - offline.length}/${bins.length}`} detail={offline.length ? `${offline.length} offline` : 'All reporting'} />
+                    <Vital icon="alert" label="Full now" value={full.length} detail={full.map((b) => b.name).join(', ') || 'None'} />
                     <Vital icon="bell" label="Open alerts" value={alerts.length} detail={critical > 0 ? `${critical} critical` : alerts.length ? 'Needs review' : 'None'} />
                 </dl>
             </div>

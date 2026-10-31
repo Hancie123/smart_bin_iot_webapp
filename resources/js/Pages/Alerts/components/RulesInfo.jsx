@@ -3,20 +3,17 @@ import { useSettings } from '../../../Components/Dashboard/hooks';
 import SeverityIcon from '../../../Components/ui/SeverityIcon';
 
 /**
- * What raises an alert, with the current thresholds, so carers know what to expect.
+ * What raises an alert, with the current thresholds, so staff know what to expect.
  */
 export default function RulesInfo() {
     const s = useSettings();
     const { auth } = usePage().props;
-    const pad = (h) => `${String(h).padStart(2, '0')}:00`;
 
     const rules = [
-        ['critical', 'No movement', `No motion anywhere for ${s.inactivity_hours} hours during the day (${pad(s.night_end)}–${pad(s.night_start)}).`],
+        ['critical', 'Bin full', `A bin's latest reading is ${s.bin_full_percent}% full or more.`],
         ['critical', 'Data collection stopped', `The MQTT collector hasn't checked in for ${s.listener_offline_minutes} minutes.`],
-        ['warning', 'Low temperature', `A sensor stays below ${s.cold_threshold}°C for ${s.cold_minutes} minutes.`],
-        ['warning', 'Less activity than usual', `Today's activity so far is under ${s.low_activity_percent}% of the typical day (needs 3+ days of history).`],
-        ['warning', 'Sensor offline', `A motion sensor is silent for ${s.offline_motion_minutes} minutes, or a temperature sensor for ${s.offline_environment_minutes}.`],
-        ['warning', 'Low battery', `A sensor battery is at ${s.low_battery}% or less.`],
+        ['warning', 'Strong odour', `A bin's gas sensor reads ${s.odour_strong_ppm} ppm or more, or ${s.odour_moderate_ppm} ppm or more at ${s.odour_hot_temperature}°C or hotter.`],
+        ['warning', 'Bin offline', `A bin has not reported for ${s.bin_offline_minutes} minutes.`],
     ];
 
     return (

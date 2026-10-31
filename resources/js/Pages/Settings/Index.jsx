@@ -1,6 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { formatHour } from '../../Components/Dashboard/time';
 import Icon from '../../Components/Icon';
 import PageHeader from '../../Components/PageHeader';
 import Button from '../../Components/ui/Button';
@@ -9,31 +8,28 @@ import AppLayout from '../../Layouts/AppLayout';
 import NumberField from './components/NumberField';
 import SettingsSection from './components/SettingsSection';
 
-const HOURS = Array.from({ length: 24 }, (_, h) => h);
-
 const SECTIONS = [
     {
-        id: 'time',
-        label: 'Time & night hours',
-        icon: 'clock',
-        description: 'Used for the activity baseline and the daily report.',
-        fields: ['timezone', 'night_start', 'night_end'],
+        id: 'bins',
+        label: 'Bins & alerts',
+        icon: 'trash',
+        description: 'When a bin counts as full, how gas readings map to odour, and when a bin or the collector counts as offline. Rules are checked every minute.',
+        fields: [
+            'bin_nearly_full_percent',
+            'bin_full_percent',
+            'odour_moderate_ppm',
+            'odour_strong_ppm',
+            'odour_hot_temperature',
+            'bin_offline_minutes',
+            'listener_offline_minutes',
+        ],
     },
     {
-        id: 'alerts',
-        label: 'Alert thresholds',
-        icon: 'bell',
-        description: 'When Smart Bin raises an alert. Rules are checked every minute.',
-        fields: [
-            'inactivity_hours',
-            'low_activity_percent',
-            'cold_threshold',
-            'cold_minutes',
-            'low_battery',
-            'listener_offline_minutes',
-            'offline_motion_minutes',
-            'offline_environment_minutes',
-        ],
+        id: 'time',
+        label: 'Time zone',
+        icon: 'clock',
+        description: 'Used for dates and times, exports and the daily summary.',
+        fields: ['timezone'],
     },
     {
         id: 'notifications',
@@ -53,7 +49,7 @@ const SECTIONS = [
         id: 'retention',
         label: 'Data retention',
         icon: 'list',
-        description: 'Older sensor readings, resolved alerts and audit entries are deleted nightly at 03:30.',
+        description: 'Older bin readings, resolved alerts and audit entries are deleted nightly at 03:30.',
         fields: ['retention_days'],
     },
 ];
@@ -113,36 +109,24 @@ export default function Settings({ values, timezones }) {
                         ))}
                     </Select>
                 </FormField>
-                <FormField label="Night starts" htmlFor="night_start" error={errors.night_start}>
-                    <Select id="night_start" value={data.night_start} onChange={(e) => setData('night_start', Number(e.target.value))}>
-                        {HOURS.map((h) => (
-                            <option key={h} value={h}>
-                                {formatHour(h)}
-                            </option>
-                        ))}
-                    </Select>
-                </FormField>
-                <FormField label="Night ends" htmlFor="night_end" error={errors.night_end}>
-                    <Select id="night_end" value={data.night_end} onChange={(e) => setData('night_end', Number(e.target.value))}>
-                        {HOURS.map((h) => (
-                            <option key={h} value={h}>
-                                {formatHour(h)}
-                            </option>
-                        ))}
-                    </Select>
-                </FormField>
             </>
         ),
-        alerts: (
+        bins: (
             <>
-                <NumberField form={form} name="inactivity_hours" label="No movement for" unit="hours" hint="Daytime only." />
-                <NumberField form={form} name="low_activity_percent" label="Less active than usual below" unit="% of typical" />
-                <NumberField form={form} name="cold_threshold" label="Low temperature below" unit="°C" step="0.5" />
-                <NumberField form={form} name="cold_minutes" label="…for at least" unit="minutes" />
-                <NumberField form={form} name="low_battery" label="Low battery at" unit="% or less" />
+                <NumberField form={form} name="bin_nearly_full_percent" label="Nearly full from" unit="% full" />
+                <NumberField form={form} name="bin_full_percent" label="Full from" unit="% full" hint="Raises a critical alert." />
+                <NumberField form={form} name="odour_moderate_ppm" label="Moderate odour from" unit="ppm gas" />
+                <NumberField form={form} name="odour_strong_ppm" label="Strong odour from" unit="ppm gas" hint="Raises a warning alert." />
+                <NumberField
+                    form={form}
+                    name="odour_hot_temperature"
+                    label="Hot bin from"
+                    unit="°C"
+                    step="0.5"
+                    hint="At or above this, a moderate odour counts as strong."
+                />
+                <NumberField form={form} name="bin_offline_minutes" label="Bin offline after" unit="minutes silent" />
                 <NumberField form={form} name="listener_offline_minutes" label="Collector stopped after" unit="minutes silent" />
-                <NumberField form={form} name="offline_motion_minutes" label="Motion sensor offline after" unit="minutes" hint="Zigbee sensors can be quiet for long spells." />
-                <NumberField form={form} name="offline_environment_minutes" label="Temperature sensor offline after" unit="minutes" />
             </>
         ),
         notifications: (

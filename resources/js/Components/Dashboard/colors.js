@@ -42,24 +42,3 @@ export function useChartColors() {
 
     return colors;
 }
-
-/**
- * Give every location a fixed categorical slot by name, so colour follows the sensor and never
- * its rank in the current data. Past eight locations, the rest fold into "Other".
- */
-export function assignSlots(locations) {
-    const sorted = [...new Set(locations)].sort((a, b) => a.localeCompare(b));
-
-    return Object.fromEntries(
-        sorted.map((location, i) => [location, i < SERIES_SLOTS ? `series-${i + 1}` : 'series-other']),
-    );
-}
-
-export const OTHER = 'Other';
-
-/**
- * Map a location to the series it is drawn as: itself, or "Other" when it fell past slot eight.
- */
-export function seriesFor(location, slots) {
-    return slots[location] === 'series-other' ? OTHER : location;
-}

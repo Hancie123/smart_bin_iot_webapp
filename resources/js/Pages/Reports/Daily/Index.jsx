@@ -1,17 +1,16 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { formatHour } from '../../../Components/Dashboard/time';
 import PageHeader from '../../../Components/PageHeader';
 import Button from '../../../Components/ui/Button';
 import AppLayout from '../../../Layouts/AppLayout';
-import ActivitySection from './components/ActivitySection';
 import AlertsSection from './components/AlertsSection';
+import BinsSection from './components/BinsSection';
 import ReportStat from './components/ReportStat';
 
 export default function DailyReport({ summary, previousDate, nextDate, reportEnabled, reportTime }) {
     const { auth } = usePage().props;
     const [sending, setSending] = useState(false);
-    const { environment: env } = summary;
+    const { totals } = summary;
 
     const send = () => {
         setSending(true);
@@ -51,21 +50,9 @@ export default function DailyReport({ summary, previousDate, nextDate, reportEna
 
             <div className="space-y-4 sm:space-y-6">
                 <section aria-label="Headline" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-                    <ReportStat
-                        label="Activations"
-                        value={summary.activity.total}
-                        detail={summary.activity.typical !== null ? `Typical day: ${summary.activity.typical}` : 'No baseline yet'}
-                    />
-                    <ReportStat
-                        label="Active hours"
-                        value={summary.activity.firstActive ? `${summary.activity.firstActive}–${summary.activity.lastActive}` : '—'}
-                        detail={summary.activity.peakHour !== null ? `Busiest around ${formatHour(summary.activity.peakHour)}` : 'No daytime motion'}
-                    />
-                    <ReportStat
-                        label="Temperature"
-                        value={env.avg !== null ? `${env.avg}°C` : '—'}
-                        detail={env.avg !== null ? `Range ${env.min}–${env.max}°C${env.humidity !== null ? ` · ${env.humidity}% humidity` : ''}` : 'No readings'}
-                    />
+                    <ReportStat label="Bins reporting" value={`${totals.reporting} / ${totals.bins}`} detail={totals.reporting < totals.bins ? 'Some bins sent nothing' : 'Every bin reported'} />
+                    <ReportStat label="Reached full" value={totals.reachedFull} detail={totals.reachedFull ? 'See the table below' : 'No bin got full'} />
+                    <ReportStat label="Times emptied" value={totals.emptied} detail={`Strong odour in ${totals.strongOdour} bin${totals.strongOdour === 1 ? '' : 's'}`} />
                     <ReportStat
                         label="Alerts"
                         value={summary.alerts.length}
@@ -73,7 +60,7 @@ export default function DailyReport({ summary, previousDate, nextDate, reportEna
                     />
                 </section>
 
-                <ActivitySection activity={summary.activity} coldShare={env.coldMinutesShare} />
+                <BinsSection bins={summary.bins} />
 
                 <AlertsSection alerts={summary.alerts} />
             </div>

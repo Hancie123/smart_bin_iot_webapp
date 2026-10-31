@@ -1,13 +1,12 @@
 <?php
 
 use App\Http\Controllers\AlertController;
-use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\BinController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\ReportController;
-use App\Http\Controllers\SensorController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -21,9 +20,8 @@ Route::middleware('auth')->group(function () {
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
     Route::get('/', DashboardController::class)->name('dashboard');
-    Route::get('activity', [AnalyticsController::class, 'activity'])->name('activity');
-    Route::get('environment', [AnalyticsController::class, 'environment'])->name('environment');
-    Route::get('sensors', [AnalyticsController::class, 'sensors'])->name('sensors');
+    Route::get('bins', [BinController::class, 'index'])->name('bins.index');
+    Route::get('bins/{bin}', [BinController::class, 'show'])->name('bins.show');
     Route::get('alerts', [AlertController::class, 'index'])->name('alerts.index');
     Route::get('reports/daily/{date?}', [ReportController::class, 'daily'])->name('reports.daily');
     Route::get('export', [ExportController::class, 'index'])->name('export.index');
@@ -36,7 +34,9 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('role:admin')->group(function () {
-        Route::delete('sensors/{sensor}', [SensorController::class, 'destroy'])->name('sensors.destroy');
+        Route::post('bins', [BinController::class, 'store'])->name('bins.store');
+        Route::put('bins/{bin}', [BinController::class, 'update'])->name('bins.update');
+        Route::delete('bins/{bin}', [BinController::class, 'destroy'])->name('bins.destroy');
 
         Route::get('users', [UserController::class, 'index'])->name('users.index');
         Route::post('users', [UserController::class, 'store'])->name('users.store');

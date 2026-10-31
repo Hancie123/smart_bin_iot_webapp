@@ -5,10 +5,9 @@ namespace App\Support;
 use App\Events\AlertRaised;
 use App\Events\AlertsChanged;
 use App\Models\Alert;
-use App\Models\Sensor;
+use App\Models\Bin;
 use App\Notifications\AlertRaisedNotification;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -22,7 +21,7 @@ class AlertEngine
 
     protected string $tz;
 
-    public function __construct(protected ActivityInsights $insights)
+    public function __construct()
     {
         $this->tz = Settings::timezone();
     }
@@ -49,7 +48,6 @@ class AlertEngine
                 'rule' => $condition['rule'],
                 'severity' => $condition['severity'],
                 'dedupe_key' => $key,
-                'sensor_id' => $condition['sensor_id'] ?? null,
                 'title' => $condition['title'],
                 'message' => $condition['message'],
                 'data' => $condition['data'] ?? null,
@@ -96,135 +94,62 @@ class AlertEngine
                 'severity' => Alert::SEVERITY_CRITICAL,
                 'title' => 'Data collection stopped',
                 'message' => $listener['heartbeatAt']
-                    ? 'The MQTT listener last checked in at '.$this->local($listener['heartbeatAt']).'. Sensor data is not being saved.'
+                    ? 'The MQTT listener last checked in at '.$this->local($listener['heartbeatAt']).'. Bin readings are not being saved.'
                     : 'The MQTT listener has never checked in. Start `php artisan smart_bin:mqtt-listen`.',
             ];
         }
 
-        $sensors = Sensor::all();
-
-        foreach ($sensors as $sensor) {
-            $name = $sensor->device_id;
-
-            if (! SensorAnalytics::isOnline($sensor, $this->now)) {
-                $conditions[] = [
-                    'key' => "offline:{$sensor->id}",
-                    'rule' => 'sensor_offline',
-                    'severity' => Alert::SEVERITY_WARNING,
-                    'sensor_id' => $sensor->id,
-                    'title' => 'Sensor offline',
-                    'message' => "{$name} has not reported since ".($sensor->last_seen_at ? $this->local($sensor->last_seen_at) : 'it was registered').'.',
-                ];
-            }
-
-            if ($sensor->battery !== null && $sensor->battery <= (int) Settings::get('low_battery')) {
-                $conditions[] = [
-                    'key' => "battery:{$sensor->id}",
-                    'rule' => 'low_battery',
-                    'severity' => Alert::SEVERITY_WARNING,
-                    'sensor_id' => $sensor->id,
-                    'title' => 'Low sensor battery',
-                    'message' => "{$name} battery is at {$sensor->battery}%. Replace it soon to avoid gaps in monitoring.",
-                    'data' => ['battery' => $sensor->battery],
-                ];
-            }
-        }
-
-        $conditions = [...$conditions, ...$this->lowTemperatures($sensors)];
-
-        // Activity rules are meaningless while data isn't being collected.
-        if ($listener['online'] && $sensors->contains(fn ($s) => $s->type !== Sensor::TYPE_ENVIRONMENT)) {
-            $conditions = [...$conditions, ...$this->activityConditions()];
-        }
-
-        return $conditions;
+        return [...$conditions, ...$this->binConditions()];
     }
 
     /**
+     * Full bins, strong odours and bins whose device has gone quiet. Fill and odour use the
+     * latest reading, so an emptied or aired bin resolves its alert on the next message.
+     *
      * @return list<array<string, mixed>>
      */
-    protected function lowTemperatures($sensors): array
+    protected function binConditions(): array
     {
-        $threshold = (float) Settings::get('cold_threshold');
-        $minutes = (int) Settings::get('cold_minutes');
         $conditions = [];
 
-        $windows = collect(DB::select(<<<'SQL'
-            SELECT sensor_id, max(temperature) AS warmest, min(temperature) AS coldest, min(time) AS first_reading
-            FROM environment_readings
-            WHERE time >= ? AND temperature IS NOT NULL
-            GROUP BY sensor_id
-            SQL, [$this->now->subMinutes($minutes)]))->keyBy('sensor_id');
-
-        foreach ($sensors->where('type', Sensor::TYPE_ENVIRONMENT) as $sensor) {
-            $window = $windows[$sensor->id] ?? null;
-
-            // Cold for the whole window: even the warmest reading is below the threshold, and the
-            // readings cover at least half the window so one early reading can't trigger it.
-            if ($window && $window->warmest < $threshold
-                && CarbonImmutable::parse($window->first_reading)->lte($this->now->subMinutes(intdiv($minutes, 2)))) {
-                $where = $sensor->device_id;
+        foreach (Bin::all() as $bin) {
+            if (! $bin->isOnline($this->now)) {
                 $conditions[] = [
-                    'key' => "cold:{$sensor->id}",
-                    'rule' => 'low_temperature',
+                    'key' => "bin_offline:{$bin->id}",
+                    'rule' => 'bin_offline',
                     'severity' => Alert::SEVERITY_WARNING,
-                    'sensor_id' => $sensor->id,
-                    'title' => "Low temperature: {$where}",
-                    'message' => sprintf('%s has stayed below %s°C for %d minutes (now %.1f°C).', $where, $threshold, $minutes, $window->coldest),
-                    'data' => ['temperature' => (float) $window->coldest],
+                    'title' => "Bin offline: {$bin->name}",
+                    'message' => "{$bin->name} ({$bin->code}) has not reported since ".($bin->last_seen_at ? $this->local($bin->last_seen_at) : 'it was added').'.',
                 ];
+
+                // Stale fill and odour readings would only raise misleading alerts.
+                continue;
             }
-        }
 
-        return $conditions;
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    protected function activityConditions(): array
-    {
-        $local = $this->now->setTimezone($this->tz);
-        $isNight = Settings::isNightHour($local->hour);
-        $conditions = [];
-
-        // Inactivity: only daytime minutes count, so a full night's sleep never triggers it.
-        if (! $isNight) {
-            $hours = (int) Settings::get('inactivity_hours');
-            $dayStart = $local->startOfDay()->setHour((int) Settings::get('night_end'));
-            $last = $this->insights->activationEvents($this->now->subDays(2), $this->now)->last()?->time;
-            $quietSince = $last && $last->gt($dayStart) ? $last : $dayStart;
-
-            if ($quietSince->diffInMinutes($local) >= $hours * 60) {
+            if (Bin::fillLevel($bin->fill_percent) === Bin::FILL_FULL) {
                 $conditions[] = [
-                    'key' => 'inactivity:'.$local->toDateString(),
-                    'rule' => 'inactivity',
+                    'key' => "bin_full:{$bin->id}",
+                    'rule' => 'bin_full',
                     'severity' => Alert::SEVERITY_CRITICAL,
-                    'title' => 'No movement detected',
-                    'message' => sprintf(
-                        'No motion anywhere in the home since %s (%s). Please check in.',
-                        $quietSince->format('H:i'),
-                        $quietSince->diffForHumans($local, ['syntax' => CarbonImmutable::DIFF_ABSOLUTE]),
-                    ),
+                    'title' => "Bin full: {$bin->name}",
+                    'message' => "{$bin->name} is {$bin->fill_percent}% full and needs emptying".($bin->address ? " ({$bin->address})." : '.'),
+                    'data' => ['bin_id' => $bin->id, 'fill_percent' => $bin->fill_percent],
                 ];
             }
 
-            $routine = $this->insights->routineComparison($this->now);
-            $percent = (int) Settings::get('low_activity_percent');
-            if ($routine['baselineDays'] >= 3 && $routine['typicalSoFar'] >= 10
-                && $routine['todaySoFar'] < $routine['typicalSoFar'] * $percent / 100) {
+            if (Bin::odourLevel($bin->gas_ppm, $bin->temperature) === Bin::ODOUR_STRONG) {
                 $conditions[] = [
-                    'key' => 'low_activity:'.$local->toDateString(),
-                    'rule' => 'low_activity',
+                    'key' => "bin_odour:{$bin->id}",
+                    'rule' => 'bin_odour',
                     'severity' => Alert::SEVERITY_WARNING,
-                    'title' => 'Less activity than usual',
+                    'title' => "Strong odour: {$bin->name}",
                     'message' => sprintf(
-                        '%d activations so far today, against a typical %d by this time (%d%%).',
-                        $routine['todaySoFar'],
-                        round($routine['typicalSoFar']),
-                        round($routine['todaySoFar'] / $routine['typicalSoFar'] * 100),
+                        '%s gas reading is %d ppm%s.',
+                        $bin->name,
+                        $bin->gas_ppm,
+                        $bin->temperature !== null ? sprintf(' at %.1f°C', $bin->temperature) : '',
                     ),
-                    'data' => $routine,
+                    'data' => ['bin_id' => $bin->id, 'gas_ppm' => $bin->gas_ppm, 'temperature' => $bin->temperature],
                 ];
             }
         }

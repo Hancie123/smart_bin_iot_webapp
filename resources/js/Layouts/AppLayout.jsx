@@ -11,10 +11,9 @@ const NAV = [
     {
         group: 'Monitoring',
         items: [
-            { href: '/', label: 'Dashboard', icon: 'overview', ranged: true },
+            { href: '/', label: 'Dashboard', icon: 'overview' },
+            { href: '/bins', label: 'Bins', icon: 'trash' },
             { href: '/alerts', label: 'Alerts', icon: 'bell', badge: 'alertCount' },
-            { href: '/activity', label: 'Motion activity', icon: 'activity', ranged: true },
-            { href: '/environment', label: 'Environment', icon: 'thermometer', ranged: true },
         ],
     },
     {
@@ -27,7 +26,6 @@ const NAV = [
     {
         group: 'Manage',
         items: [
-            { href: '/sensors', label: 'Sensors', icon: 'sensor' },
             { href: '/users', label: 'Users', icon: 'users', admin: true },
             { href: '/settings', label: 'Settings', icon: 'settings', admin: true },
             { href: '/audit-log', label: 'Audit log', icon: 'list', admin: true },
@@ -170,8 +168,6 @@ function Breadcrumb({ path }) {
 function Sidebar({ path }) {
     const { auth, alertCount } = usePage().props;
     const badges = { alertCount };
-    // Carry the selected range across the ranged pages.
-    const range = new URLSearchParams(usePage().url.split('?')[1] ?? '').get('range');
     const current = findCurrent(path);
 
     return (
@@ -201,7 +197,7 @@ function Sidebar({ path }) {
                                     return (
                                         <li key={item.href}>
                                             <Link
-                                                href={item.ranged && range ? `${item.href}?range=${range}` : item.href}
+                                                href={item.href}
                                                 aria-current={active ? 'page' : undefined}
                                                 className={`group relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors ${
                                                     active ? 'bg-sidebar-active font-semibold text-ink' : 'text-ink hover:bg-wash'
@@ -250,7 +246,7 @@ function CollectorStatus() {
 
     return (
         <Link
-            href="/sensors"
+            href="/bins"
             title={title}
             className="inline-flex h-8 items-center gap-2 rounded-md px-2 text-xs font-medium text-ink-2 hover:bg-wash hover:text-ink sm:px-2.5"
         >
