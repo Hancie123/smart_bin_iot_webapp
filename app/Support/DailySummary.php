@@ -7,12 +7,12 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * One local day at a glance: activity against the usual, the night before, comfort, and alerts.
+ * One local day at a glance: activity against the usual, comfort, and alerts.
  * Shared by the Daily summary page, the morning email and the Telegram digest.
  */
 class DailySummary
 {
-    public function __construct(protected CareInsights $insights) {}
+    public function __construct(protected ActivityInsights $insights) {}
 
     /**
      * @return array<string, mixed>
@@ -30,13 +30,10 @@ class DailySummary
         $byLocation = $events->countBy('location')->sortDesc();
 
         // The typical full day, from the baseline days before this one.
-        $baselineStart = $start->subDays(CareInsights::BASELINE_DAYS);
+        $baselineStart = $start->subDays(ActivityInsights::BASELINE_DAYS);
         $history = $this->insights->activationEvents($baselineStart->utc(), $start->utc());
         $baselineDays = $history->map(fn ($e) => $e->time->toDateString())->unique()->count();
         $typicalTotal = $baselineDays ? round($history->count() / $baselineDays) : null;
-
-        // The night that ended on the morning of this day.
-        $nights = $this->insights->nights(1, $start->setHour((int) Settings::get('night_end'))->addHours(4));
 
         $environment = DB::selectOne(<<<'SQL'
             SELECT min(temperature) AS min_t, avg(temperature) AS avg_t, max(temperature) AS max_t, avg(humidity) AS avg_h,
@@ -66,7 +63,6 @@ class DailySummary
                 'lastActive' => $last?->format('H:i'),
                 'byLocation' => $byLocation->map(fn ($count, $location) => ['location' => $location, 'count' => $count])->values()->all(),
             ],
-            'night' => $nights[0],
             'environment' => [
                 'min' => $environment->min_t === null ? null : round((float) $environment->min_t, 1),
                 'avg' => $environment->avg_t === null ? null : round((float) $environment->avg_t, 1),

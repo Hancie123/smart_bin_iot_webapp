@@ -239,7 +239,7 @@ class SensorAnalytics
     {
         $length = self::RANGES[$this->range]['hours'];
 
-        return app(CareInsights::class)->activationCount($this->since->subHours($length), $this->since);
+        return app(ActivityInsights::class)->activationCount($this->since->subHours($length), $this->since);
     }
 
     /**

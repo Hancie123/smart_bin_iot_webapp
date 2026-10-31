@@ -22,7 +22,7 @@ class AlertEngine
 
     protected string $tz;
 
-    public function __construct(protected CareInsights $insights)
+    public function __construct(protected ActivityInsights $insights)
     {
         $this->tz = Settings::timezone();
     }
@@ -229,30 +229,6 @@ class AlertEngine
                         round($routine['todaySoFar'] / $routine['typicalSoFar'] * 100),
                     ),
                     'data' => $routine,
-                ];
-            }
-        }
-
-        // Night-time motion: one alert per night, kept active until midday after the night.
-        if (Settings::get('night_motion_alerts')) {
-            $night = $this->insights->nights(1, $this->now)[0];
-            $visibleUntil = CarbonImmutable::parse($night['end'])->setTimezone($this->tz)->setHour(12);
-
-            if ($night['activations'] > 0 && $this->now->lt($visibleUntil)) {
-                $conditions[] = [
-                    'key' => 'night:'.$night['date'],
-                    'rule' => 'night_motion',
-                    'severity' => Alert::SEVERITY_INFO,
-                    'title' => 'Night-time activity',
-                    'message' => sprintf(
-                        '%d activations during the night, %d get-up%s and %d bathroom visit%s.',
-                        $night['activations'],
-                        $night['getUps'],
-                        $night['getUps'] === 1 ? '' : 's',
-                        $night['bathroomVisits'],
-                        $night['bathroomVisits'] === 1 ? '' : 's',
-                    ),
-                    'data' => $night,
                 ];
             }
         }

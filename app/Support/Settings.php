@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 class Settings
 {
     public const DEFAULTS = [
-        // Local clock used for night hours, sleep and routine analysis, and the daily report.
+        // Local clock used for night hours, the activity baseline and the daily report.
         'timezone' => 'UTC',
         'night_start' => 22,
         'night_end' => 6,
@@ -20,7 +20,6 @@ class Settings
         'cold_threshold' => 18.0,
         'cold_minutes' => 30,
         'inactivity_hours' => 4,
-        'night_motion_alerts' => true,
         'low_activity_percent' => 50,
         'low_battery' => 20,
         'offline_motion_minutes' => 120,

@@ -4,7 +4,7 @@ import Icon from '../../../Components/Icon';
 import { useLive } from '../../../live/LiveProvider';
 
 /**
- * Which rooms are occupied right now, updated the moment motion arrives over the live channel.
+ * Which locations are active right now, updated the moment motion arrives over the live channel.
  */
 export default function LivePresence({ rooms }) {
     const { connected } = useLive();
@@ -15,7 +15,7 @@ export default function LivePresence({ rooms }) {
             <header className="mb-3 flex items-start justify-between gap-3">
                 <div>
                     <h2 className="text-sm font-semibold text-ink">Live now</h2>
-                    <p className="mt-0.5 text-xs text-ink-2">{connected ? 'Updates instantly as sensors report' : 'Room presence from the latest readings'}</p>
+                    <p className="mt-0.5 text-xs text-ink-2">{connected ? 'Updates instantly as sensors report' : 'Activity from the latest readings'}</p>
                 </div>
                 <Link href="/floor-plan" className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-accent-soft-ink hover:bg-accent-soft">
                     Floor plan →
@@ -45,7 +45,7 @@ export default function LivePresence({ rooms }) {
                             <span className="min-w-0 flex-1">
                                 <span className="block truncate text-sm font-medium text-ink">{room.name}</span>
                                 <span className="block text-xs text-ink-2">
-                                    {room.occupied ? 'Occupied now' : room.lastMotion ? `Last motion ${timeAgo(room.lastMotion)}` : 'No motion yet'}
+                                    {room.occupied ? 'Active now' : room.lastMotion ? `Last motion ${timeAgo(room.lastMotion)}` : 'No motion yet'}
                                 </span>
                             </span>
                             {room.temperature !== null && (

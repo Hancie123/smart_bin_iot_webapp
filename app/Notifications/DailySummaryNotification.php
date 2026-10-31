@@ -46,18 +46,12 @@ class DailySummaryNotification extends Notification
     protected function lines(): array
     {
         $activity = $this->summary['activity'];
-        $night = $this->summary['night'];
         $env = $this->summary['environment'];
 
         $lines = [];
         $lines[] = 'Activity: '.$activity['total'].' activations'
             .($activity['typical'] !== null ? " (typical {$activity['typical']})" : '')
             .($activity['firstActive'] ? ", active {$activity['firstActive']}–{$activity['lastActive']}" : '').'.';
-
-        if ($night['hasData']) {
-            $lines[] = 'Night: '.($night['restMinutes'] !== null ? 'longest rest '.intdiv($night['restMinutes'], 60).'h '.($night['restMinutes'] % 60).'m, ' : '')
-                ."{$night['getUps']} get-ups, {$night['bathroomVisits']} bathroom visits.";
-        }
 
         if ($env['avg'] !== null) {
             $lines[] = "Temperature: {$env['min']}–{$env['max']}°C (average {$env['avg']}°C)"

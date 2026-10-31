@@ -12,7 +12,6 @@ import AppLayout from '../../Layouts/AppLayout';
 import LivePresence from './components/LivePresence';
 import OpenAlerts from './components/OpenAlerts';
 import RoomActivity from './components/RoomActivity';
-import RoutineHeatmap from './components/RoutineHeatmap';
 import StatusOverview from './components/StatusOverview';
 import TemperatureHeatmap from './components/TemperatureHeatmap';
 import TrendTile from './components/TrendTile';
@@ -72,7 +71,7 @@ export default function Dashboard({
             <PageHeader
                 visible
                 eyebrow={`${greeting()}, ${auth.user.name.split(' ')[0]}`}
-                title="Care overview"
+                title="Bin overview"
                 subtitle={`${RANGES.find((r) => r.value === range).label} · updated ${timeAgo(generatedAt)}`}
                 actions={<RangeSelector range={range} />}
             />
@@ -149,10 +148,7 @@ export default function Dashboard({
                     <RoomActivity activations={activations} slots={slots} colors={colors} detailsHref={`/activity${query}`} />
                 </div>
 
-                <div className="grid gap-4 sm:gap-5 2xl:grid-cols-2">
-                    <RoutineHeatmap activations={activations} since={since} until={generatedAt} detailsHref={`/routine${query}`} />
-                    <TemperatureHeatmap readings={environment} since={since} until={generatedAt} detailsHref={`/environment${query}`} />
-                </div>
+                <TemperatureHeatmap readings={environment} since={since} until={generatedAt} detailsHref={`/environment${query}`} />
 
                 <div className="grid gap-4 sm:gap-5 xl:grid-cols-2">
                     {['temperature', 'humidity'].map((metric) => (

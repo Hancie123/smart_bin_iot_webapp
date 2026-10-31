@@ -6,7 +6,6 @@ import Button from '../../../Components/ui/Button';
 import AppLayout from '../../../Layouts/AppLayout';
 import ActivitySection from './components/ActivitySection';
 import AlertsSection from './components/AlertsSection';
-import NightSection from './components/NightSection';
 import ReportStat from './components/ReportStat';
 
 export default function DailyReport({ summary, previousDate, nextDate, reportEnabled, reportTime }) {
@@ -74,10 +73,7 @@ export default function DailyReport({ summary, previousDate, nextDate, reportEna
                     />
                 </section>
 
-                <div className="grid gap-4 sm:gap-6 xl:grid-cols-2">
-                    <NightSection night={summary.night} />
-                    <ActivitySection activity={summary.activity} coldShare={env.coldMinutesShare} />
-                </div>
+                <ActivitySection activity={summary.activity} coldShare={env.coldMinutesShare} />
 
                 <AlertsSection alerts={summary.alerts} />
             </div>

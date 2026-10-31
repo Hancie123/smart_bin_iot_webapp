@@ -12,7 +12,7 @@ const TONE = {
 };
 
 /**
- * The one-line answer to "is everything okay at home?", with the vitals behind it.
+ * The one-line answer to "are all bins okay?", with the vitals behind it.
  */
 export default function StatusOverview({ alerts, lastMotion, sensors, rooms, now }) {
     const settings = useSettings();
@@ -34,10 +34,10 @@ export default function StatusOverview({ alerts, lastMotion, sensors, rooms, now
               ? `${offline} sensor${offline === 1 ? ' is' : 's are'} not reporting`
               : inactive
                 ? `No motion for over ${settings.inactivity_hours} hours`
-                : 'All clear. Daily activity looks normal';
+                : 'All clear. All bins are reporting normally';
 
     return (
-        <section aria-label="Home status" className="relative overflow-hidden rounded-md border border-hairline bg-surface">
+        <section aria-label="System status" className="relative overflow-hidden rounded-md border border-hairline bg-surface">
             <span className="absolute inset-y-0 left-0 w-1" style={{ background: TONE[status] }} aria-hidden="true" />
 
             <div className="flex flex-col gap-4 p-4 pl-5 sm:p-5 sm:pl-6 lg:flex-row lg:items-center lg:justify-between">
@@ -66,7 +66,7 @@ export default function StatusOverview({ alerts, lastMotion, sensors, rooms, now
                 </div>
 
                 <dl className="grid grid-cols-3 divide-x divide-hairline rounded-md bg-wash py-2.5 lg:min-w-[26rem]">
-                    <Vital icon="home" label="Rooms occupied" value={`${occupied.length}/${rooms.length}`} detail={occupied.map((r) => r.name).join(', ') || 'None right now'} />
+                    <Vital icon="home" label="Active locations" value={`${occupied.length}/${rooms.length}`} detail={occupied.map((r) => r.name).join(', ') || 'None right now'} />
                     <Vital icon="sensor" label="Sensors online" value={`${online}/${sensors.length}`} detail={offline > 0 ? `${offline} offline` : idle > 0 ? `${idle} idle` : 'All reporting'} />
                     <Vital icon="bell" label="Open alerts" value={alerts.length} detail={critical > 0 ? `${critical} critical` : alerts.length ? 'Needs review' : 'None'} />
                 </dl>

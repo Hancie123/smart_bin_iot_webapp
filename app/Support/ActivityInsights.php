@@ -7,20 +7,11 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Higher-level care analytics built on motion activations: routine baselines, movement between
- * rooms, and night-time rest. All day/hour boundaries use the configured local timezone.
+ * Higher-level analytics built on motion activations: activity baselines and movement between
+ * locations. All day/hour boundaries use the configured local timezone.
  */
-class CareInsights
+class ActivityInsights
 {
-    /** Activations closer together than this belong to one "cluster" of activity. */
-    protected const CLUSTER_GAP_MINUTES = 15;
-
-    /** Quiet needed before a cluster for it to count as getting up. */
-    protected const GET_UP_QUIET_MINUTES = 45;
-
-    /** Bathroom activations closer together than this are one visit. */
-    protected const BATHROOM_VISIT_GAP_MINUTES = 10;
-
     /** A move between rooms only counts if the next room activates within this time. */
     protected const TRANSITION_WINDOW_MINUTES = 30;
 
@@ -149,96 +140,5 @@ class CareInsights
             })
             ->values()
             ->all();
-    }
-
-    /**
-     * Rest estimates for the most recent nights, newest first. A night is labelled by the date
-     * it starts on and spans the configured night window.
-     *
-     * @return list<array<string, mixed>>
-     */
-    public function nights(int $count, ?CarbonImmutable $now = null): array
-    {
-        $now = ($now ?? CarbonImmutable::now())->setTimezone($this->tz);
-        $startHour = (int) Settings::get('night_start');
-        $endHour = (int) Settings::get('night_end');
-        $length = (($endHour - $startHour + 24) % 24) ?: 24;
-
-        // The newest night is the latest one that has already started.
-        $latestStart = $now->startOfDay()->setHour($startHour);
-        if ($latestStart->gt($now)) {
-            $latestStart = $latestStart->subDay();
-        }
-
-        $earliestStart = $latestStart->subDays($count - 1);
-        $events = $this->activationEvents($earliestStart->subHours(2)->utc(), $latestStart->addHours($length + 3)->utc());
-
-        $nights = [];
-        for ($i = 0; $i < $count; $i++) {
-            $start = $latestStart->subDays($i);
-            $nights[] = $this->analyseNight($start, $start->addHours($length), $events, $now);
-        }
-
-        return $nights;
-    }
-
-    /**
-     * @param  Collection<int, object>  $events
-     * @return array<string, mixed>
-     */
-    protected function analyseNight(CarbonImmutable $start, CarbonImmutable $end, Collection $events, CarbonImmutable $now): array
-    {
-        $context = $events->filter(fn ($e) => $e->time->gte($start->subHours(2)) && $e->time->lt($end->addHours(3)))->values();
-        $inside = $context->filter(fn ($e) => $e->time->gte($start) && $e->time->lt($end))->values();
-
-        // Longest quiet gap between consecutive activations whose midpoint falls inside the night.
-        $rest = null;
-        for ($i = 1; $i < $context->count(); $i++) {
-            $from = $context[$i - 1]->time;
-            $to = $context[$i]->time;
-            $mid = $from->addSeconds((int) ($from->diffInSeconds($to) / 2));
-
-            if ($mid->gte($start) && $mid->lt($end) && (! $rest || $from->diffInMinutes($to) > $rest['minutes'])) {
-                $rest = ['from' => $from, 'to' => $to, 'minutes' => (int) $from->diffInMinutes($to)];
-            }
-        }
-
-        // Get-ups: clusters inside the night that follow known activity and a long quiet spell.
-        $getUps = 0;
-        $lastActivity = $context->filter(fn ($e) => $e->time->lt($start))->last()?->time;
-        $clusterEnd = null;
-        foreach ($inside as $event) {
-            $startsCluster = ! $clusterEnd || $clusterEnd->diffInMinutes($event->time) >= self::CLUSTER_GAP_MINUTES;
-            $previous = $clusterEnd ?? $lastActivity;
-
-            if ($startsCluster && $previous && $previous->diffInMinutes($event->time) >= self::GET_UP_QUIET_MINUTES) {
-                $getUps++;
-            }
-
-            $clusterEnd = $event->time;
-        }
-
-        $bathroomVisits = 0;
-        $lastBathroom = null;
-        foreach ($inside->where('kind', 'bathroom') as $event) {
-            if (! $lastBathroom || $lastBathroom->diffInMinutes($event->time) >= self::BATHROOM_VISIT_GAP_MINUTES) {
-                $bathroomVisits++;
-            }
-            $lastBathroom = $event->time;
-        }
-
-        return [
-            'date' => $start->toDateString(),
-            'start' => $start->toIso8601ZuluString(),
-            'end' => $end->toIso8601ZuluString(),
-            'inProgress' => $now->lt($end),
-            'hasData' => $context->isNotEmpty(),
-            'activations' => $inside->count(),
-            'getUps' => $getUps,
-            'bathroomVisits' => $bathroomVisits,
-            'restMinutes' => $rest['minutes'] ?? null,
-            'restFrom' => isset($rest) ? $rest['from']->toIso8601ZuluString() : null,
-            'restTo' => isset($rest) ? $rest['to']->toIso8601ZuluString() : null,
-        ];
     }
 }

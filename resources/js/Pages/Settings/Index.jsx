@@ -16,7 +16,7 @@ const SECTIONS = [
         id: 'time',
         label: 'Time & night hours',
         icon: 'clock',
-        description: 'Used for night-time analysis, the routine baseline and the daily report.',
+        description: 'Used for the activity baseline and the daily report.',
         fields: ['timezone', 'night_start', 'night_end'],
     },
     {
@@ -33,7 +33,6 @@ const SECTIONS = [
             'listener_offline_minutes',
             'offline_motion_minutes',
             'offline_environment_minutes',
-            'night_motion_alerts',
         ],
     },
     {
@@ -47,7 +46,7 @@ const SECTIONS = [
         id: 'daily-summary',
         label: 'Daily summary',
         icon: 'report',
-        description: 'A morning report of the previous day and night, by email and Telegram.',
+        description: 'A morning report of the previous day, by email and Telegram.',
         fields: ['daily_report_enabled', 'daily_report_time', 'daily_report_emails'],
     },
     {
@@ -144,15 +143,6 @@ export default function Settings({ values, timezones }) {
                 <NumberField form={form} name="listener_offline_minutes" label="Collector stopped after" unit="minutes silent" />
                 <NumberField form={form} name="offline_motion_minutes" label="Motion sensor offline after" unit="minutes" hint="Zigbee sensors can be quiet for long spells." />
                 <NumberField form={form} name="offline_environment_minutes" label="Temperature sensor offline after" unit="minutes" />
-                <div className="sm:col-span-2">
-                    <Toggle
-                        id="night_motion_alerts"
-                        checked={data.night_motion_alerts}
-                        onChange={(on) => setData('night_motion_alerts', on)}
-                        label="Night-time activity alerts"
-                        description="An info alert each night with get-ups and bathroom visits."
-                    />
-                </div>
             </>
         ),
         notifications: (

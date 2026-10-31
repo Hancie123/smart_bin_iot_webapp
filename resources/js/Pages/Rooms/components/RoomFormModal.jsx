@@ -71,7 +71,7 @@ export default function RoomFormModal({ open, room, rooms, unassigned, kinds, on
                             required
                         />
                     </FormField>
-                    <FormField label="Type" htmlFor="room-kind" hint="Bathrooms are used to count night-time visits." error={form.errors.kind}>
+                    <FormField label="Type" htmlFor="room-kind" error={form.errors.kind}>
                         <Select id="room-kind" value={form.data.kind} onChange={(e) => form.setData('kind', e.target.value)}>
                             {kinds.map((k) => (
                                 <option key={k} value={k}>

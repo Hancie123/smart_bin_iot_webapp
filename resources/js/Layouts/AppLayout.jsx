@@ -16,8 +16,6 @@ const NAV = [
             { href: '/alerts', label: 'Alerts', icon: 'bell', badge: 'alertCount' },
             { href: '/activity', label: 'Motion activity', icon: 'activity', ranged: true },
             { href: '/environment', label: 'Environment', icon: 'thermometer', ranged: true },
-            { href: '/routine', label: 'Daily routine', icon: 'clock', ranged: true },
-            { href: '/sleep', label: 'Sleep & night', icon: 'moon' },
         ],
     },
     {

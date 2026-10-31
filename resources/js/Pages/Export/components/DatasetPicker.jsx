@@ -1,7 +1,7 @@
 const DESCRIPTIONS = {
     motion: 'Every motion message: time (UTC and local), device, room and occupancy.',
     environment: 'Every temperature and humidity reading with its device and room.',
-    hourly: 'Motion activations per local hour and location. Best for routine analysis.',
+    hourly: 'Motion activations per local hour and location. Best for usage-pattern analysis.',
     alerts: 'Every alert with severity, message, and who acknowledged or resolved it.',
 };
 

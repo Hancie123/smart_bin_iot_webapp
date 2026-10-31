@@ -40,7 +40,6 @@ class SettingsController extends Controller
             'cold_threshold' => ['required', 'numeric', 'between:5,30'],
             'cold_minutes' => ['required', 'integer', 'between:5,240'],
             'inactivity_hours' => ['required', 'integer', 'between:1,24'],
-            'night_motion_alerts' => ['boolean'],
             'low_activity_percent' => ['required', 'integer', 'between:10,90'],
             'low_battery' => ['required', 'integer', 'between:5,50'],
             'offline_motion_minutes' => ['required', 'integer', 'between:10,1440'],
