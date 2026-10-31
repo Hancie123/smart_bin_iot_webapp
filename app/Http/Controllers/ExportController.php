@@ -23,7 +23,12 @@ class ExportController extends Controller
         'collections' => 'Collections',
     ];
 
-    public function index(): Response
+    /**
+     * Raw readings carry every bin's GPS track, so only admins export them.
+     */
+    protected const ADMIN_ONLY = ['bin_readings'];
+
+    public function index(Request $request): Response
     {
         $counts = DB::selectOne(<<<'SQL'
             SELECT (SELECT count(*) FROM bin_readings) AS bin_readings,
@@ -31,10 +36,11 @@ class ExportController extends Controller
                    (SELECT count(*) FROM bin_collections) AS collections,
                    (SELECT min(time) FROM bin_readings) AS first_reading
             SQL);
+        $datasets = $this->datasetsFor($request);
 
         return Inertia::render('Export', [
-            'datasets' => collect(self::DATASETS)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values(),
-            'counts' => ['bin_readings' => $counts->bin_readings, 'alerts' => $counts->alerts, 'collections' => $counts->collections],
+            'datasets' => collect($datasets)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values(),
+            'counts' => array_intersect_key(['bin_readings' => $counts->bin_readings, 'alerts' => $counts->alerts, 'collections' => $counts->collections], $datasets),
             'firstDate' => $counts->first_reading ? CarbonImmutable::parse($counts->first_reading)->setTimezone(Settings::timezone())->toDateString() : null,
             'timezone' => Settings::timezone(),
         ]);
@@ -43,7 +49,7 @@ class ExportController extends Controller
     public function download(Request $request): StreamedResponse
     {
         $data = $request->validate([
-            'dataset' => ['required', Rule::in(array_keys(self::DATASETS))],
+            'dataset' => ['required', Rule::in(array_keys($this->datasetsFor($request)))],
             'from' => ['required', 'date_format:Y-m-d'],
             'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
         ]);
@@ -67,6 +73,14 @@ class ExportController extends Controller
 
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function datasetsFor(Request $request): array
+    {
+        return $request->user()->isAdmin() ? self::DATASETS : array_diff_key(self::DATASETS, array_flip(self::ADMIN_ONLY));
     }
 
     /**

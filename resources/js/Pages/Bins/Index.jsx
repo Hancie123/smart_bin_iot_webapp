@@ -6,6 +6,7 @@ import { WASTE_TYPES, hasLocation } from '../../Components/Bins/status';
 import StatTile from '../../Components/Dashboard/StatTile';
 import StatusBadge from '../../Components/Dashboard/StatusBadge';
 import { useLiveData } from '../../Components/Dashboard/hooks';
+import { timeAgo } from '../../Components/Dashboard/time';
 import PageHeader from '../../Components/PageHeader';
 import Button from '../../Components/ui/Button';
 import Card from '../../Components/ui/Card';
@@ -14,7 +15,7 @@ import AppLayout from '../../Layouts/AppLayout';
 import BinFormModal from './components/BinFormModal';
 import BinTable from './components/BinTable';
 
-export default function Bins({ generatedAt, bins: allBins, zones, weekAverages }) {
+export default function Bins({ generatedAt, bins: allBins, zones, weekAverages, pendingDevices = [] }) {
     const { auth } = usePage().props;
     const loading = useLiveData();
     const [editing, setEditing] = useState(null);
@@ -104,10 +105,30 @@ export default function Bins({ generatedAt, bins: allBins, zones, weekAverages }
                     <MapLegend mode={mapMode} />
                 </Card>
 
+                {pendingDevices.length > 0 && (
+                    <Card title="Devices waiting to be added" subtitle="These devices report under codes no bin has. Nothing they send is saved until you add them.">
+                        <ul className="divide-y divide-hairline text-sm">
+                            {pendingDevices.map((device) => (
+                                <li key={device.code} className="flex items-center justify-between gap-3 py-2">
+                                    <span className="min-w-0">
+                                        <span className="block truncate font-mono font-medium text-ink">{device.code}</span>
+                                        <span className="block text-xs text-muted">
+                                            Last seen {timeAgo(device.lastSeenAt)} · {device.messages} message{device.messages === 1 ? '' : 's'}
+                                        </span>
+                                    </span>
+                                    <Button size="sm" variant="secondary" icon="plus" onClick={() => setEditing({ code: device.code })}>
+                                        Add
+                                    </Button>
+                                </li>
+                            ))}
+                        </ul>
+                    </Card>
+                )}
+
                 <BinTable bins={bins} now={now} onEdit={setEditing} />
             </div>
 
-            <BinFormModal open={editing !== null} bin={editing?.id ? editing : null} zones={zones} onClose={() => setEditing(null)} />
+            <BinFormModal open={editing !== null} bin={editing?.id ? editing : null} initialCode={editing?.code ?? ''} zones={zones} onClose={() => setEditing(null)} />
         </>
     );
 }

@@ -31,6 +31,7 @@ class Alert extends Model
             'acknowledged_at' => 'datetime',
             'resolved_at' => 'datetime',
             'notified_at' => 'datetime',
+            'condition_cleared_at' => 'datetime',
         ];
     }
 
@@ -65,6 +66,17 @@ class Alert extends Model
     public function scopeNeedsAttention(Builder $query): void
     {
         $query->whereNull('resolved_at')->whereNull('acknowledged_at');
+    }
+
+    /**
+     * Alerts resolved by hand while their condition still holds: the same condition is not
+     * raised again until it has cleared.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeSnoozed(Builder $query): void
+    {
+        $query->whereNotNull('resolved_at')->whereNull('condition_cleared_at');
     }
 
     public static function severityRank(string $severity): int

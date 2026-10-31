@@ -11,7 +11,7 @@ import Card from '../../Components/ui/Card';
 import { Select } from '../../Components/ui/Form';
 import AppLayout from '../../Layouts/AppLayout';
 
-export default function Routes({ filters, depot, zones, wasteTypes, forecastHours, start, returnToStart, stops, unlocated, totalMetres, returnMetres, mapsLinks }) {
+export default function Routes({ filters, depot, zones, wasteTypes, forecastHours, start, returnToStart, stops, unlocated, deferred = 0, totalMetres, returnMetres, mapsLinks }) {
     const { auth } = usePage().props;
     const loading = useLiveData();
     const [locating, setLocating] = useState(false);
@@ -141,7 +141,11 @@ export default function Routes({ filters, depot, zones, wasteTypes, forecastHour
                 )}
 
                 <section aria-label="Round summary" className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-3">
-                    <StatTile icon="trash" label="Bins to collect" value={stops.length} detail={unlocated.length ? `${unlocated.length} more without GPS` : `${filters.threshold}% full or more`} />
+                    <StatTile icon="trash" label="Bins to collect" value={stops.length} detail={
+                            [deferred > 0 && `${deferred} more for the next round`, unlocated.length > 0 && `${unlocated.length} more without GPS`].filter(Boolean).join(' · ') ||
+                            `${filters.threshold}% full or more`
+                        }
+                    />
                     <StatTile icon="route" label="Distance" value={summary.distance} detail="Straight-line, between stops" />
                     <StatTile icon="clock" label="Estimated time" value={summary.time} detail="Driving plus 3 min a stop" />
                 </section>

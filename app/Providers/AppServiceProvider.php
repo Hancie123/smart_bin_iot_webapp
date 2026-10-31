@@ -2,8 +2,12 @@
 
 namespace App\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\DevCommands;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -24,5 +28,17 @@ class AppServiceProvider extends ServiceProvider
         // (Reverb registers its own `reverb:start`).
         DevCommands::artisan('schedule:work', 'scheduler');
         DevCommands::artisan('smart_bin:mqtt-listen', 'mqtt');
+
+        // Per account from one address, per account overall so guessing from many addresses is
+        // slowed down too, and per address so one machine cannot sweep through accounts.
+        RateLimiter::for('login', function (Request $request) {
+            $email = Str::lower((string) $request->input('email'));
+
+            return [
+                Limit::perMinute(20)->by('ip:'.$request->ip()),
+                Limit::perMinute(5)->by("email-ip:{$email}|{$request->ip()}"),
+                Limit::perHour(20)->by("email:{$email}"),
+            ];
+        });
     }
 }

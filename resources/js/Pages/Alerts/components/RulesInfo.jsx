@@ -39,7 +39,7 @@ export default function RulesInfo() {
                 ))}
             </ul>
             <p className="mt-3 text-xs text-muted">
-                Alerts resolve on their own once the condition clears. A bin's alerts also go to its zone's team.
+                Alerts resolve on their own once the condition clears. Resolving one by hand silences it until the condition clears; it is raised again only if the problem comes back after that. A bin's alerts also go to its zone's team.
                 {auth.can.manage && (
                     <>
                         {' '}

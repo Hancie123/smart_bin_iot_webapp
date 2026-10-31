@@ -58,8 +58,9 @@ class Settings
         'daily_report_time' => '08:00',
         'daily_report_emails' => [],
 
-        // Data retention in days; 0 keeps data forever.
-        'retention_days' => 0,
+        // Data retention in days; 0 keeps data forever. Bins report every few seconds, so a
+        // limit is the default to stop bin_readings growing without end.
+        'retention_days' => 90,
     ];
 
     /**

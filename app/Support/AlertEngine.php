@@ -14,7 +14,8 @@ use Throwable;
 
 /**
  * Evaluates every alert rule against current data and keeps the alerts table in step: a newly
- * true condition raises (and notifies) an alert, and a cleared state condition resolves it.
+ * true condition raises (and notifies) an alert, and a cleared state condition resolves it. An
+ * alert resolved by hand is snoozed: its condition is not raised again until it has cleared.
  */
 class AlertEngine
 {
@@ -45,6 +46,7 @@ class AlertEngine
         $this->now = $now ?? CarbonImmutable::now();
         $conditions = collect($this->conditions())->keyBy('key');
         $open = Alert::open()->get()->keyBy('dedupe_key');
+        $snoozed = Alert::snoozed()->get()->groupBy('dedupe_key');
         $counts = ['raised' => 0, 'updated' => 0, 'resolved' => 0];
 
         foreach ($conditions as $key => $condition) {
@@ -52,6 +54,11 @@ class AlertEngine
                 $alert->update(['message' => $condition['message'], 'data' => $condition['data'] ?? null]);
                 $counts['updated']++;
 
+                continue;
+            }
+
+            // Resolved by hand while still true: stay quiet until the condition clears.
+            if ($snoozed->has($key)) {
                 continue;
             }
 
@@ -75,9 +82,14 @@ class AlertEngine
 
         foreach ($open as $key => $alert) {
             if (! $conditions->has($key)) {
-                $alert->forceFill(['resolved_at' => $this->now])->save();
+                $alert->forceFill(['resolved_at' => $this->now, 'condition_cleared_at' => $this->now])->save();
                 $counts['resolved']++;
             }
+        }
+
+        $cleared = $snoozed->keys()->reject(fn (string $key) => $conditions->has($key))->all();
+        if ($cleared !== []) {
+            Alert::snoozed()->whereIn('dedupe_key', $cleared)->update(['condition_cleared_at' => $this->now]);
         }
 
         if ($counts['resolved'] > 0) {

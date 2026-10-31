@@ -7,6 +7,7 @@ use App\Models\Bin;
 use App\Models\BinCollection;
 use App\Models\BinReading;
 use App\Support\ListenerStatus;
+use App\Support\UnknownDevices;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -94,12 +95,30 @@ class MqttListen extends Command
     /**
      * One smart bin message: {"distance_cm", "lat", "lng", "temperature", "gas", "battery",
      * "rssi", "tilt"}, any of them optional. A 0,0 position is a GPS without a fix and is
-     * ignored. A big drop in fill is logged as the bin being emptied, and the first GPS fix
-     * becomes the bin's home position.
+     * ignored. Messages for codes no bin has are set aside for an admin to approve. The raw
+     * reading is stored, while the bin's fill is smoothed over the latest readings; a big drop
+     * in that is logged as the bin being emptied. The first GPS fix becomes the bin's home.
      */
-    protected function handleBin(string $topic, string $message): void
+    public function handleBin(string $topic, string $message): void
     {
-        $bin = Bin::register(substr($topic, strlen('smart_bin/bin/')));
+        $code = substr($topic, strlen('smart_bin/bin/'));
+
+        // Quietly, so junk topics cannot flood the log either.
+        if (! Bin::isValidCode($code)) {
+            $this->warn('Ignored a message on a topic with an invalid bin code.');
+
+            return;
+        }
+
+        $bin = Bin::forDevice($code);
+
+        if ($bin === null) {
+            UnknownDevices::seen($code);
+            $this->warn("Ignored a message from unknown device {$code}; add it on the Bins page to save its readings.");
+
+            return;
+        }
+
         $reading = self::binReading($this->decode($message), $bin->depth_cm);
 
         if ($reading === []) {
@@ -108,14 +127,21 @@ class MqttListen extends Command
 
         $now = CarbonImmutable::now();
         $previousFill = $bin->fill_percent;
-
-        if ($previousFill !== null && isset($reading['fill_percent']) && $previousFill - $reading['fill_percent'] >= BinCollection::EMPTIED_DROP_PERCENT) {
-            BinCollection::recordFromSensor($bin, $previousFill, $now);
-        }
+        $recentFills = isset($reading['fill_percent'])
+            ? $bin->readings()->whereNotNull('fill_percent')->latest('time')->latest('id')->limit(Bin::FILL_SMOOTHING_READINGS - 1)->pluck('fill_percent')->reverse()->all()
+            : [];
 
         BinReading::create(['bin_id' => $bin->id, 'time' => $now, ...$reading]);
         $bin->fill($reading);
         $bin->last_seen_at = $now;
+
+        if (isset($reading['fill_percent'])) {
+            $bin->fill_percent = Bin::smoothedFill([...array_map('intval', $recentFills), $reading['fill_percent']]);
+
+            if ($previousFill !== null && $previousFill - $bin->fill_percent >= BinCollection::EMPTIED_DROP_PERCENT) {
+                BinCollection::recordFromSensor($bin, $previousFill, $now);
+            }
+        }
 
         if ($bin->home_latitude === null && isset($reading['latitude'])) {
             $bin->home_latitude = $reading['latitude'];

@@ -8,6 +8,7 @@ use App\Models\Zone;
 use App\Support\Audit;
 use App\Support\FillForecast;
 use App\Support\TimeRange;
+use App\Support\UnknownDevices;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ use Inertia\Response;
 
 class BinController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $forecasts = FillForecast::all();
 
@@ -27,6 +28,8 @@ class BinController extends Controller
             'bins' => Bin::with('zone:id,name')->orderBy('name')->get()->map(fn (Bin $bin) => self::present($bin, $forecasts)),
             'zones' => ZoneController::options(),
             'weekAverages' => FillForecast::weekAverages(),
+            // Devices reporting under a code no bin has, for an admin to add.
+            'pendingDevices' => $request->user()->isAdmin() ? UnknownDevices::all() : [],
         ]);
     }
 
@@ -72,6 +75,7 @@ class BinController extends Controller
     {
         $data = $this->validated($request);
         $bin = Bin::create([...$data, 'home_latitude' => $data['latitude'] ?? null, 'home_longitude' => $data['longitude'] ?? null]);
+        UnknownDevices::forget($bin->code);
         Audit::log('bin.created', "Added bin {$bin->name} ({$bin->code})", ['bin_id' => $bin->id]);
 
         return back()->with('success', "{$bin->name} added. Its device should publish to smart_bin/bin/{$bin->code}.");
@@ -177,7 +181,7 @@ class BinController extends Controller
     protected function validated(Request $request, ?Bin $bin = null): array
     {
         return $request->validate([
-            'code' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9_-]+$/', Rule::unique('bins', 'code')->ignore($bin)],
+            'code' => ['required', 'string', 'max:64', 'regex:'.Bin::CODE_PATTERN, Rule::unique('bins', 'code')->ignore($bin)],
             'name' => ['required', 'string', 'max:255'],
             'waste_type' => ['sometimes', 'required', Rule::in(Bin::WASTE_TYPES)],
             'zone_id' => ['nullable', 'integer', Rule::exists(Zone::class, 'id')],

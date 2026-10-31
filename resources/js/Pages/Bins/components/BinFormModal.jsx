@@ -5,17 +5,17 @@ import { WASTE_TYPES } from '../../../Components/Bins/status';
 import { FormField, Select, TextInput } from '../../../Components/ui/Form';
 import Modal from '../../../Components/ui/Modal';
 
-export default function BinFormModal({ open, bin, zones = [], onClose }) {
-    const form = useForm(blank(bin));
+export default function BinFormModal({ open, bin, initialCode = '', zones = [], onClose }) {
+    const form = useForm(blank(bin, initialCode));
 
     useEffect(() => {
         if (open) {
-            form.setDefaults(blank(bin));
+            form.setDefaults(blank(bin, initialCode));
             form.reset();
             form.clearErrors();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [open, bin?.id]);
+    }, [open, bin?.id, initialCode]);
 
     const submit = (e) => {
         e.preventDefault();
@@ -28,7 +28,7 @@ export default function BinFormModal({ open, bin, zones = [], onClose }) {
             open={open}
             onClose={onClose}
             title={bin ? `Edit ${bin.name}` : 'Add bin'}
-            description={bin ? null : 'Bins also add themselves the first time their device reports. Add one here to name it in advance.'}
+            description={bin ? null : 'Readings are only saved for bins added here. Devices reporting under an unknown code are listed on this page to add.'}
             footer={
                 <>
                     <Button variant="secondary" onClick={onClose}>
@@ -90,10 +90,10 @@ export default function BinFormModal({ open, bin, zones = [], onClose }) {
     );
 }
 
-function blank(bin) {
+function blank(bin, initialCode = '') {
     return {
         name: bin?.name ?? '',
-        code: bin?.code ?? '',
+        code: bin?.code ?? initialCode,
         waste_type: bin?.wasteType ?? 'general',
         zone_id: bin?.zoneId ?? null,
         address: bin?.address ?? '',

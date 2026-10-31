@@ -11,7 +11,7 @@ const iso = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padSt
 
 export default function Export({ datasets, counts, firstDate, timezone }) {
     const today = iso(new Date());
-    const [dataset, setDataset] = useState('bin_readings');
+    const [dataset, setDataset] = useState(datasets[0]?.key);
     const [from, setFrom] = useState(firstDate ?? iso(new Date(Date.now() - 6 * 86400000)));
     const [to, setTo] = useState(today);
 

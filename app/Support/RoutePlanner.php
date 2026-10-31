@@ -17,6 +17,12 @@ class RoutePlanner
     public const MAPS_WAYPOINTS = 9;
 
     /**
+     * The most stops planned in one round. Planning grows with the cube of the stop count, so
+     * this keeps a request to a fraction of a second; callers plan the fullest bins first.
+     */
+    public const MAX_STOPS = 100;
+
+    /**
      * Great-circle distance between two points in metres.
      */
     public static function metres(float $lat1, float $lng1, float $lat2, float $lng2): float
@@ -30,7 +36,8 @@ class RoutePlanner
 
     /**
      * The visiting order for the stops. With a start the route leaves from it (and comes back
-     * when asked); without one it begins wherever gives the shortest path.
+     * when asked); without one it begins at whichever outlying stop gives the shortest path.
+     * Only the first MAX_STOPS stops are planned.
      *
      * @param  array{0: float, 1: float}|null  $start  [latitude, longitude]
      * @param  list<array{0: float, 1: float}>  $stops  [latitude, longitude] each
@@ -43,6 +50,7 @@ class RoutePlanner
         }
 
         // Node 0 is the start when there is one; stops follow.
+        $stops = array_slice($stops, 0, self::MAX_STOPS);
         $nodes = $start ? [$start, ...$stops] : $stops;
         $offset = $start ? 1 : 0;
         $closed = $start !== null && $returnToStart;
@@ -50,7 +58,7 @@ class RoutePlanner
 
         $sequence = $start
             ? $this->nearestNeighbour($distance, 0)
-            : collect(array_keys($nodes))
+            : collect($this->outlying($nodes))
                 ->map(fn (int $first) => $this->nearestNeighbour($distance, $first))
                 ->sortBy(fn (array $route) => $this->length($route, $distance, false))
                 ->first();
@@ -120,6 +128,26 @@ class RoutePlanner
         }
 
         return $matrix;
+    }
+
+    /**
+     * The furthest stops north, south, east, west and along both diagonals: at most eight places
+     * to try starting from, since a short open path begins at its edge, not in the middle.
+     *
+     * @param  list<array{0: float, 1: float}>  $nodes
+     * @return list<int>
+     */
+    protected function outlying(array $nodes): array
+    {
+        $candidates = [];
+
+        foreach ([fn (array $p) => $p[0], fn (array $p) => $p[1], fn (array $p) => $p[0] + $p[1], fn (array $p) => $p[0] - $p[1]] as $axis) {
+            $values = array_map($axis, $nodes);
+            $candidates[] = array_search(min($values), $values, true);
+            $candidates[] = array_search(max($values), $values, true);
+        }
+
+        return array_values(array_unique($candidates));
     }
 
     /**

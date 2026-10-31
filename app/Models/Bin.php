@@ -41,6 +41,17 @@ class Bin extends Model
     public const WASTE_TYPES = [self::WASTE_GENERAL, self::WASTE_RECYCLING, self::WASTE_ORGANIC, self::WASTE_GLASS];
 
     /**
+     * Device codes are part of the MQTT topic: letters, numbers, dashes and underscores only.
+     */
+    public const CODE_PATTERN = '/^[A-Za-z0-9_-]{1,64}$/';
+
+    /**
+     * The stored fill is the median of this many latest readings, so one bad echo (an open lid
+     * or a hand over the sensor) neither counts as an emptying nor flips the full alert.
+     */
+    public const FILL_SMOOTHING_READINGS = 3;
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -80,12 +91,35 @@ class Bin extends Model
         return $this->belongsTo(Zone::class);
     }
 
-    /**
-     * Find a bin by the code its device publishes under, registering it on first sight.
-     */
-    public static function register(string $code): self
+    public static function isValidCode(string $code): bool
     {
-        return static::firstOrCreate(['code' => $code], ['name' => $code]);
+        return preg_match(self::CODE_PATTERN, $code) === 1;
+    }
+
+    /**
+     * The bin a device publishes for. Unknown codes are never registered automatically, since
+     * anyone who can reach the broker could otherwise create bins; an admin adds them.
+     */
+    public static function forDevice(string $code): ?self
+    {
+        return self::isValidCode($code) ? static::firstWhere('code', $code) : null;
+    }
+
+    /**
+     * The median of the latest fill readings, oldest first; with an even count the lower middle,
+     * so an unconfirmed jump never reads as fuller than the bin is.
+     *
+     * @param  list<int>  $fills
+     */
+    public static function smoothedFill(array $fills): ?int
+    {
+        if ($fills === []) {
+            return null;
+        }
+
+        sort($fills);
+
+        return $fills[intdiv(count($fills) - 1, 2)];
     }
 
     /**

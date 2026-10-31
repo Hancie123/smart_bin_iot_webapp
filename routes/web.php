@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
     Route::get('login', [AuthenticatedSessionController::class, 'create'])->name('login');
-    Route::post('login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:5,1');
+    Route::post('login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:login');
 });
 
 Route::middleware('auth')->group(function () {
@@ -30,11 +30,11 @@ Route::middleware('auth')->group(function () {
     Route::get('routes', [RouteController::class, 'index'])->name('routes.index');
     Route::get('collections', [CollectionController::class, 'index'])->name('collections.index');
     Route::get('reports/daily/{date?}', [ReportController::class, 'daily'])->name('reports.daily');
-    Route::get('export', [ExportController::class, 'index'])->name('export.index');
-    Route::get('export/download', [ExportController::class, 'download'])->name('export.download');
 
     Route::middleware('role:admin,driver')->group(function () {
         Route::get('today', TodayController::class)->name('today');
+        Route::get('export', [ExportController::class, 'index'])->name('export.index');
+        Route::get('export/download', [ExportController::class, 'download'])->name('export.download');
         Route::post('bins/{bin}/collections', [CollectionController::class, 'store'])->name('bins.collections.store');
         Route::post('alerts/acknowledge-all', [AlertController::class, 'acknowledgeAll'])->name('alerts.acknowledge-all');
         Route::post('alerts/{alert}/acknowledge', [AlertController::class, 'acknowledge'])->name('alerts.acknowledge');

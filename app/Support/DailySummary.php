@@ -10,8 +10,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
- * One local day of bins at a glance: how full each got, how often it was emptied, odour, and
- * alerts. Shared by the Daily summary page, the morning email and the Telegram digest.
+ * One local day of bins at a glance: how full each got, how often it was emptied (from the
+ * collection log, so the two always agree), odour, and alerts. Shared by the Daily summary
+ * page, the morning email and the Telegram digest.
  */
 class DailySummary
 {
@@ -26,13 +27,15 @@ class DailySummary
         $now = CarbonImmutable::now();
         $until = $end->lt($now) ? $end : $now;
 
-        $readings = BinReading::whereBetween('time', [$start->utc(), $until->utc()])
-            ->orderBy('time')
-            ->get(['bin_id', 'time', 'fill_percent', 'temperature', 'gas_ppm'])
-            ->groupBy('bin_id');
+        $window = [$start->utc(), $until->utc()];
+        $days = $this->readingStats($window);
+        $emptied = BinCollection::whereBetween('collected_at', $window)
+            ->groupBy('bin_id')
+            ->selectRaw('bin_id, count(*) AS emptied')
+            ->pluck('emptied', 'bin_id');
 
         $bins = Bin::with('zone:id,name')->orderBy('name')->get()
-            ->map(fn (Bin $bin) => $this->binDay($bin, $readings->get($bin->id, collect())))
+            ->map(fn (Bin $bin) => $this->binDay($bin, $days[$bin->id] ?? null, (int) ($emptied[$bin->id] ?? 0)))
             ->sortByDesc(fn ($bin) => $bin['maxFill'] ?? -1)
             ->values();
 
@@ -65,25 +68,47 @@ class DailySummary
     }
 
     /**
-     * @param  Collection<int, BinReading>  $readings
+     * Each bin's readings over the window, summed up in the database so a busy day never loads
+     * its readings into PHP.
+     *
+     * @param  array{0: CarbonImmutable, 1: CarbonImmutable}  $window
+     * @return array<int, array{readings: int, maxFill: ?int, lastFill: ?int, maxGas: ?float, avgTemperature: ?float}>
+     */
+    protected function readingStats(array $window): array
+    {
+        $lastFills = BinReading::query()
+            ->joinSub(
+                BinReading::whereBetween('time', $window)->whereNotNull('fill_percent')->groupBy('bin_id')->selectRaw('bin_id, max(time) AS last_time'),
+                'latest',
+                fn ($join) => $join->on('bin_readings.bin_id', '=', 'latest.bin_id')->on('bin_readings.time', '=', 'latest.last_time'),
+            )
+            ->whereNotNull('bin_readings.fill_percent')
+            ->pluck('bin_readings.fill_percent', 'bin_readings.bin_id');
+
+        return BinReading::whereBetween('time', $window)
+            ->groupBy('bin_id')
+            ->selectRaw('bin_id, count(*) AS readings, max(fill_percent) AS max_fill, max(gas_ppm) AS max_gas, avg(temperature) AS avg_temperature')
+            ->toBase()
+            ->get()
+            ->mapWithKeys(fn (object $row) => [$row->bin_id => [
+                'readings' => (int) $row->readings,
+                'maxFill' => $row->max_fill === null ? null : (int) $row->max_fill,
+                'lastFill' => isset($lastFills[$row->bin_id]) ? (int) $lastFills[$row->bin_id] : null,
+                'maxGas' => $row->max_gas === null ? null : round((float) $row->max_gas),
+                'avgTemperature' => $row->avg_temperature === null ? null : round((float) $row->avg_temperature, 1),
+            ]])
+            ->all();
+    }
+
+    /**
+     * @param  array{readings: int, maxFill: ?int, lastFill: ?int, maxGas: ?float, avgTemperature: ?float}|null  $day
      * @return array<string, mixed>
      */
-    protected function binDay(Bin $bin, $readings): array
+    protected function binDay(Bin $bin, ?array $day, int $emptied): array
     {
-        $fills = $readings->pluck('fill_percent')->filter(fn ($fill) => $fill !== null)->values();
-        $gas = $readings->pluck('gas_ppm')->filter(fn ($value) => $value !== null);
-        $temperatures = $readings->pluck('temperature')->filter(fn ($value) => $value !== null);
-
-        $emptied = 0;
-        for ($i = 1; $i < $fills->count(); $i++) {
-            if ($fills[$i - 1] - $fills[$i] >= BinCollection::EMPTIED_DROP_PERCENT) {
-                $emptied++;
-            }
-        }
-
-        $maxFill = $fills->max();
-        $maxGas = $gas->isEmpty() ? null : round((float) $gas->max());
-        $avgTemperature = $temperatures->isEmpty() ? null : round((float) $temperatures->avg(), 1);
+        $maxFill = $day['maxFill'] ?? null;
+        $maxGas = $day['maxGas'] ?? null;
+        $avgTemperature = $day['avgTemperature'] ?? null;
 
         return [
             'id' => $bin->id,
@@ -91,9 +116,9 @@ class DailySummary
             'code' => $bin->code,
             'wasteType' => $bin->waste_type,
             'zoneName' => $bin->zone?->name,
-            'readings' => $readings->count(),
+            'readings' => $day['readings'] ?? 0,
             'maxFill' => $maxFill,
-            'lastFill' => $fills->last(),
+            'lastFill' => $day['lastFill'] ?? null,
             'reachedFull' => Bin::fillLevel($maxFill) === Bin::FILL_FULL,
             'emptied' => $emptied,
             'maxGas' => $maxGas,

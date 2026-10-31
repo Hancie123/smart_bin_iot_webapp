@@ -40,6 +40,16 @@ class RoutePlannerTest extends TestCase
         $this->assertSame(0.0, $plan['returnMetres']);
     }
 
+    public function test_a_large_round_without_a_depot_is_capped_and_still_starts_at_an_end(): void
+    {
+        $stops = array_map(fn (int $i) => [0, $i / 1000], range(RoutePlanner::MAX_STOPS + 49, 0));
+
+        $plan = (new RoutePlanner)->plan(null, $stops);
+
+        $this->assertCount(RoutePlanner::MAX_STOPS, $plan['order']);
+        $this->assertContains($plan['order'][0], [0, RoutePlanner::MAX_STOPS - 1], 'Starts at one end of the line');
+    }
+
     public function test_google_maps_links_are_split_to_fit_the_waypoint_limit(): void
     {
         $points = array_map(fn (int $i) => [0, $i / 100], range(0, 11));

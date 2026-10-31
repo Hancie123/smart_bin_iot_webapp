@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Console\Commands\MqttListen;
 use App\Models\Alert;
 use App\Models\Bin;
+use App\Models\BinCollection;
 use App\Models\BinReading;
 use App\Models\User;
 use App\Support\AlertEngine;
@@ -148,7 +149,7 @@ class BinTest extends TestCase
         $this->assertModelExists($bin);
     }
 
-    public function test_daily_summary_counts_emptying_and_bins_that_reached_full(): void
+    public function test_daily_summary_counts_emptying_from_the_collection_log_and_bins_that_reached_full(): void
     {
         $bin = Bin::factory()->create(['name' => 'Market Street']);
         $day = now()->subDay()->startOfDay();
@@ -156,6 +157,10 @@ class BinTest extends TestCase
         foreach ([[8, 40], [10, 95], [11, 10], [15, 60], [16, 20]] as [$hour, $fill]) {
             BinReading::factory()->for($bin)->create(['time' => $day->copy()->setHour($hour), 'fill_percent' => $fill, 'gas_ppm' => 300]);
         }
+        foreach ([11, 16] as $hour) {
+            BinCollection::factory()->for($bin)->create(['collected_at' => $day->copy()->setHour($hour)]);
+        }
+        BinCollection::factory()->for($bin)->create(['collected_at' => $day->copy()->addDay()->setHour(9)]);
 
         $summary = app(DailySummary::class)->for($day->toImmutable());
 

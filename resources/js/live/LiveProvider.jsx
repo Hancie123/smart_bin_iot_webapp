@@ -1,4 +1,4 @@
-import { router, usePoll } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useToast } from '../Components/ui/Toaster';
 import { createEcho } from './echo';
@@ -10,23 +10,40 @@ export const useLive = () => useContext(LiveContext);
 // Page data (charts, tiles) refreshes at most this often, matching the DHT22's 3-second publish rate.
 export const REFRESH_MS = 3000;
 
+// Props that change when a bin reports, per page. Only these are reloaded, so forecasts' week
+// averages, zones and the like are not rebuilt for every open tab on every reading. Pages not
+// listed only refresh the collector status.
+const ROUND = ['stops', 'unlocated', 'deferred', 'totalMetres', 'returnMetres', 'mapsLinks'];
+const READING_PROPS = {
+    Dashboard: ['generatedAt', 'bins'],
+    Bins: ['generatedAt', 'bins'],
+    'Bins/Show': ['generatedAt', 'bin', 'history', 'collections'],
+    Routes: ROUND,
+    Today: [...ROUND, 'emptied'],
+};
+const ALERT_PROPS = ['alertCount', 'openAlerts', 'alerts', 'counts'];
+
 /**
  * Real-time layer for the signed-in app: listens on the private `smart_bin` channel, refreshes
- * the current page's data when readings arrive, and surfaces new alerts as toasts and browser
- * notifications. While the socket is down, pages fall back to polling at the same interval.
+ * the current page's changing data when readings arrive, and surfaces new alerts as toasts and
+ * browser notifications. While the socket is down, pages fall back to polling at the same interval.
  */
 export default function LiveProvider({ children }) {
     const toast = useToast();
+    const { component } = usePage();
     const [connected, setConnected] = useState(false);
     const [recent, setRecent] = useState([]);
     const reloadTimer = useRef(null);
     const lastReload = useRef(0);
+    const pageComponent = useRef(component);
+    pageComponent.current = component;
 
     // Fallback polling only while there is no live connection.
-    const poll = usePoll(REFRESH_MS, {}, { autoStart: false });
     useEffect(() => {
-        connected ? poll.stop() : poll.start();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        if (connected) return;
+
+        const timer = setInterval(() => reloadReadings(pageComponent.current), REFRESH_MS);
+        return () => clearInterval(timer);
     }, [connected]);
 
     useEffect(() => {
@@ -41,7 +58,7 @@ export default function LiveProvider({ children }) {
             reloadTimer.current = setTimeout(() => {
                 reloadTimer.current = null;
                 lastReload.current = Date.now();
-                router.reload({ async: true });
+                reloadReadings(pageComponent.current);
             }, wait);
         };
 
@@ -58,9 +75,9 @@ export default function LiveProvider({ children }) {
             .listen('.alert.raised', (alert) => {
                 toast({ title: alert.title, message: alert.message, severity: alert.severity, duration: 12000 });
                 notifyDesktop(alert);
-                router.reload({ async: true });
+                router.reload({ only: ALERT_PROPS, async: true });
             })
-            .listen('.alerts.changed', () => router.reload({ only: ['alertCount', 'openAlerts', 'alerts', 'counts'], async: true }));
+            .listen('.alerts.changed', () => router.reload({ only: ALERT_PROPS, async: true }));
 
         return () => {
             clearTimeout(reloadTimer.current);
@@ -71,6 +88,10 @@ export default function LiveProvider({ children }) {
     }, [toast]);
 
     return <LiveContext.Provider value={{ connected, recent }}>{children}</LiveContext.Provider>;
+}
+
+function reloadReadings(component) {
+    router.reload({ only: [...(READING_PROPS[component] ?? []), 'collector'], async: true });
 }
 
 function notifyDesktop(alert) {

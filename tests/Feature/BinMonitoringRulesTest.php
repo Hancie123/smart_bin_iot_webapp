@@ -132,6 +132,28 @@ class BinMonitoringRulesTest extends TestCase
         $this->assertStringContainsString('filling at 5% an hour', Alert::where('rule', 'bin_filling')->value('message'));
     }
 
+    public function test_an_alert_resolved_by_hand_stays_quiet_until_its_condition_clears(): void
+    {
+        $bin = Bin::factory()->reporting(fillPercent: 95)->create();
+        app(AlertEngine::class)->run();
+        $alert = Alert::where('rule', 'bin_full')->firstOrFail();
+
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_DRIVER]))
+            ->post(route('alerts.resolve', $alert))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame([], $this->openRules($bin), 'Still full, but not raised again');
+        $this->assertSame(1, Alert::where('rule', 'bin_full')->count());
+
+        $bin->update(['fill_percent' => 10]);
+        $this->assertSame([], $this->openRules($bin));
+        $this->assertNotNull($alert->fresh()->condition_cleared_at);
+
+        $bin->update(['fill_percent' => 96]);
+        $this->assertSame(['bin_full'], $this->openRules($bin), 'Full again after being emptied is a new alert');
+        $this->assertSame(2, Alert::where('rule', 'bin_full')->count());
+    }
+
     public function test_a_zone_alert_goes_to_the_zone_team_as_well_as_the_main_recipients(): void
     {
         Notification::fake();

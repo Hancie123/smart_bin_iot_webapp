@@ -12,9 +12,9 @@ import AppLayout from '../../Layouts/AppLayout';
 /**
  * A driver's screen: today's bins in driving order, each with a button to mark it emptied.
  */
-export default function Today({ zone, type, wasteTypes, threshold, emptied, start, returnToStart, stops, unlocated, totalMetres, returnMetres, mapsLinks }) {
+export default function Today({ zone, type, wasteTypes, threshold, emptied, start, returnToStart, stops, unlocated, deferred = 0, totalMetres, returnMetres, mapsLinks }) {
     const summary = roundSummary(totalMetres, stops.length);
-    const remaining = stops.length + unlocated.length;
+    const remaining = stops.length + unlocated.length + deferred;
 
     return (
         <>
@@ -52,7 +52,10 @@ export default function Today({ zone, type, wasteTypes, threshold, emptied, star
                 </div>
 
                 <section aria-label="Today" className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-3">
-                    <StatTile icon="trash" label="To empty" value={remaining} detail={unlocated.length ? `${unlocated.length} without GPS` : 'All on the route'} />
+                    <StatTile icon="trash" label="To empty" value={remaining} detail={
+                            [deferred > 0 && `${deferred} for a second round`, unlocated.length > 0 && `${unlocated.length} without GPS`].filter(Boolean).join(' · ') || 'All on the route'
+                        }
+                    />
                     <StatTile icon="check" label="Emptied today" value={emptied.length} detail={emptied.length ? `Last at ${formatDateTime(emptied[0].collectedAt)}` : 'None yet'} />
                     <StatTile icon="route" label="Round" value={summary.distance} detail={`About ${summary.time}`} />
                 </section>

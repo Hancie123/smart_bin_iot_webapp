@@ -48,11 +48,15 @@ class CollectionController extends Controller
     }
 
     /**
-     * A driver marks a bin emptied: the proof the work was done.
+     * A driver marks a bin emptied: the proof the work was done. A driver with a zone may only
+     * mark that zone's bins; admins and drivers without a zone may mark any.
      */
     public function store(Request $request, Bin $bin): RedirectResponse
     {
-        $collection = BinCollection::markByDriver($bin, $request->user());
+        $user = $request->user();
+        abort_if(! $user->isAdmin() && $user->zone_id !== null && $bin->zone_id !== $user->zone_id, 403, 'This bin is not in your zone.');
+
+        $collection = BinCollection::markByDriver($bin, $user);
         Audit::log('bin.emptied', "Marked {$bin->name} ({$bin->code}) emptied", ['bin_id' => $bin->id, 'collection_id' => $collection->id]);
 
         return back()->with('success', "{$bin->name} marked emptied.");

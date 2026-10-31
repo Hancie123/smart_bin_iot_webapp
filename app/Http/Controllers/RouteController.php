@@ -90,6 +90,8 @@ class RouteController extends Controller
     /**
      * The planned round for the given bins: stops in driving order with the distance of each
      * leg, bins that cannot be routed for lack of a location, totals and Google Maps links.
+     * Past the planner's stop limit the fullest bins go on this round and the rest are only
+     * counted, for the next one.
      *
      * @param  Collection<int, Bin>  $bins
      * @param  array{latitude: float, longitude: float, label: string}|null  $start
@@ -99,7 +101,10 @@ class RouteController extends Controller
     public static function round(RoutePlanner $planner, Collection $bins, ?array $start, bool $returnToStart, array $forecasts): array
     {
         [$located, $unlocated] = $bins->partition(fn (Bin $bin) => $bin->latitude !== null && $bin->longitude !== null);
-        $located = $located->values();
+        $deferred = max(0, $located->count() - RoutePlanner::MAX_STOPS);
+        $located = $deferred > 0
+            ? $located->sortByDesc('fill_percent')->take(RoutePlanner::MAX_STOPS)->values()
+            : $located->values();
 
         $plan = $planner->plan(
             $start ? [$start['latitude'], $start['longitude']] : null,
@@ -124,6 +129,7 @@ class RouteController extends Controller
             'returnToStart' => $start !== null && $returnToStart,
             'stops' => $stops->all(),
             'unlocated' => $unlocated->map(fn (Bin $bin) => BinController::present($bin, $forecasts))->values()->all(),
+            'deferred' => $deferred,
             'totalMetres' => (int) round($plan['totalMetres']),
             'returnMetres' => (int) round($plan['returnMetres']),
             'mapsLinks' => RoutePlanner::mapsLinks($points),
