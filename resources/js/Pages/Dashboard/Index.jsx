@@ -9,7 +9,7 @@ import BinsOverview from './components/BinsOverview';
 import OpenAlerts from './components/OpenAlerts';
 import StatusOverview from './components/StatusOverview';
 
-export default function Dashboard({ generatedAt, bins, openAlerts }) {
+export default function Dashboard({ generatedAt, bins, weekAverages, openAlerts }) {
     const { auth } = usePage().props;
     const loading = useLiveData();
     const now = new Date(generatedAt).getTime();
@@ -17,6 +17,7 @@ export default function Dashboard({ generatedAt, bins, openAlerts }) {
     const withFill = bins.filter((b) => b.fillPercent !== null);
     const averageFill = withFill.length ? Math.round(withFill.reduce((sum, b) => sum + b.fillPercent, 0) / withFill.length) : null;
     const nearlyFull = bins.filter((b) => b.fillLevel === 'nearly_full');
+    const fillingSoon = bins.filter((b) => b.online && b.fillLevel !== 'full' && b.hoursToFull !== null && b.hoursToFull <= 24);
     const smelly = bins.filter((b) => b.odourLevel === 'strong');
     const moderate = bins.filter((b) => b.odourLevel === 'moderate');
     const temperatures = bins.filter((b) => b.temperature !== null);
@@ -34,10 +35,11 @@ export default function Dashboard({ generatedAt, bins, openAlerts }) {
                 <section aria-label="Key measures" className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:gap-5 xl:grid-cols-4">
                     <StatTile icon="trash" label="Average fill" value={averageFill === null ? '—' : `${averageFill}%`} detail={`Across ${withFill.length} bin${withFill.length === 1 ? '' : 's'}`} />
                     <StatTile
-                        icon="alert"
-                        label="Nearly full"
-                        value={nearlyFull.length}
-                        detail={nearlyFull.length ? nearlyFull.map((b) => b.name).join(', ') : 'None close to full'}
+                        icon="clock"
+                        label="Full within 24 h"
+                        value={fillingSoon.length}
+                        status={nearlyFull.length > 0 && <StatusBadge status="warning">{nearlyFull.length} nearly full</StatusBadge>}
+                        detail={fillingSoon.length ? fillingSoon.map((b) => b.name).join(', ') : 'None filling fast'}
                     />
                     <StatTile
                         icon="droplet"
@@ -54,7 +56,7 @@ export default function Dashboard({ generatedAt, bins, openAlerts }) {
                     />
                 </section>
 
-                <BinsOverview bins={bins} />
+                <BinsOverview bins={bins} weekAverages={weekAverages} />
 
                 <OpenAlerts alerts={openAlerts} />
             </div>

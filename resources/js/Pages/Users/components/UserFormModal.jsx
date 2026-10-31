@@ -6,11 +6,11 @@ import Modal from '../../../Components/ui/Modal';
 
 export const ROLE_INFO = {
     admin: { label: 'Admin', description: 'Everything, including users, settings and the audit log.' },
-    carer: { label: 'Carer', description: 'Views all monitoring and acknowledges or resolves alerts.' },
+    driver: { label: 'Driver', description: 'Sees their bins for today, marks them emptied, and acknowledges or resolves alerts.' },
     family: { label: 'Family member', description: 'Views monitoring and reports only.' },
 };
 
-export default function UserFormModal({ open, user, roles, onClose }) {
+export default function UserFormModal({ open, user, roles, zones, onClose }) {
     const form = useForm(blank(user));
 
     useEffect(() => {
@@ -69,6 +69,18 @@ export default function UserFormModal({ open, user, roles, onClose }) {
                         ))}
                     </Select>
                 </FormField>
+                {form.data.role === 'driver' && (
+                    <FormField label="Zone" htmlFor="user-zone" hint="The driver's Today screen shows this zone's bins. No zone means every bin." error={form.errors.zone_id}>
+                        <Select id="user-zone" value={form.data.zone_id ?? ''} onChange={(e) => form.setData('zone_id', e.target.value || null)}>
+                            <option value="">Every zone</option>
+                            {zones.map((zone) => (
+                                <option key={zone.id} value={zone.id}>
+                                    {zone.name}
+                                </option>
+                            ))}
+                        </Select>
+                    </FormField>
+                )}
                 <FormField
                     label={user ? 'New password' : 'Password'}
                     htmlFor="user-password"
@@ -91,5 +103,5 @@ export default function UserFormModal({ open, user, roles, onClose }) {
 }
 
 function blank(user) {
-    return { name: user?.name ?? '', email: user?.email ?? '', role: user?.role ?? 'carer', password: '' };
+    return { name: user?.name ?? '', email: user?.email ?? '', role: user?.role ?? 'driver', zone_id: user?.zoneId ?? null, password: '' };
 }

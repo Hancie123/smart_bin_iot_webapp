@@ -20,9 +20,24 @@ const SECTIONS = [
             'odour_moderate_ppm',
             'odour_strong_ppm',
             'odour_hot_temperature',
+            'organic_odour_moderate_ppm',
+            'organic_odour_strong_ppm',
+            'odour_stale_hours',
+            'fire_temperature',
+            'fire_temperature_rise',
+            'forecast_alert_hours',
+            'battery_low_percent',
+            'bin_moved_metres',
             'bin_offline_minutes',
             'listener_offline_minutes',
         ],
+    },
+    {
+        id: 'routes',
+        label: 'Collection routes',
+        icon: 'route',
+        description: 'Where rounds start and finish, and how full a bin must be to be picked up.',
+        fields: ['route_fill_threshold', 'depot_name', 'depot_latitude', 'depot_longitude'],
     },
     {
         id: 'time',
@@ -125,6 +140,27 @@ export default function Settings({ values, timezones }) {
                     step="0.5"
                     hint="At or above this, a moderate odour counts as strong."
                 />
+                <NumberField form={form} name="organic_odour_moderate_ppm" label="Organic: moderate odour from" unit="ppm gas" />
+                <NumberField form={form} name="organic_odour_strong_ppm" label="Organic: strong odour from" unit="ppm gas" hint="Food and garden waste smells sooner." />
+                <NumberField
+                    form={form}
+                    name="odour_stale_hours"
+                    label="Stale after"
+                    unit="hours since emptied"
+                    hint="After this, a moderate odour counts as strong. Age weighs double for organic bins."
+                />
+                <NumberField form={form} name="forecast_alert_hours" label="Warn before full" unit="hours ahead" hint="From each bin's fill trend over the last two days." />
+                <NumberField form={form} name="fire_temperature" label="Fire risk from" unit="°C" step="0.5" hint="With a gas spike, raises a critical fire alert." />
+                <NumberField
+                    form={form}
+                    name="fire_temperature_rise"
+                    label="Or a rise of"
+                    unit="°C in 30 min"
+                    step="0.5"
+                    hint="A sudden rise with a gas spike is also a fire risk."
+                />
+                <NumberField form={form} name="battery_low_percent" label="Low battery at" unit="% or less" />
+                <NumberField form={form} name="bin_moved_metres" label="Bin moved after" unit="metres from home" hint="Possible theft or misplacement." />
                 <NumberField form={form} name="bin_offline_minutes" label="Bin offline after" unit="minutes silent" />
                 <NumberField form={form} name="listener_offline_minutes" label="Collector stopped after" unit="minutes silent" />
             </>
@@ -183,6 +219,25 @@ export default function Settings({ values, timezones }) {
                 </FormField>
                 <FormField label="Email recipients" htmlFor="daily_report_emails" error={errors.daily_report_emails || firstError(errors, 'daily_report_emails.')}>
                     <EmailListInput id="daily_report_emails" value={data.daily_report_emails} onChange={(v) => setData('daily_report_emails', v)} />
+                </FormField>
+            </>
+        ),
+        routes: (
+            <>
+                <NumberField form={form} name="route_fill_threshold" label="Collect bins from" unit="% full" hint="The default on the Routes and Today screens." />
+                <FormField label="Depot name" htmlFor="depot_name" error={errors.depot_name}>
+                    <TextInput id="depot_name" value={data.depot_name ?? ''} onChange={(e) => setData('depot_name', e.target.value)} placeholder="e.g. Municipal yard" />
+                </FormField>
+                <FormField label="Depot latitude" htmlFor="depot_latitude" error={errors.depot_latitude}>
+                    <TextInput id="depot_latitude" type="number" step="any" value={data.depot_latitude ?? ''} onChange={(e) => setData('depot_latitude', e.target.value)} />
+                </FormField>
+                <FormField
+                    label="Depot longitude"
+                    htmlFor="depot_longitude"
+                    hint="Right-click the depot in Google Maps to copy its coordinates."
+                    error={errors.depot_longitude}
+                >
+                    <TextInput id="depot_longitude" type="number" step="any" value={data.depot_longitude ?? ''} onChange={(e) => setData('depot_longitude', e.target.value)} />
                 </FormField>
             </>
         ),

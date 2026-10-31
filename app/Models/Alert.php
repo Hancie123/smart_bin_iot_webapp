@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['rule', 'severity', 'dedupe_key', 'title', 'message', 'data', 'triggered_at'])]
+#[Fillable(['rule', 'severity', 'dedupe_key', 'bin_id', 'title', 'message', 'data', 'triggered_at'])]
 class Alert extends Model
 {
     public const SEVERITY_INFO = 'info';
@@ -32,6 +32,11 @@ class Alert extends Model
             'resolved_at' => 'datetime',
             'notified_at' => 'datetime',
         ];
+    }
+
+    public function bin(): BelongsTo
+    {
+        return $this->belongsTo(Bin::class);
     }
 
     public function acknowledgedBy(): BelongsTo

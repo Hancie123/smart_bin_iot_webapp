@@ -1,6 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { FILL_LEVELS, FillBar, ODOUR_LEVELS, OdourBadge, formatCoordinates, hasLocation, mapsUrl } from '../../../Components/Bins/status';
+import { FILL_LEVELS, FillBar, HealthBadges, ODOUR_LEVELS, OdourBadge, WASTE_TYPES, WasteTypeTag, forecastText, formatCoordinates, hasLocation, mapsUrl } from '../../../Components/Bins/status';
 import StatusBadge from '../../../Components/Dashboard/StatusBadge';
 import { formatDateTime, timeAgo } from '../../../Components/Dashboard/time';
 import Icon from '../../../Components/Icon';
@@ -8,7 +8,7 @@ import Icon from '../../../Components/Icon';
 const COLUMNS = ['Bin', 'Fill level', 'Odour', 'Location', 'Last seen'];
 
 /**
- * Every bin, fullest first, searchable by name, code, address or status.
+ * Every bin, fullest first, searchable by name, code, address, zone, waste type or status.
  */
 export default function BinTable({ bins, now, onEdit }) {
     const { auth } = usePage().props;
@@ -18,7 +18,7 @@ export default function BinTable({ bins, now, onEdit }) {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     const shown = bins
         .filter((b) => {
-            const text = [b.name, b.code, b.address, FILL_LEVELS[b.fillLevel]?.label, ODOUR_LEVELS[b.odourLevel]?.label, b.online ? 'online' : 'offline']
+            const text = [b.name, b.code, b.address, b.zoneName, WASTE_TYPES[b.wasteType]?.label, FILL_LEVELS[b.fillLevel]?.label, ODOUR_LEVELS[b.odourLevel]?.label, b.online ? 'online' : 'offline']
                 .filter(Boolean)
                 .join(' ')
                 .toLowerCase();
@@ -49,7 +49,7 @@ export default function BinTable({ bins, now, onEdit }) {
                             type="search"
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
-                            placeholder="Search name, code, address or status"
+                            placeholder="Search name, code, zone, address or status"
                             className="h-9 w-full rounded-md border border-hairline bg-surface pr-3 pl-8.5 text-sm text-ink outline-none placeholder:text-muted focus:border-[var(--accent)]"
                         />
                     </label>
@@ -100,12 +100,21 @@ export default function BinTable({ bins, now, onEdit }) {
                                                 </span>
                                                 <span className="min-w-0">
                                                     <span className="block truncate font-medium text-ink group-hover:underline">{bin.name}</span>
-                                                    <span className="mt-0.5 block font-mono text-xs text-muted">{bin.code}</span>
+                                                    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                                                        <span className="font-mono">{bin.code}</span>
+                                                        <WasteTypeTag type={bin.wasteType} />
+                                                        {bin.zoneName && <span>{bin.zoneName}</span>}
+                                                    </span>
                                                 </span>
                                             </Link>
                                         </td>
                                         <td className="px-4 py-2.5">
                                             <FillBar bin={bin} />
+                                            {bin.online && bin.fillLevel !== 'full' && forecastText(bin, now) && (
+                                                <p className="mt-1 text-xs text-muted" title={`Filling at ${bin.fillRate}% an hour`}>
+                                                    {forecastText(bin, now)}
+                                                </p>
+                                            )}
                                         </td>
                                         <td className="px-4 py-2.5">
                                             <OdourBadge level={bin.odourLevel} />
@@ -144,6 +153,9 @@ export default function BinTable({ bins, now, onEdit }) {
                                                             <StatusBadge status="critical">Offline</StatusBadge>
                                                         )}
                                                     </p>
+                                                    <div className="mt-0.5">
+                                                        <HealthBadges bin={bin} />
+                                                    </div>
                                                 </>
                                             ) : (
                                                 <span className="text-muted">Never</span>

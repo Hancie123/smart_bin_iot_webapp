@@ -6,6 +6,7 @@ import AppLayout from '../../../Layouts/AppLayout';
 import AlertsSection from './components/AlertsSection';
 import BinsSection from './components/BinsSection';
 import ReportStat from './components/ReportStat';
+import ZonesSection from './components/ZonesSection';
 
 export default function DailyReport({ summary, previousDate, nextDate, reportEnabled, reportTime }) {
     const { auth } = usePage().props;
@@ -59,6 +60,8 @@ export default function DailyReport({ summary, previousDate, nextDate, reportEna
                         detail={summary.alerts.length ? `${summary.alerts.filter((a) => !a.resolved).length} still open` : 'None raised'}
                     />
                 </section>
+
+                <ZonesSection zones={summary.zones} />
 
                 <BinsSection bins={summary.bins} />
 

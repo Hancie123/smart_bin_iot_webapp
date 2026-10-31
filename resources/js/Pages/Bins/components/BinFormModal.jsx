@@ -1,10 +1,11 @@
 import { useForm } from '@inertiajs/react';
 import { useEffect } from 'react';
 import Button from '../../../Components/ui/Button';
-import { FormField, TextInput } from '../../../Components/ui/Form';
+import { WASTE_TYPES } from '../../../Components/Bins/status';
+import { FormField, Select, TextInput } from '../../../Components/ui/Form';
 import Modal from '../../../Components/ui/Modal';
 
-export default function BinFormModal({ open, bin, onClose }) {
+export default function BinFormModal({ open, bin, zones = [], onClose }) {
     const form = useForm(blank(bin));
 
     useEffect(() => {
@@ -46,6 +47,25 @@ export default function BinFormModal({ open, bin, onClose }) {
                 <FormField label="Device code" htmlFor="bin-code" hint={`Publishes to smart_bin/bin/${form.data.code || '<code>'}`} error={form.errors.code}>
                     <TextInput id="bin-code" value={form.data.code} onChange={(e) => form.setData('code', e.target.value)} error={form.errors.code} placeholder="BIN-001" className="font-mono" required />
                 </FormField>
+                <FormField label="Waste type" htmlFor="bin-type" hint="Organic bins use their own odour thresholds." error={form.errors.waste_type}>
+                    <Select id="bin-type" value={form.data.waste_type} onChange={(e) => form.setData('waste_type', e.target.value)}>
+                        {Object.entries(WASTE_TYPES).map(([value, info]) => (
+                            <option key={value} value={value}>
+                                {info.label}
+                            </option>
+                        ))}
+                    </Select>
+                </FormField>
+                <FormField label="Zone" htmlFor="bin-zone" hint={zones.length ? null : 'Add zones under Manage → Zones.'} error={form.errors.zone_id}>
+                    <Select id="bin-zone" value={form.data.zone_id ?? ''} onChange={(e) => form.setData('zone_id', e.target.value || null)}>
+                        <option value="">No zone</option>
+                        {zones.map((zone) => (
+                            <option key={zone.id} value={zone.id}>
+                                {zone.name}
+                            </option>
+                        ))}
+                    </Select>
+                </FormField>
                 <FormField label="Address" htmlFor="bin-address" error={form.errors.address} className="sm:col-span-2">
                     <TextInput id="bin-address" value={form.data.address} onChange={(e) => form.setData('address', e.target.value)} error={form.errors.address} placeholder="Optional" />
                 </FormField>
@@ -74,6 +94,8 @@ function blank(bin) {
     return {
         name: bin?.name ?? '',
         code: bin?.code ?? '',
+        waste_type: bin?.wasteType ?? 'general',
+        zone_id: bin?.zoneId ?? null,
         address: bin?.address ?? '',
         depth_cm: bin?.depthCm ?? 100,
         latitude: bin?.latitude ?? '',

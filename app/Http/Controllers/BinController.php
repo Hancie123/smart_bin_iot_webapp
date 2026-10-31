@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Bin;
+use App\Models\BinCollection;
+use App\Models\Zone;
 use App\Support\Audit;
+use App\Support\FillForecast;
 use App\Support\TimeRange;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -17,14 +20,19 @@ class BinController extends Controller
 {
     public function index(): Response
     {
+        $forecasts = FillForecast::all();
+
         return Inertia::render('Bins', [
             'generatedAt' => now()->toIso8601ZuluString(),
-            'bins' => Bin::orderBy('name')->get()->map(fn (Bin $bin) => self::present($bin)),
+            'bins' => Bin::with('zone:id,name')->orderBy('name')->get()->map(fn (Bin $bin) => self::present($bin, $forecasts)),
+            'zones' => ZoneController::options(),
+            'weekAverages' => FillForecast::weekAverages(),
         ]);
     }
 
     /**
-     * One bin with its fill, temperature and gas history over the selected range.
+     * One bin with its fill, temperature and gas history over the selected range, and its
+     * recent collections.
      */
     public function show(Bin $bin, TimeRange $window): Response
     {
@@ -39,21 +47,31 @@ class BinController extends Controller
             ORDER BY 1
             SQL, [$window->interval(), $bin->id, $window->since]);
 
+        $bin->load('zone:id,name');
+
         return Inertia::render('Bins/Show', [
             ...$window->window(),
-            'bin' => self::present($bin),
+            'bin' => self::present($bin, FillForecast::all()),
+            'zones' => ZoneController::options(),
             'history' => array_map(fn ($row) => [
                 't' => CarbonImmutable::parse($row->t)->toIso8601ZuluString(),
                 'fill' => $row->fill_percent === null ? null : (int) round((float) $row->fill_percent),
                 'temperature' => $row->temperature === null ? null : round((float) $row->temperature, 1),
                 'gas' => $row->gas_ppm === null ? null : round((float) $row->gas_ppm),
             ], $rows),
+            'collections' => $bin->collections()
+                ->with('user:id,name')
+                ->latest('collected_at')
+                ->limit(10)
+                ->get()
+                ->map(fn (BinCollection $collection) => CollectionController::present($collection)),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $bin = Bin::create($this->validated($request));
+        $data = $this->validated($request);
+        $bin = Bin::create([...$data, 'home_latitude' => $data['latitude'] ?? null, 'home_longitude' => $data['longitude'] ?? null]);
         Audit::log('bin.created', "Added bin {$bin->name} ({$bin->code})", ['bin_id' => $bin->id]);
 
         return back()->with('success', "{$bin->name} added. Its device should publish to smart_bin/bin/{$bin->code}.");
@@ -69,11 +87,32 @@ class BinController extends Controller
             $bin->fill_percent = Bin::fillFromDistance($bin->distance_cm, $bin->depth_cm);
         }
 
+        // A location typed by hand is where the bin belongs.
+        if ($bin->isDirty(['latitude', 'longitude'])) {
+            $bin->home_latitude = $bin->latitude;
+            $bin->home_longitude = $bin->longitude;
+        }
+
         $changes = array_keys($bin->getDirty());
         $bin->save();
         Audit::log('bin.updated', "Updated bin {$bin->name} ({$bin->code})", ['bin_id' => $bin->id, 'changed' => $changes]);
 
         return back()->with('success', "{$bin->name} saved.");
+    }
+
+    /**
+     * Accept the bin's current GPS position as its new home, after it was moved on purpose.
+     */
+    public function rehome(Bin $bin): RedirectResponse
+    {
+        if ($bin->latitude === null) {
+            return back()->withErrors(['bin' => "{$bin->name} has no GPS position yet."]);
+        }
+
+        $bin->forceFill(['home_latitude' => $bin->latitude, 'home_longitude' => $bin->longitude])->save();
+        Audit::log('bin.rehomed', "Set the home position of {$bin->name} to where it is now", ['bin_id' => $bin->id]);
+
+        return back()->with('success', "{$bin->name} now belongs at its current position.");
     }
 
     public function destroy(Bin $bin): RedirectResponse
@@ -85,17 +124,24 @@ class BinController extends Controller
     }
 
     /**
-     * Shape a bin for the browser, with its fill and odour levels worked out server-side so
-     * every page and alert agrees on them.
+     * Shape a bin for the browser, with its fill, odour and health worked out server-side so
+     * every page and alert agrees on them. Load the zone first to avoid a query per bin.
      *
+     * @param  array<int, array{ratePerHour: ?float, hoursToFull: ?float, fullAt: ?string}>  $forecasts
      * @return array<string, mixed>
      */
-    public static function present(Bin $bin): array
+    public static function present(Bin $bin, array $forecasts = []): array
     {
+        $odour = $bin->currentOdour();
+        $forecast = $forecasts[$bin->id] ?? null;
+
         return [
             'id' => $bin->id,
             'code' => $bin->code,
             'name' => $bin->name,
+            'wasteType' => $bin->waste_type,
+            'zoneId' => $bin->zone_id,
+            'zoneName' => $bin->zone?->name,
             'address' => $bin->address,
             'depthCm' => $bin->depth_cm,
             'latitude' => $bin->latitude,
@@ -103,10 +149,22 @@ class BinController extends Controller
             'distanceCm' => $bin->distance_cm,
             'fillPercent' => $bin->fill_percent,
             'fillLevel' => Bin::fillLevel($bin->fill_percent),
+            'fillRate' => $forecast['ratePerHour'] ?? null,
+            'hoursToFull' => $forecast['hoursToFull'] ?? null,
+            'fullAt' => $forecast['fullAt'] ?? null,
             'temperature' => $bin->temperature,
             'gasPpm' => $bin->gas_ppm,
-            'odourLevel' => Bin::odourLevel($bin->gas_ppm, $bin->temperature),
+            'odourLevel' => $odour['level'],
+            'odourScore' => $odour['score'],
+            'battery' => $bin->battery,
+            'lowBattery' => $bin->hasLowBattery(),
+            'rssi' => $bin->rssi,
+            'signalLevel' => Bin::signalLevel($bin->rssi),
+            'tilted' => $bin->tilted,
+            'metresFromHome' => $bin->metresFromHome(),
+            'moved' => $bin->hasMoved(),
             'lastSeenAt' => $bin->last_seen_at?->toIso8601ZuluString(),
+            'lastEmptiedAt' => $bin->last_emptied_at?->toIso8601ZuluString(),
             'online' => $bin->isOnline(),
         ];
     }
@@ -121,6 +179,8 @@ class BinController extends Controller
         return $request->validate([
             'code' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9_-]+$/', Rule::unique('bins', 'code')->ignore($bin)],
             'name' => ['required', 'string', 'max:255'],
+            'waste_type' => ['sometimes', 'required', Rule::in(Bin::WASTE_TYPES)],
+            'zone_id' => ['nullable', 'integer', Rule::exists(Zone::class, 'id')],
             'address' => ['nullable', 'string', 'max:255'],
             'depth_cm' => ['required', 'integer', 'between:10,500'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],

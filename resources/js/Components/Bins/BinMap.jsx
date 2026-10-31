@@ -2,16 +2,22 @@ import { router } from '@inertiajs/react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef } from 'react';
-import { FILL_LEVELS, hasLocation } from './status';
+import { FILL_LEVELS, hasLocation, heatColor } from './status';
 
 const DEFAULT_VIEW = { center: [20, 0], zoom: 2 };
+
+// Ground radius of each bin's glow on the hotspot map; overlapping glows build up into hotspots.
+const HEAT_RADIUS_METRES = 160;
 
 /**
  * Every located bin as a dot on an OpenStreetMap map, coloured by fill level. Hovering shows
  * the bin and its fill; clicking opens it. The view only refits when the set of bins changes,
  * so live updates never yank the map away from where someone has panned.
+ *
+ * With mode="week" and `averages` ({binId: percent}), bins are coloured by their average fill
+ * over the last 7 days instead, each with a translucent glow so busy areas stand out.
  */
-export default function BinMap({ bins, className = 'h-80', linkToBins = true }) {
+export default function BinMap({ bins, className = 'h-80', linkToBins = true, mode = 'now', averages = {} }) {
     const container = useRef(null);
     const map = useRef(null);
     const markers = useRef(null);
@@ -29,27 +35,49 @@ export default function BinMap({ bins, className = 'h-80', linkToBins = true }) 
     }, []);
 
     const located = bins.filter(hasLocation);
-    const signature = located.map((b) => `${b.id}:${b.latitude}:${b.longitude}:${b.fillPercent}:${b.fillLevel}:${b.name}`).join('|');
+    const week = mode === 'week';
+    const signature = `${mode}|${located.map((b) => `${b.id}:${b.latitude}:${b.longitude}:${b.fillPercent}:${b.fillLevel}:${b.name}:${averages[b.id] ?? ''}`).join('|')}`;
 
     useEffect(() => {
         const style = getComputedStyle(document.documentElement);
+        const muted = style.getPropertyValue('--text-muted').trim();
         const color = (bin) => {
-            const variable = bin.fillLevel ? FILL_LEVELS[bin.fillLevel].color : 'var(--text-muted)';
+            if (week) {
+                return averages[bin.id] === undefined ? muted : heatColor(averages[bin.id]);
+            }
 
-            return style.getPropertyValue(variable.slice(4, -1)).trim();
+            return bin.fillLevel ? style.getPropertyValue(FILL_LEVELS[bin.fillLevel].color.slice(4, -1)).trim() : muted;
+        };
+        const describe = (bin) => {
+            const now = bin.fillPercent === null ? 'No fill reading' : `${bin.fillPercent}% full now`;
+
+            return week ? `${averages[bin.id] === undefined ? 'No readings this week' : `${averages[bin.id]}% full on average this week`}<br>${now}` : now;
         };
 
         markers.current.clearLayers();
 
+        if (week) {
+            for (const bin of located.filter((b) => averages[b.id] !== undefined)) {
+                L.circle([bin.latitude, bin.longitude], {
+                    radius: HEAT_RADIUS_METRES,
+                    stroke: false,
+                    fillColor: heatColor(averages[bin.id]),
+                    // Fuller bins glow stronger, so a cluster of busy bins reads as a hotspot.
+                    fillOpacity: 0.15 + (averages[bin.id] / 100) * 0.35,
+                    interactive: false,
+                }).addTo(markers.current);
+            }
+        }
+
         for (const bin of located) {
             const marker = L.circleMarker([bin.latitude, bin.longitude], {
-                radius: 9,
+                radius: week ? 6 : 9,
                 color: '#ffffff',
                 weight: 2,
                 fillColor: color(bin),
                 fillOpacity: 1,
             })
-                .bindTooltip(`<strong>${escape(bin.name)}</strong><br>${bin.fillPercent === null ? 'No fill reading' : `${bin.fillPercent}% full`}`, {
+                .bindTooltip(`<strong>${escape(bin.name)}</strong><br>${describe(bin)}`, {
                     direction: 'top',
                     offset: [0, -8],
                 })

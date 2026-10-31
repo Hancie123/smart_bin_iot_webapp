@@ -2,15 +2,17 @@
 
 namespace App\Models;
 
+use App\Support\RoutePlanner;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use Database\Factories\BinFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['code', 'name', 'address', 'depth_cm', 'latitude', 'longitude', 'distance_cm', 'fill_percent', 'temperature', 'gas_ppm', 'last_seen_at'])]
+#[Fillable(['zone_id', 'code', 'name', 'waste_type', 'address', 'depth_cm', 'latitude', 'longitude', 'home_latitude', 'home_longitude', 'distance_cm', 'fill_percent', 'temperature', 'gas_ppm', 'battery', 'rssi', 'tilted', 'last_seen_at', 'last_emptied_at'])]
 class Bin extends Model
 {
     /** @use HasFactory<BinFactory> */
@@ -28,6 +30,16 @@ class Bin extends Model
 
     public const ODOUR_STRONG = 'strong';
 
+    public const WASTE_GENERAL = 'general';
+
+    public const WASTE_RECYCLING = 'recycling';
+
+    public const WASTE_ORGANIC = 'organic';
+
+    public const WASTE_GLASS = 'glass';
+
+    public const WASTE_TYPES = [self::WASTE_GENERAL, self::WASTE_RECYCLING, self::WASTE_ORGANIC, self::WASTE_GLASS];
+
     /**
      * Get the attributes that should be cast.
      *
@@ -39,17 +51,33 @@ class Bin extends Model
             'depth_cm' => 'integer',
             'latitude' => 'float',
             'longitude' => 'float',
+            'home_latitude' => 'float',
+            'home_longitude' => 'float',
             'distance_cm' => 'float',
             'fill_percent' => 'integer',
             'temperature' => 'float',
             'gas_ppm' => 'float',
+            'battery' => 'integer',
+            'rssi' => 'integer',
+            'tilted' => 'boolean',
             'last_seen_at' => 'datetime',
+            'last_emptied_at' => 'datetime',
         ];
     }
 
     public function readings(): HasMany
     {
         return $this->hasMany(BinReading::class);
+    }
+
+    public function collections(): HasMany
+    {
+        return $this->hasMany(BinCollection::class);
+    }
+
+    public function zone(): BelongsTo
+    {
+        return $this->belongsTo(Zone::class);
     }
 
     /**
@@ -87,26 +115,76 @@ class Bin extends Model
     }
 
     /**
-     * Odour from the gas sensor, with heat raising a moderate reading to strong, since warm
-     * rubbish smells more and decays faster. Temperature alone never signals an odour.
+     * Odour from the gas sensor, made worse by heat and by how long the rubbish has sat since the
+     * bin was last emptied, since warm, old rubbish smells more and decays faster. Heat and age
+     * only worsen a smell that is already there: neither alone is an odour.
      */
-    public static function odourLevel(?float $gasPpm, ?float $temperature): ?string
+    public static function odourLevel(?float $gasPpm, ?float $temperature, string $wasteType = self::WASTE_GENERAL, ?float $hoursSinceEmptied = null): ?string
+    {
+        return self::odour($gasPpm, $temperature, $wasteType, $hoursSinceEmptied)['level'];
+    }
+
+    /**
+     * The odour level plus a 0-100 score that ranks bins within a level: gas against the strong
+     * threshold for most of it, then heat, then time since emptying (counting double for
+     * organic waste, which rots where other rubbish just sits).
+     *
+     * @return array{level: ?string, score: ?int}
+     */
+    public static function odour(?float $gasPpm, ?float $temperature, string $wasteType = self::WASTE_GENERAL, ?float $hoursSinceEmptied = null): array
     {
         if ($gasPpm === null) {
-            return null;
+            return ['level' => null, 'score' => null];
         }
 
+        [$moderatePpm, $strongPpm] = self::odourThresholds($wasteType);
+        $hotFrom = (float) Settings::get('odour_hot_temperature');
+        $staleAfter = max(1, (float) Settings::get('odour_stale_hours'));
+        $hot = $temperature !== null && $temperature >= $hotFrom;
+        $stale = $hoursSinceEmptied !== null && $hoursSinceEmptied >= $staleAfter;
+
         $level = match (true) {
-            $gasPpm >= (float) Settings::get('odour_strong_ppm') => 2,
-            $gasPpm >= (float) Settings::get('odour_moderate_ppm') => 1,
+            $gasPpm >= $strongPpm => 2,
+            $gasPpm >= $moderatePpm => 1,
             default => 0,
         };
 
-        if ($level === 1 && $temperature !== null && $temperature >= (float) Settings::get('odour_hot_temperature')) {
+        if ($level === 1 && ($hot || $stale)) {
             $level = 2;
         }
 
-        return [self::ODOUR_FRESH, self::ODOUR_MODERATE, self::ODOUR_STRONG][$level];
+        $heat = $temperature === null ? 0 : max(0, min(1, ($temperature - ($hotFrom - 10)) / 10));
+        $age = $hoursSinceEmptied === null ? 0 : min(1, $hoursSinceEmptied / $staleAfter) * ($wasteType === self::WASTE_ORGANIC ? 1 : 0.5);
+        $score = (int) round(min(100, 70 * min(1.3, $gasPpm / $strongPpm) / 1.3 + 15 * $heat + 15 * $age));
+
+        return ['level' => [self::ODOUR_FRESH, self::ODOUR_MODERATE, self::ODOUR_STRONG][$level], 'score' => $score];
+    }
+
+    /**
+     * Moderate and strong gas thresholds in ppm; organic bins have their own, lower ones.
+     *
+     * @return array{0: float, 1: float}
+     */
+    public static function odourThresholds(string $wasteType): array
+    {
+        return $wasteType === self::WASTE_ORGANIC
+            ? [(float) Settings::get('organic_odour_moderate_ppm'), (float) Settings::get('organic_odour_strong_ppm')]
+            : [(float) Settings::get('odour_moderate_ppm'), (float) Settings::get('odour_strong_ppm')];
+    }
+
+    /**
+     * This bin's odour right now, from its latest reading and when it was last emptied.
+     *
+     * @return array{level: ?string, score: ?int}
+     */
+    public function currentOdour(?CarbonImmutable $now = null): array
+    {
+        return self::odour($this->gas_ppm, $this->temperature, $this->waste_type ?? self::WASTE_GENERAL, $this->hoursSinceEmptied($now));
+    }
+
+    public function hoursSinceEmptied(?CarbonImmutable $now = null): ?float
+    {
+        return $this->last_emptied_at === null ? null : $this->last_emptied_at->diffInMinutes($now ?? CarbonImmutable::now(), absolute: true) / 60;
     }
 
     /**
@@ -116,5 +194,43 @@ class Bin extends Model
     {
         return $this->last_seen_at !== null
             && $this->last_seen_at->gte(($now ?? CarbonImmutable::now())->subMinutes((int) Settings::get('bin_offline_minutes')));
+    }
+
+    /**
+     * How far the latest GPS fix is from where the bin belongs, in metres; null without both.
+     */
+    public function metresFromHome(): ?int
+    {
+        if ($this->latitude === null || $this->home_latitude === null) {
+            return null;
+        }
+
+        return (int) round(RoutePlanner::metres($this->home_latitude, $this->home_longitude, $this->latitude, $this->longitude));
+    }
+
+    /**
+     * Whether the bin is further from home than the configured distance: stolen or misplaced.
+     */
+    public function hasMoved(): bool
+    {
+        return ($this->metresFromHome() ?? 0) > (int) Settings::get('bin_moved_metres');
+    }
+
+    public function hasLowBattery(): bool
+    {
+        return $this->battery !== null && $this->battery <= (int) Settings::get('battery_low_percent');
+    }
+
+    /**
+     * good, fair or weak from the radio's RSSI in dBm; null when the device does not send one.
+     */
+    public static function signalLevel(?int $rssi): ?string
+    {
+        return match (true) {
+            $rssi === null => null,
+            $rssi >= -70 => 'good',
+            $rssi >= -85 => 'fair',
+            default => 'weak',
+        };
     }
 }

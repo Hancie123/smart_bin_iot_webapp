@@ -16,12 +16,15 @@ class UserController extends Controller
     public function index(Request $request): Response
     {
         return Inertia::render('Users', [
-            'users' => User::orderBy('name')->get()->map(fn (User $user) => [
+            'users' => User::with('zone:id,name')->orderBy('name')->get()->map(fn (User $user) => [
                 ...$user->only('id', 'name', 'email', 'role'),
+                'zoneId' => $user->zone_id,
+                'zoneName' => $user->zone?->name,
                 'createdAt' => $user->created_at?->toIso8601ZuluString(),
                 'isSelf' => $user->is($request->user()),
             ]),
             'roles' => User::ROLES,
+            'zones' => ZoneController::options(),
         ]);
     }
 
@@ -31,6 +34,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'role' => ['required', Rule::in(User::ROLES)],
+            'zone_id' => ['nullable', 'integer', Rule::exists('zones', 'id')],
             'password' => ['required', Password::min(10)],
         ]);
 
@@ -46,6 +50,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user)],
             'role' => ['required', Rule::in(User::ROLES)],
+            'zone_id' => ['nullable', 'integer', Rule::exists('zones', 'id')],
             'password' => ['nullable', Password::min(10)],
         ]);
 
@@ -54,7 +59,7 @@ class UserController extends Controller
             return back()->withErrors(['role' => 'At least one admin account is required.']);
         }
 
-        $changes = array_keys(array_diff_assoc(collect($data)->except('password')->all(), $user->only('name', 'email', 'role')));
+        $changes = array_keys(array_diff_assoc(collect($data)->except('password')->all(), $user->only('name', 'email', 'role', 'zone_id')));
         $user->fill(collect($data)->except('password')->all());
         if (filled($data['password'] ?? null)) {
             $user->password = $data['password'];

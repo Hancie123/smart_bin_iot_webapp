@@ -4,8 +4,10 @@ namespace App\Console\Commands;
 
 use App\Events\SensorActivity;
 use App\Models\Bin;
+use App\Models\BinCollection;
 use App\Models\BinReading;
 use App\Support\ListenerStatus;
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -90,8 +92,10 @@ class MqttListen extends Command
     }
 
     /**
-     * One smart bin message: {"distance_cm", "lat", "lng", "temperature", "gas"}, any of them
-     * optional. A 0,0 position is a GPS without a fix and is ignored.
+     * One smart bin message: {"distance_cm", "lat", "lng", "temperature", "gas", "battery",
+     * "rssi", "tilt"}, any of them optional. A 0,0 position is a GPS without a fix and is
+     * ignored. A big drop in fill is logged as the bin being emptied, and the first GPS fix
+     * becomes the bin's home position.
      */
     protected function handleBin(string $topic, string $message): void
     {
@@ -99,12 +103,25 @@ class MqttListen extends Command
         $reading = self::binReading($this->decode($message), $bin->depth_cm);
 
         if ($reading === []) {
-            throw new \UnexpectedValueException('Payload has no distance, location, temperature or gas');
+            throw new \UnexpectedValueException('Payload has no distance, location, temperature, gas or device status');
         }
 
-        BinReading::create(['bin_id' => $bin->id, 'time' => now(), ...$reading]);
+        $now = CarbonImmutable::now();
+        $previousFill = $bin->fill_percent;
+
+        if ($previousFill !== null && isset($reading['fill_percent']) && $previousFill - $reading['fill_percent'] >= BinCollection::EMPTIED_DROP_PERCENT) {
+            BinCollection::recordFromSensor($bin, $previousFill, $now);
+        }
+
+        BinReading::create(['bin_id' => $bin->id, 'time' => $now, ...$reading]);
         $bin->fill($reading);
-        $bin->last_seen_at = now();
+        $bin->last_seen_at = $now;
+
+        if ($bin->home_latitude === null && isset($reading['latitude'])) {
+            $bin->home_latitude = $reading['latitude'];
+            $bin->home_longitude = $reading['longitude'];
+        }
+
         $bin->save();
 
         $this->broadcast($bin->code, 'bin', $reading);
@@ -121,10 +138,11 @@ class MqttListen extends Command
 
     /**
      * The stored values from a bin payload, accepting a few common key spellings. Fill comes
-     * from the ultrasonic distance and the bin's depth.
+     * from the ultrasonic distance and the bin's depth. Battery is a percentage, rssi is in dBm,
+     * and the tilt or tamper flag accepts true/false, 1/0 or "true"/"false".
      *
      * @param  array<string, mixed>  $payload
-     * @return array<string, float|int>
+     * @return array<string, float|int|bool>
      */
     public static function binReading(array $payload, int $depthCm): array
     {
@@ -141,6 +159,16 @@ class MqttListen extends Command
         $distance = $number('distance_cm', 'distance');
         $latitude = $number('lat', 'latitude');
         $longitude = $number('lng', 'lon', 'longitude');
+        $battery = $number('battery', 'batt', 'battery_percent');
+        $rssi = $number('rssi', 'signal');
+        $tilted = null;
+        foreach (['tilt', 'tilted', 'tamper', 'tampered'] as $key) {
+            if (array_key_exists($key, $payload)) {
+                $tilted = filter_var($payload[$key], FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE);
+                break;
+            }
+        }
+
         $hasFix = $latitude !== null && $longitude !== null
             && abs($latitude) <= 90 && abs($longitude) <= 180
             && ! ($latitude === 0.0 && $longitude === 0.0);
@@ -152,6 +180,9 @@ class MqttListen extends Command
             'longitude' => $hasFix ? $longitude : null,
             'temperature' => $number('temperature', 'temp'),
             'gas_ppm' => $number('gas', 'gas_ppm'),
+            'battery' => $battery === null ? null : (int) round(max(0, min(100, $battery))),
+            'rssi' => $rssi === null ? null : (int) round(max(-150, min(0, $rssi))),
+            'tilted' => $tilted,
         ], fn ($value) => $value !== null);
     }
 

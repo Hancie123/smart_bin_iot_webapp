@@ -21,6 +21,7 @@ class BinFactory extends Factory
             'code' => 'BIN-'.fake()->unique()->numerify('###'),
             'name' => fake()->streetName().' bin',
             'address' => fake()->streetAddress(),
+            'waste_type' => Bin::WASTE_GENERAL,
             'depth_cm' => 100,
             'latitude' => fake()->latitude(),
             'longitude' => fake()->longitude(),

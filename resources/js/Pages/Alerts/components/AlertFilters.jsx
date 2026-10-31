@@ -7,7 +7,7 @@ const STATUSES = [
     ['all', 'All'],
 ];
 
-export default function AlertFilters({ filters, onChange }) {
+export default function AlertFilters({ filters, zones = [], onChange }) {
     return (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div role="tablist" aria-label="Alert status" className="grid grid-cols-4 rounded-md border border-hairline bg-surface p-1 text-sm sm:inline-grid">
@@ -27,6 +27,17 @@ export default function AlertFilters({ filters, onChange }) {
                 ))}
             </div>
 
+            <div className="flex flex-col gap-3 sm:flex-row">
+            {zones.length > 0 && (
+                <Select aria-label="Zone" value={filters.zone ?? ''} onChange={(e) => onChange({ zone: e.target.value || undefined, page: undefined })} className="sm:w-48">
+                    <option value="">All zones</option>
+                    {zones.map((zone) => (
+                        <option key={zone.id} value={zone.id}>
+                            {zone.name}
+                        </option>
+                    ))}
+                </Select>
+            )}
             <Select
                 aria-label="Severity"
                 value={filters.severity ?? ''}
@@ -38,6 +49,7 @@ export default function AlertFilters({ filters, onChange }) {
                 <option value="warning">Warning</option>
                 <option value="info">Info</option>
             </Select>
+            </div>
         </div>
     );
 }

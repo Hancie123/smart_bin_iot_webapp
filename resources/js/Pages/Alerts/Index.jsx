@@ -10,7 +10,7 @@ import AppLayout from '../../Layouts/AppLayout';
 import AlertFilters from './components/AlertFilters';
 import RulesInfo from './components/RulesInfo';
 
-export default function Alerts({ alerts, filters, counts }) {
+export default function Alerts({ alerts, filters, zones, counts }) {
     const { auth } = usePage().props;
     const [acking, setAcking] = useState(false);
 
@@ -45,7 +45,7 @@ export default function Alerts({ alerts, filters, counts }) {
                     <Count label="Critical" value={counts.critical} severity={counts.critical > 0 ? 'critical' : null} />
                 </section>
 
-                <AlertFilters filters={filters} onChange={filter} />
+                <AlertFilters filters={filters} zones={zones} onChange={filter} />
 
                 <section className="overflow-hidden rounded-md border border-hairline bg-surface">
                     {alerts.data.length === 0 ? (

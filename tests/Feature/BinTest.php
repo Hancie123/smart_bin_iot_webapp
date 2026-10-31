@@ -141,7 +141,7 @@ class BinTest extends TestCase
     public function test_only_admins_can_change_bins(): void
     {
         $bin = Bin::factory()->create();
-        $this->actingAs(User::factory()->create(['role' => User::ROLE_CARER]));
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_DRIVER]));
 
         $this->post(route('bins.store'), ['code' => 'BIN-9', 'name' => 'X', 'depth_cm' => 100])->assertForbidden();
         $this->delete(route('bins.destroy', $bin))->assertForbidden();

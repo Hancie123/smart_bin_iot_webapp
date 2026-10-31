@@ -25,6 +25,28 @@ class Settings
         'odour_hot_temperature' => 30.0,
         'bin_offline_minutes' => 30,
 
+        // Organic bins smell sooner, and any bin left this long since emptying smells worse.
+        'organic_odour_moderate_ppm' => 400.0,
+        'organic_odour_strong_ppm' => 700.0,
+        'odour_stale_hours' => 48,
+
+        // Fire risk: a hot bin, or a sharp temperature rise, together with a gas spike.
+        'fire_temperature' => 60.0,
+        'fire_temperature_rise' => 15.0,
+
+        // Device health: low battery and how far a bin may drift from home before it counts as moved.
+        'battery_low_percent' => 20,
+        'bin_moved_metres' => 50,
+
+        // Fill prediction: warn this many hours before a bin is expected to be full.
+        'forecast_alert_hours' => 12,
+
+        // Collection routes: bins at or above this fill are picked up, starting from the depot.
+        'route_fill_threshold' => 75,
+        'depot_name' => null,
+        'depot_latitude' => null,
+        'depot_longitude' => null,
+
         // Notifications.
         'notify_min_severity' => 'warning',
         'notify_emails' => [],
@@ -113,5 +135,18 @@ class Settings
     public static function timezone(): string
     {
         return self::get('timezone');
+    }
+
+    /**
+     * Where collection rounds start and end, as [latitude, longitude]; null until set.
+     *
+     * @return array{0: float, 1: float}|null
+     */
+    public static function depot(): ?array
+    {
+        $latitude = self::get('depot_latitude');
+        $longitude = self::get('depot_longitude');
+
+        return is_numeric($latitude) && is_numeric($longitude) ? [(float) $latitude, (float) $longitude] : null;
     }
 }

@@ -18,12 +18,14 @@ class AlertController extends Controller
     {
         $status = in_array($request->query('status'), self::STATUSES, true) ? $request->query('status') : 'open';
         $severity = in_array($request->query('severity'), Alert::SEVERITIES, true) ? $request->query('severity') : null;
+        $zone = $request->integer('zone') ?: null;
 
         $alerts = Alert::with(['acknowledgedBy:id,name', 'resolvedBy:id,name'])
             ->when($status === 'open', fn ($q) => $q->open())
             ->when($status === 'attention', fn ($q) => $q->needsAttention())
             ->when($status === 'resolved', fn ($q) => $q->whereNotNull('resolved_at'))
             ->when($severity, fn ($q) => $q->where('severity', $severity))
+            ->when($zone, fn ($q) => $q->whereHas('bin', fn ($bins) => $bins->where('zone_id', $zone)))
             ->latest('triggered_at')
             ->paginate(20)
             ->withQueryString()
@@ -31,7 +33,8 @@ class AlertController extends Controller
 
         return Inertia::render('Alerts', [
             'alerts' => $alerts,
-            'filters' => ['status' => $status, 'severity' => $severity],
+            'filters' => ['status' => $status, 'severity' => $severity, 'zone' => $zone],
+            'zones' => ZoneController::options(),
             'counts' => [
                 'open' => Alert::open()->count(),
                 'attention' => Alert::needsAttention()->count(),
@@ -87,6 +90,7 @@ class AlertController extends Controller
         return [
             'id' => $alert->id,
             'rule' => $alert->rule,
+            'binId' => $alert->bin_id,
             'severity' => $alert->severity,
             'title' => $alert->title,
             'message' => $alert->message,

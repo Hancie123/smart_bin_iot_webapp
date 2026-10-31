@@ -17,6 +17,14 @@ const NAV = [
         ],
     },
     {
+        group: 'Collection',
+        items: [
+            { href: '/today', label: 'Today', icon: 'check', respond: true },
+            { href: '/routes', label: 'Routes', icon: 'route' },
+            { href: '/collections', label: 'Collection log', icon: 'list' },
+        ],
+    },
+    {
         group: 'Reports',
         items: [
             { href: '/reports/daily', label: 'Daily summary', icon: 'report', match: '/reports' },
@@ -26,6 +34,7 @@ const NAV = [
     {
         group: 'Manage',
         items: [
+            { href: '/zones', label: 'Zones', icon: 'map', admin: true },
             { href: '/users', label: 'Users', icon: 'users', admin: true },
             { href: '/settings', label: 'Settings', icon: 'settings', admin: true },
             { href: '/audit-log', label: 'Audit log', icon: 'list', admin: true },
@@ -184,7 +193,7 @@ function Sidebar({ path }) {
 
             <nav className="flex-1 space-y-6 overflow-y-auto px-3 pt-4 pb-3" aria-label="Main">
                 {NAV.map((section) => {
-                    const items = section.items.filter((item) => !item.admin || auth.can.manage);
+                    const items = section.items.filter((item) => (!item.admin || auth.can.manage) && (!item.respond || auth.can.respond));
 
                     return (
                         <div key={section.group}>
@@ -278,7 +287,7 @@ function AlertBell() {
     );
 }
 
-const ROLE_LABELS = { admin: 'Admin', carer: 'Carer', family: 'Family member' };
+const ROLE_LABELS = { admin: 'Admin', driver: 'Driver', family: 'Family member' };
 
 function UserMenu() {
     const { auth } = usePage().props;

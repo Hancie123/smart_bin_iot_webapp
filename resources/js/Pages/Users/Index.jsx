@@ -7,14 +7,14 @@ import Button from '../../Components/ui/Button';
 import AppLayout from '../../Layouts/AppLayout';
 import UserFormModal, { ROLE_INFO } from './components/UserFormModal';
 
-export default function Users({ users, roles }) {
+export default function Users({ users, roles, zones }) {
     const [editing, setEditing] = useState(null);
     const [query, setQuery] = useState('');
 
-    // Match name, email and role, so "carer" or part of an address both work.
+    // Match name, email, role and zone, so "driver" or part of an address both work.
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     const shown = users.filter((user) => {
-        const text = [user.name, user.email, ROLE_INFO[user.role].label].join(' ').toLowerCase();
+        const text = [user.name, user.email, ROLE_INFO[user.role].label, user.zoneName].filter(Boolean).join(' ').toLowerCase();
 
         return terms.every((term) => text.includes(term));
     });
@@ -108,6 +108,7 @@ export default function Users({ users, roles }) {
                                             </td>
                                             <td className="px-4 py-2.5 whitespace-nowrap">
                                                 <RolePill role={user.role} />
+                                                {user.role === 'driver' && <p className="mt-1 text-xs text-muted">{user.zoneName ?? 'Every zone'}</p>}
                                             </td>
                                             <td className="px-4 py-2.5 whitespace-nowrap">
                                                 <p className="text-ink">{timeAgo(user.createdAt)}</p>
@@ -144,7 +145,7 @@ export default function Users({ users, roles }) {
                 </div>
             </div>
 
-            <UserFormModal open={editing !== null} user={editing?.id ? editing : null} roles={roles} onClose={() => setEditing(null)} />
+            <UserFormModal open={editing !== null} user={editing?.id ? editing : null} roles={roles} zones={zones} onClose={() => setEditing(null)} />
         </>
     );
 }
@@ -163,7 +164,7 @@ function RolePill({ role }) {
                 role === 'admin' ? 'bg-accent-soft text-accent-soft-ink' : 'bg-wash text-ink-2 ring-1 ring-hairline ring-inset'
             }`}
         >
-            <Icon name={role === 'admin' ? 'shield' : role === 'carer' ? 'heart' : 'users'} className="size-3.5" />
+            <Icon name={role === 'admin' ? 'shield' : role === 'driver' ? 'route' : 'users'} className="size-3.5" />
             {ROLE_INFO[role].label}
         </span>
     );

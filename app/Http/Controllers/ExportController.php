@@ -20,6 +20,7 @@ class ExportController extends Controller
     protected const DATASETS = [
         'bin_readings' => 'Bin readings',
         'alerts' => 'Alerts',
+        'collections' => 'Collections',
     ];
 
     public function index(): Response
@@ -27,12 +28,13 @@ class ExportController extends Controller
         $counts = DB::selectOne(<<<'SQL'
             SELECT (SELECT count(*) FROM bin_readings) AS bin_readings,
                    (SELECT count(*) FROM alerts) AS alerts,
+                   (SELECT count(*) FROM bin_collections) AS collections,
                    (SELECT min(time) FROM bin_readings) AS first_reading
             SQL);
 
         return Inertia::render('Export', [
             'datasets' => collect(self::DATASETS)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values(),
-            'counts' => ['bin_readings' => $counts->bin_readings, 'alerts' => $counts->alerts],
+            'counts' => ['bin_readings' => $counts->bin_readings, 'alerts' => $counts->alerts, 'collections' => $counts->collections],
             'firstDate' => $counts->first_reading ? CarbonImmutable::parse($counts->first_reading)->setTimezone(Settings::timezone())->toDateString() : null,
             'timezone' => Settings::timezone(),
         ]);
@@ -74,10 +76,10 @@ class ExportController extends Controller
     {
         return match ($dataset) {
             'bin_readings' => [
-                ['time_utc', 'time_local', 'bin_code', 'bin_name', 'distance_cm', 'fill_percent', 'latitude', 'longitude', 'temperature_c', 'gas_ppm'],
+                ['time_utc', 'time_local', 'bin_code', 'bin_name', 'distance_cm', 'fill_percent', 'latitude', 'longitude', 'temperature_c', 'gas_ppm', 'battery_percent', 'rssi_dbm', 'tilted'],
                 "SELECT to_char(r.time AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS time_utc,
                         to_char(r.time AT TIME ZONE ?, 'YYYY-MM-DD HH24:MI:SS') AS time_local,
-                        b.code, b.name, r.distance_cm, r.fill_percent, r.latitude, r.longitude, r.temperature, r.gas_ppm
+                        b.code, b.name, r.distance_cm, r.fill_percent, r.latitude, r.longitude, r.temperature, r.gas_ppm, r.battery, r.rssi, r.tilted
                  FROM bin_readings r JOIN bins b ON b.id = r.bin_id
                  WHERE r.time >= ? AND r.time < ? ORDER BY r.time",
                 [$tz, $from, $to],
@@ -91,6 +93,15 @@ class ExportController extends Controller
                  FROM alerts a LEFT JOIN users ack ON ack.id = a.acknowledged_by LEFT JOIN users res ON res.id = a.resolved_by
                  WHERE a.triggered_at >= ? AND a.triggered_at < ? ORDER BY a.triggered_at",
                 [$tz, $tz, $tz, $from, $to],
+            ],
+            'collections' => [
+                ['collected_local', 'bin_code', 'bin_name', 'waste_type', 'zone', 'fill_before_percent', 'source', 'driver'],
+                "SELECT to_char(c.collected_at AT TIME ZONE ?, 'YYYY-MM-DD HH24:MI:SS') AS collected_local,
+                        b.code, b.name, b.waste_type, z.name AS zone, c.fill_before, c.source, u.name AS driver
+                 FROM bin_collections c JOIN bins b ON b.id = c.bin_id
+                 LEFT JOIN zones z ON z.id = b.zone_id LEFT JOIN users u ON u.id = c.user_id
+                 WHERE c.collected_at >= ? AND c.collected_at < ? ORDER BY c.collected_at",
+                [$tz, $from, $to],
             ],
         };
     }

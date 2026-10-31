@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Alert;
 use App\Models\Bin;
+use App\Models\BinCollection;
 use App\Models\BinReading;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -14,11 +15,6 @@ use Illuminate\Support\Collection;
  */
 class DailySummary
 {
-    /**
-     * A fill drop at least this large between two readings counts as the bin being emptied.
-     */
-    public const EMPTIED_DROP_PERCENT = 30;
-
     /**
      * @return array<string, mixed>
      */
@@ -35,7 +31,7 @@ class DailySummary
             ->get(['bin_id', 'time', 'fill_percent', 'temperature', 'gas_ppm'])
             ->groupBy('bin_id');
 
-        $bins = Bin::orderBy('name')->get()
+        $bins = Bin::with('zone:id,name')->orderBy('name')->get()
             ->map(fn (Bin $bin) => $this->binDay($bin, $readings->get($bin->id, collect())))
             ->sortByDesc(fn ($bin) => $bin['maxFill'] ?? -1)
             ->values();
@@ -56,6 +52,7 @@ class DailySummary
                 'strongOdour' => $bins->where('odourLevel', Bin::ODOUR_STRONG)->count(),
             ],
             'bins' => $bins->all(),
+            'zones' => $this->zones($bins),
             'alerts' => $alerts->map(fn (Alert $a) => [
                 'id' => $a->id,
                 'severity' => $a->severity,
@@ -79,7 +76,7 @@ class DailySummary
 
         $emptied = 0;
         for ($i = 1; $i < $fills->count(); $i++) {
-            if ($fills[$i - 1] - $fills[$i] >= self::EMPTIED_DROP_PERCENT) {
+            if ($fills[$i - 1] - $fills[$i] >= BinCollection::EMPTIED_DROP_PERCENT) {
                 $emptied++;
             }
         }
@@ -92,6 +89,8 @@ class DailySummary
             'id' => $bin->id,
             'name' => $bin->name,
             'code' => $bin->code,
+            'wasteType' => $bin->waste_type,
+            'zoneName' => $bin->zone?->name,
             'readings' => $readings->count(),
             'maxFill' => $maxFill,
             'lastFill' => $fills->last(),
@@ -99,7 +98,39 @@ class DailySummary
             'emptied' => $emptied,
             'maxGas' => $maxGas,
             'avgTemperature' => $avgTemperature,
-            'odourLevel' => Bin::odourLevel($maxGas, $avgTemperature),
+            'odourLevel' => Bin::odourLevel($maxGas, $avgTemperature, $bin->waste_type ?? Bin::WASTE_GENERAL),
         ];
+    }
+
+    /**
+     * The day per zone, so areas can be compared side by side. Bins without a zone are grouped
+     * as "No zone"; the list is empty when no zones are set up.
+     *
+     * @param  Collection<int, array<string, mixed>>  $bins
+     * @return list<array<string, mixed>>
+     */
+    protected function zones(Collection $bins): array
+    {
+        if ($bins->every(fn (array $bin) => $bin['zoneName'] === null)) {
+            return [];
+        }
+
+        return $bins->groupBy(fn (array $bin) => $bin['zoneName'] ?? '')
+            ->map(function (Collection $group, string $zone) {
+                $peaks = $group->pluck('maxFill')->filter(fn ($fill) => $fill !== null);
+
+                return [
+                    'name' => $zone === '' ? null : $zone,
+                    'bins' => $group->count(),
+                    'reporting' => $group->where('readings', '>', 0)->count(),
+                    'reachedFull' => $group->where('reachedFull', true)->count(),
+                    'emptied' => $group->sum('emptied'),
+                    'averagePeakFill' => $peaks->isEmpty() ? null : (int) round($peaks->avg()),
+                    'strongOdour' => $group->where('odourLevel', Bin::ODOUR_STRONG)->count(),
+                ];
+            })
+            ->sortBy(fn (array $zone) => [$zone['name'] === null, $zone['name']])
+            ->values()
+            ->all();
     }
 }

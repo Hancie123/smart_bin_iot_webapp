@@ -1,6 +1,7 @@
 const DESCRIPTIONS = {
-    bin_readings: 'Every bin message: time (UTC and local), bin, distance, fill %, GPS position, temperature and gas.',
+    bin_readings: 'Every bin message: time (UTC and local), bin, distance, fill %, GPS position, temperature, gas, battery, signal and tilt.',
     alerts: 'Every alert with severity, message, and who acknowledged or resolved it.',
+    collections: 'Every emptying: bin, zone, waste type, how full it was, and the driver who marked it.',
 };
 
 export default function DatasetPicker({ datasets, counts, value, onChange }) {

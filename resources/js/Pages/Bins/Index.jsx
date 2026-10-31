@@ -1,27 +1,37 @@
 import { Head, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import BinMap from '../../Components/Bins/BinMap';
-import { hasLocation } from '../../Components/Bins/status';
+import MapModeToggle, { MapLegend } from '../../Components/Bins/MapModeToggle';
+import { WASTE_TYPES, hasLocation } from '../../Components/Bins/status';
 import StatTile from '../../Components/Dashboard/StatTile';
 import StatusBadge from '../../Components/Dashboard/StatusBadge';
 import { useLiveData } from '../../Components/Dashboard/hooks';
 import PageHeader from '../../Components/PageHeader';
 import Button from '../../Components/ui/Button';
 import Card from '../../Components/ui/Card';
+import { Select } from '../../Components/ui/Form';
 import AppLayout from '../../Layouts/AppLayout';
 import BinFormModal from './components/BinFormModal';
 import BinTable from './components/BinTable';
 
-export default function Bins({ generatedAt, bins }) {
+export default function Bins({ generatedAt, bins: allBins, zones, weekAverages }) {
     const { auth } = usePage().props;
     const loading = useLiveData();
     const [editing, setEditing] = useState(null);
+    const [zone, setZone] = useState('');
+    const [type, setType] = useState('');
+    const [mapMode, setMapMode] = useState('now');
     const now = new Date(generatedAt).getTime();
 
+    const bins = allBins.filter(
+        (b) => (zone === '' || (zone === 'none' ? b.zoneId === null : String(b.zoneId) === zone)) && (type === '' || b.wasteType === type),
+    );
     const full = bins.filter((b) => b.fillLevel === 'full');
     const nearlyFull = bins.filter((b) => b.fillLevel === 'nearly_full');
+    const soon = bins.filter((b) => b.fillLevel !== 'full' && b.hoursToFull !== null && b.hoursToFull <= 24);
     const smelly = bins.filter((b) => b.odourLevel === 'strong');
     const offline = bins.filter((b) => !b.online);
+    const unhealthy = bins.filter((b) => b.tilted || b.moved || b.lowBattery);
     const unlocated = bins.filter((b) => !hasLocation(b)).length;
     const names = (list) => list.map((b) => b.name).join(', ');
 
@@ -41,7 +51,31 @@ export default function Bins({ generatedAt, bins }) {
             />
 
             <div className={`space-y-4 transition-opacity sm:space-y-6 ${loading ? 'opacity-60' : ''}`}>
-                <section aria-label="Summary" className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 xl:grid-cols-4">
+                {(zones.length > 0 || allBins.some((b) => b.wasteType !== 'general')) && (
+                    <div className="flex flex-wrap gap-3">
+                        {zones.length > 0 && (
+                            <Select aria-label="Zone" value={zone} onChange={(e) => setZone(e.target.value)} className="sm:w-56">
+                                <option value="">All zones</option>
+                                {zones.map((z) => (
+                                    <option key={z.id} value={z.id}>
+                                        {z.name}
+                                    </option>
+                                ))}
+                                <option value="none">No zone</option>
+                            </Select>
+                        )}
+                        <Select aria-label="Waste type" value={type} onChange={(e) => setType(e.target.value)} className="sm:w-48">
+                            <option value="">All waste types</option>
+                            {Object.entries(WASTE_TYPES).map(([value, info]) => (
+                                <option key={value} value={value}>
+                                    {info.label}
+                                </option>
+                            ))}
+                        </Select>
+                    </div>
+                )}
+
+                <section aria-label="Summary" className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 xl:grid-cols-5">
                     <StatTile icon="trash" label="Bins" value={bins.length} detail={`${bins.length - offline.length} reporting`} />
                     <StatTile
                         icon="alert"
@@ -50,26 +84,30 @@ export default function Bins({ generatedAt, bins }) {
                         status={nearlyFull.length > 0 && <StatusBadge status="warning">{nearlyFull.length} nearly full</StatusBadge>}
                         detail={full.length ? names(full) : 'None need emptying'}
                     />
+                    <StatTile icon="clock" label="Full within 24 h" value={soon.length} detail={soon.length ? names(soon) : 'None filling fast'} />
                     <StatTile icon="droplet" label="Strong odour" value={smelly.length} detail={smelly.length ? names(smelly) : 'All bins fresh or moderate'} />
-                    <StatTile icon="sensor" label="Offline" value={offline.length} detail={offline.length ? names(offline) : 'Every bin is reporting'} />
+                    <StatTile
+                        icon="sensor"
+                        label="Offline"
+                        value={offline.length}
+                        status={unhealthy.length > 0 && <StatusBadge status="warning">{unhealthy.length} need a check</StatusBadge>}
+                        detail={offline.length ? names(offline) : 'Every bin is reporting'}
+                    />
                 </section>
 
                 <Card
                     title="Bin map"
-                    subtitle={`Live GPS position of each bin, coloured by fill level${unlocated ? `. ${unlocated} bin${unlocated === 1 ? ' has' : 's have'} no location yet` : ''}`}
+                    subtitle={`${mapMode === 'week' ? 'Average fill over the last 7 days, so busy areas stand out' : 'Live GPS position of each bin, coloured by fill level'}${unlocated ? `. ${unlocated} bin${unlocated === 1 ? ' has' : 's have'} no location yet` : ''}`}
+                    actions={<MapModeToggle mode={mapMode} onChange={setMapMode} />}
                 >
-                    <BinMap bins={bins} className="h-80 sm:h-96" />
-                    <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2">
-                        <li><StatusBadge status="good">Below nearly full</StatusBadge></li>
-                        <li><StatusBadge status="warning">Nearly full</StatusBadge></li>
-                        <li><StatusBadge status="critical">Full</StatusBadge></li>
-                    </ul>
+                    <BinMap bins={bins} className="h-80 sm:h-96" mode={mapMode} averages={weekAverages} />
+                    <MapLegend mode={mapMode} />
                 </Card>
 
                 <BinTable bins={bins} now={now} onEdit={setEditing} />
             </div>
 
-            <BinFormModal open={editing !== null} bin={editing?.id ? editing : null} onClose={() => setEditing(null)} />
+            <BinFormModal open={editing !== null} bin={editing?.id ? editing : null} zones={zones} onClose={() => setEditing(null)} />
         </>
     );
 }

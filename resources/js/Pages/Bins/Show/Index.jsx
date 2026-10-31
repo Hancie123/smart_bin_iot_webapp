@@ -1,7 +1,18 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import BinMap from '../../../Components/Bins/BinMap';
-import { FillBadge, FillBar, OdourBadge, formatCoordinates, hasLocation, mapsUrl } from '../../../Components/Bins/status';
+import {
+    FillBadge,
+    FillBar,
+    OdourBadge,
+    WASTE_TYPES,
+    forecastText,
+    formatCoordinates,
+    formatDistance,
+    hasLocation,
+    mapsUrl,
+    signalLabel,
+} from '../../../Components/Bins/status';
 import { useChartColors } from '../../../Components/Dashboard/colors';
 import { useLiveData } from '../../../Components/Dashboard/hooks';
 import RangeSelector from '../../../Components/Dashboard/RangeSelector';
@@ -16,16 +27,29 @@ import AppLayout from '../../../Layouts/AppLayout';
 import BinFormModal from '../components/BinFormModal';
 import BinHistoryChart from './components/BinHistoryChart';
 
-export default function BinShow({ range, since, generatedAt, bin, history }) {
+export default function BinShow({ range, since, generatedAt, bin, zones, history, collections }) {
     const { auth } = usePage().props;
     const loading = useLiveData();
     const colors = useChartColors();
     const [editing, setEditing] = useState(false);
+    const [marking, setMarking] = useState(false);
     const now = new Date(generatedAt).getTime();
+    const forecast = forecastText(bin, now);
 
     const remove = () => {
         if (confirm(`Delete ${bin.name} and all of its readings? A device that is still running will add the bin again on its next message.`)) {
             router.delete(`/bins/${bin.id}`);
+        }
+    };
+
+    const markEmptied = () => {
+        setMarking(true);
+        router.post(`/bins/${bin.id}/collections`, {}, { preserveScroll: true, onFinish: () => setMarking(false) });
+    };
+
+    const rehome = () => {
+        if (confirm(`Make the current position the place ${bin.name} belongs? Do this only if it was moved on purpose.`)) {
+            router.put(`/bins/${bin.id}/home`, {}, { preserveScroll: true });
         }
     };
 
@@ -41,10 +65,15 @@ export default function BinShow({ range, since, generatedAt, bin, history }) {
                     </Button>
                 }
                 title={bin.name}
-                subtitle={[bin.code, bin.address].filter(Boolean).join(' · ')}
+                subtitle={[bin.code, `${WASTE_TYPES[bin.wasteType]?.label ?? 'General'} waste`, bin.zoneName, bin.address].filter(Boolean).join(' · ')}
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
                         <RangeSelector range={range} />
+                        {auth.can.respond && (
+                            <Button icon="check" loading={marking} onClick={markEmptied}>
+                                Mark emptied
+                            </Button>
+                        )}
                         {auth.can.manage && (
                             <>
                                 <Button variant="secondary" icon="edit" onClick={() => setEditing(true)}>
@@ -64,14 +93,14 @@ export default function BinShow({ range, since, generatedAt, bin, history }) {
                         label="Fill level"
                         value={bin.fillPercent === null ? '—' : `${bin.fillPercent}%`}
                         status={<FillBadge level={bin.fillLevel} />}
-                        detail={bin.distanceCm !== null ? `${bin.distanceCm} cm to rubbish · ${bin.depthCm} cm deep` : `${bin.depthCm} cm deep`}
+                        detail={forecast ?? (bin.distanceCm !== null ? `${bin.distanceCm} cm to rubbish · ${bin.depthCm} cm deep` : `${bin.depthCm} cm deep`)}
                     />
                     <StatTile
                         icon="droplet"
                         label="Odour"
                         value={bin.gasPpm === null ? '—' : `${Math.round(bin.gasPpm)} ppm`}
                         status={<OdourBadge level={bin.odourLevel} />}
-                        detail="Gas sensor"
+                        detail={bin.odourScore === null ? 'Gas sensor' : `Score ${bin.odourScore}/100${bin.lastEmptiedAt ? ` · emptied ${timeAgo(bin.lastEmptiedAt, now)}` : ''}`}
                     />
                     <StatTile icon="thermometer" label="Temperature" value={bin.temperature === null ? '—' : `${bin.temperature.toFixed(1)}°C`} detail="Inside the bin" />
                     <StatTile
@@ -92,6 +121,7 @@ export default function BinShow({ range, since, generatedAt, bin, history }) {
                         <dl className="space-y-3 text-sm">
                             <Detail label="Fill">
                                 <FillBar bin={bin} className="w-36" />
+                                {bin.fillRate !== null && <p className="mt-1 text-xs text-muted">Filling at {bin.fillRate}% an hour</p>}
                             </Detail>
                             <Detail label="Coordinates">
                                 {hasLocation(bin) ? (
@@ -111,6 +141,80 @@ export default function BinShow({ range, since, generatedAt, bin, history }) {
                     </Card>
                 </div>
 
+                <div className="grid gap-4 sm:gap-6 xl:grid-cols-3">
+                    <Card title="Device health" subtitle="Battery, signal and sensors from the latest message">
+                        <dl className="space-y-3 text-sm">
+                            <Detail label="Battery">
+                                {bin.battery === null ? (
+                                    <span className="text-muted">Not reported</span>
+                                ) : (
+                                    <StatusBadge status={bin.lowBattery ? 'warning' : 'good'}>{bin.battery}%{bin.lowBattery ? ' · low' : ''}</StatusBadge>
+                                )}
+                            </Detail>
+                            <Detail label="Signal">
+                                {bin.rssi === null ? (
+                                    <span className="text-muted">Not reported</span>
+                                ) : (
+                                    <StatusBadge status={{ good: 'good', fair: 'warning', weak: 'critical' }[bin.signalLevel]}>{signalLabel(bin)}</StatusBadge>
+                                )}
+                            </Detail>
+                            <Detail label="Upright">
+                                <StatusBadge status={bin.tilted ? 'critical' : 'good'}>{bin.tilted ? 'Knocked over or tampered with' : 'Upright'}</StatusBadge>
+                            </Detail>
+                            <Detail label="Position">
+                                {bin.metresFromHome === null ? (
+                                    <span className="text-muted">No home position yet</span>
+                                ) : (
+                                    <>
+                                        <StatusBadge status={bin.moved ? 'critical' : 'good'}>
+                                            {bin.moved ? `Moved ${formatDistance(bin.metresFromHome)} from home` : `Where it belongs (${formatDistance(bin.metresFromHome)} off)`}
+                                        </StatusBadge>
+                                        {bin.moved && auth.can.manage && (
+                                            <Button size="sm" variant="secondary" icon="map" onClick={rehome} className="mt-2">
+                                                Accept new position
+                                            </Button>
+                                        )}
+                                    </>
+                                )}
+                            </Detail>
+                        </dl>
+                    </Card>
+
+                    <Card
+                        title="Collections"
+                        subtitle="When this bin was emptied, and by whom"
+                        className="xl:col-span-2"
+                        actions={
+                            <Link href={`/collections?bin=${bin.id}`} className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-accent-soft-ink hover:bg-accent-soft">
+                                Full history →
+                            </Link>
+                        }
+                    >
+                        {collections.length === 0 ? (
+                            <p className="rounded-md bg-wash px-4 py-8 text-center text-sm text-muted">Not emptied yet.</p>
+                        ) : (
+                            <ul className="-my-2 divide-y divide-hairline text-sm">
+                                {collections.map((collection) => (
+                                    <li key={collection.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                                        <span>
+                                            <span className="text-ink">{formatDateTime(collection.collectedAt)}</span>
+                                            <span className="ml-2 text-xs text-muted">{timeAgo(collection.collectedAt, now)}</span>
+                                        </span>
+                                        <span className="flex items-center gap-3 text-xs text-ink-2">
+                                            {collection.fillBefore !== null && <span className="tabular-nums">{collection.fillBefore}% full before</span>}
+                                            {collection.driver ? (
+                                                <StatusBadge status="good">{collection.driver}</StatusBadge>
+                                            ) : (
+                                                <StatusBadge status="neutral">Detected by the sensor</StatusBadge>
+                                            )}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </Card>
+                </div>
+
                 <BinHistoryChart metric="fill" history={history} since={since} until={generatedAt} range={range} colors={colors} />
                 <div className="grid gap-4 sm:gap-6 xl:grid-cols-2">
                     <BinHistoryChart metric="gas" history={history} since={since} until={generatedAt} range={range} colors={colors} />
@@ -118,7 +222,7 @@ export default function BinShow({ range, since, generatedAt, bin, history }) {
                 </div>
             </div>
 
-            <BinFormModal open={editing} bin={bin} onClose={() => setEditing(false)} />
+            <BinFormModal open={editing} bin={bin} zones={zones} onClose={() => setEditing(false)} />
         </>
     );
 }
