@@ -39,15 +39,6 @@ export default function Users({ users, roles }) {
             />
 
             <div className="space-y-4 sm:space-y-6">
-                <section className="grid gap-3 sm:grid-cols-2">
-                    {roles.map((role) => (
-                        <div key={role} className="rounded-md border border-hairline bg-surface p-4">
-                            <p className="text-sm font-semibold text-ink">{ROLE_INFO[role].label}</p>
-                            <p className="mt-1 text-xs text-ink-2">{ROLE_INFO[role].description}</p>
-                        </div>
-                    ))}
-                </section>
-
                 <div className="space-y-3">
                     <div className="flex items-center justify-end gap-3">
                         {query && (
