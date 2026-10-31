@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
  * A planned collection round: the depot, each stop numbered in driving order, and straight
  * lines between them in that order (the real roads come from Google Maps).
  */
-export default function RouteMap({ start, stops, returnToStart, className = 'h-96' }) {
+export default function RouteMap({ start, stops, returnToStart, road = null, className = 'h-96' }) {
     const container = useRef(null);
     const map = useRef(null);
     const layer = useRef(null);
@@ -22,7 +22,7 @@ export default function RouteMap({ start, stops, returnToStart, className = 'h-9
         return () => map.current.remove();
     }, []);
 
-    const signature = JSON.stringify([start, returnToStart, stops.map((s) => [s.id, s.latitude, s.longitude, s.stop])]);
+    const signature = JSON.stringify([start, returnToStart, stops.map((s) => [s.id, s.latitude, s.longitude, s.stop]), road?.geometry?.length]);
 
     useEffect(() => {
         const style = getComputedStyle(document.documentElement);
@@ -34,7 +34,10 @@ export default function RouteMap({ start, stops, returnToStart, className = 'h-9
         const origin = start ? [start.latitude, start.longitude] : null;
         const path = [...(origin ? [origin] : []), ...stops.map((s) => [s.latitude, s.longitude]), ...(origin && returnToStart && stops.length ? [origin] : [])];
 
-        if (path.length > 1) {
+        // The road-following line when OSRM is configured; straight dashes between stops otherwise.
+        if (road?.geometry?.length > 1) {
+            L.polyline(road.geometry, { color: ink, weight: 4, opacity: 0.75 }).addTo(layer.current);
+        } else if (path.length > 1) {
             L.polyline(path, { color: ink, weight: 3, opacity: 0.75, dashArray: '6 6' }).addTo(layer.current);
         }
 

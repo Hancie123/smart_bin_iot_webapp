@@ -107,6 +107,7 @@ export default function Collections({ collections, filters, drivers, zones, bins
                                                 ) : (
                                                     <StatusBadge status="neutral">Detected by the sensor</StatusBadge>
                                                 )}
+                                                {collection.verified === false && <StatusBadge status="warning">Truck not seen at the bin</StatusBadge>}
                                             </td>
                                         </tr>
                                     ))}

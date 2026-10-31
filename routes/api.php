@@ -1,0 +1,33 @@
+<?php
+
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\DeviceController;
+use App\Http\Controllers\Api\V1\ReportController;
+use App\Http\Controllers\Api\V1\RoundController;
+use App\Http\Controllers\Api\V1\ShiftController;
+use Illuminate\Support\Facades\Route;
+
+/*
+ * Driver app API. Sign in at POST /api/v1/auth/login, then send the token as
+ * `Authorization: Bearer <token>` on every other call.
+ */
+Route::prefix('v1')->name('api.v1.')->group(function () {
+    Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('auth.login');
+
+    Route::middleware(['auth:sanctum', 'role:driver', 'throttle:driver-api'])->group(function () {
+        Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+        Route::get('me', [AuthController::class, 'me'])->name('me');
+
+        Route::post('shift/start', [ShiftController::class, 'start'])->name('shift.start');
+        Route::post('shift/end', [ShiftController::class, 'end'])->name('shift.end');
+        Route::post('shift/positions', [ShiftController::class, 'positions'])->name('shift.positions');
+
+        Route::get('round', RoundController::class)->name('round');
+        Route::get('bins/{bin}', [RoundController::class, 'bin'])->name('bins.show');
+        Route::post('bins/{bin}/collect', [RoundController::class, 'collect'])->name('bins.collect');
+        Route::post('bins/{bin}/reports', [ReportController::class, 'store'])->name('bins.reports.store');
+
+        Route::post('devices/push-token', [DeviceController::class, 'store'])->name('devices.push-token.store');
+        Route::delete('devices/push-token', [DeviceController::class, 'destroy'])->name('devices.push-token.destroy');
+    });
+});

@@ -86,6 +86,11 @@ class Bin extends Model
         return $this->hasMany(BinCollection::class);
     }
 
+    public function reports(): HasMany
+    {
+        return $this->hasMany(BinReport::class);
+    }
+
     public function zone(): BelongsTo
     {
         return $this->belongsTo(Zone::class);

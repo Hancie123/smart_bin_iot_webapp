@@ -34,6 +34,9 @@ const NAV = [
     {
         group: 'Manage',
         items: [
+            { href: '/drivers', label: 'Drivers', icon: 'users', admin: true },
+            { href: '/trucks', label: 'Trucks', icon: 'truck', admin: true },
+            { href: '/shifts', label: 'Shifts', icon: 'route', admin: true },
             { href: '/zones', label: 'Zones', icon: 'map', admin: true },
             { href: '/users', label: 'Users', icon: 'users', admin: true },
             { href: '/settings', label: 'Settings', icon: 'settings', admin: true },

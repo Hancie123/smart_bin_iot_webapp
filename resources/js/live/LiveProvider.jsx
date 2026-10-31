@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useToast } from '../Components/ui/Toaster';
 import { createEcho } from './echo';
 
-const LiveContext = createContext({ connected: false, recent: [] });
+const LiveContext = createContext({ connected: false, recent: [], trucks: {} });
 
 export const useLive = () => useContext(LiveContext);
 
@@ -13,7 +13,7 @@ export const REFRESH_MS = 3000;
 // Props that change when a bin reports, per page. Only these are reloaded, so forecasts' week
 // averages, zones and the like are not rebuilt for every open tab on every reading. Pages not
 // listed only refresh the collector status.
-const ROUND = ['stops', 'unlocated', 'deferred', 'totalMetres', 'returnMetres', 'mapsLinks'];
+const ROUND = ['stops', 'unlocated', 'deferred', 'totalMetres', 'returnMetres', 'mapsLinks', 'road'];
 const READING_PROPS = {
     Dashboard: ['generatedAt', 'bins'],
     Bins: ['generatedAt', 'bins'],
@@ -21,6 +21,8 @@ const READING_PROPS = {
     Routes: ROUND,
     Today: [...ROUND, 'emptied'],
 };
+// Pages that list shifts reload when one starts or ends.
+const FLEET_PROPS = { Drivers: ['generatedAt', 'drivers', 'trucks'], Trucks: ['generatedAt', 'trucks', 'trails'] };
 const ALERT_PROPS = ['alertCount', 'openAlerts', 'alerts', 'counts'];
 
 /**
@@ -33,6 +35,8 @@ export default function LiveProvider({ children }) {
     const { component } = usePage();
     const [connected, setConnected] = useState(false);
     const [recent, setRecent] = useState([]);
+    // Latest position of each truck on shift, by truck id, straight from the socket.
+    const [trucks, setTrucks] = useState({});
     const reloadTimer = useRef(null);
     const lastReload = useRef(0);
     const pageComponent = useRef(component);
@@ -77,7 +81,9 @@ export default function LiveProvider({ children }) {
                 notifyDesktop(alert);
                 router.reload({ only: ALERT_PROPS, async: true });
             })
-            .listen('.alerts.changed', () => router.reload({ only: ALERT_PROPS, async: true }));
+            .listen('.alerts.changed', () => router.reload({ only: ALERT_PROPS, async: true }))
+            .listen('.truck.moved', (truck) => setTrucks((map) => ({ ...map, [truck.id]: truck })))
+            .listen('.fleet.changed', () => FLEET_PROPS[pageComponent.current] && router.reload({ only: FLEET_PROPS[pageComponent.current], async: true }));
 
         return () => {
             clearTimeout(reloadTimer.current);
@@ -87,7 +93,7 @@ export default function LiveProvider({ children }) {
         };
     }, [toast]);
 
-    return <LiveContext.Provider value={{ connected, recent }}>{children}</LiveContext.Provider>;
+    return <LiveContext.Provider value={{ connected, recent, trucks }}>{children}</LiveContext.Provider>;
 }
 
 function reloadReadings(component) {

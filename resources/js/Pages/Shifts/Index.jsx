@@ -1,0 +1,119 @@
+import { Head, Link, router } from '@inertiajs/react';
+import StatusBadge from '../../Components/Dashboard/StatusBadge';
+import { formatDateTime } from '../../Components/Dashboard/time';
+import PageHeader from '../../Components/PageHeader';
+import { EmptyState } from '../../Components/ui/Card';
+import { Select } from '../../Components/ui/Form';
+import Icon from '../../Components/Icon';
+import Pagination from '../../Components/ui/Pagination';
+import AppLayout from '../../Layouts/AppLayout';
+
+const COLUMNS = ['Started', 'Driver', 'Truck', 'Time', 'Driven vs planned', 'Bins'];
+
+/**
+ * Every shift, newest first. Open one to compare the planned round with the route driven.
+ */
+export default function Shifts({ shifts, filters, drivers, trucks }) {
+    const filter = (changes) =>
+        router.get(
+            '/shifts',
+            Object.fromEntries(Object.entries({ ...filters, ...changes, page: undefined }).filter(([, value]) => value)),
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
+
+    return (
+        <>
+            <Head title="Shifts" />
+
+            <PageHeader title="Shifts" />
+
+            <div className="space-y-4">
+                <div className="flex flex-wrap gap-3">
+                    <Select aria-label="Driver" value={filters.driver ?? ''} onChange={(e) => filter({ driver: e.target.value })} className="w-auto min-w-44">
+                        <option value="">Every driver</option>
+                        {drivers.map((driver) => (
+                            <option key={driver.id} value={driver.id}>
+                                {driver.name}
+                            </option>
+                        ))}
+                    </Select>
+                    <Select aria-label="Truck" value={filters.truck ?? ''} onChange={(e) => filter({ truck: e.target.value })} className="w-auto min-w-44">
+                        <option value="">Every truck</option>
+                        {trucks.map((truck) => (
+                            <option key={truck.id} value={truck.id}>
+                                {truck.name}
+                            </option>
+                        ))}
+                    </Select>
+                </div>
+
+                {shifts.data.length === 0 ? (
+                    <EmptyState icon={<Icon name="route" className="size-6 text-muted" />} title="No shifts yet">
+                        Shifts appear when a driver taps “Start truck” in the driver app.
+                    </EmptyState>
+                ) : (
+                    <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+                        <div className="overflow-x-auto">
+                            <table className="w-full min-w-[820px] text-left text-sm">
+                                <thead className="bg-table-head text-[11px] font-semibold tracking-wide text-white uppercase">
+                                    <tr>
+                                        {COLUMNS.map((label) => (
+                                            <th key={label} scope="col" className="h-10 px-4 font-semibold whitespace-nowrap first:pl-4 sm:first:pl-5">
+                                                {label}
+                                            </th>
+                                        ))}
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-hairline">
+                                    {shifts.data.map((shift) => (
+                                        <tr key={shift.id} className="h-14 transition-colors hover:bg-wash">
+                                            <td className="py-2.5 pr-4 pl-4 whitespace-nowrap sm:pl-5">
+                                                <Link href={`/shifts/${shift.id}`} className="font-medium text-ink hover:underline">
+                                                    {formatDateTime(shift.startedAt)}
+                                                </Link>
+                                                {!shift.endedAt && (
+                                                    <span className="ml-2">
+                                                        <StatusBadge status="good">Running</StatusBadge>
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td className="px-4 py-2.5 text-ink">{shift.driver ?? '—'}</td>
+                                            <td className="px-4 py-2.5 text-ink-2">{shift.truck ?? '—'}</td>
+                                            <td className="px-4 py-2.5 tabular-nums">{formatMinutes(shift.minutes)}</td>
+                                            <td className="px-4 py-2.5 tabular-nums">
+                                                {km(shift.distanceMetres)}
+                                                <span className="text-muted"> / {shift.plannedMetres === null ? '—' : km(shift.plannedMetres)}</span>
+                                            </td>
+                                            <td className="px-4 py-2.5">
+                                                <span className="tabular-nums">
+                                                    {shift.emptied} of {shift.plannedStops} emptied
+                                                </span>
+                                                {shift.unverified > 0 && (
+                                                    <span className="ml-2">
+                                                        <StatusBadge status="warning">{shift.unverified} not at bin</StatusBadge>
+                                                    </span>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                )}
+
+                <Pagination paginator={shifts} />
+            </div>
+        </>
+    );
+}
+
+Shifts.layout = (page) => <AppLayout>{page}</AppLayout>;
+
+export function km(metres) {
+    return `${(metres / 1000).toFixed(1)} km`;
+}
+
+export function formatMinutes(minutes) {
+    return minutes >= 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes} min`;
+}

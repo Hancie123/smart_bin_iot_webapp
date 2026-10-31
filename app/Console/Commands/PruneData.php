@@ -29,6 +29,7 @@ class PruneData extends Command
 
         $counts = [
             'bin readings' => DB::table('bin_readings')->where('time', '<', $cutoff)->delete(),
+            'truck positions' => DB::table('truck_positions')->where('time', '<', $cutoff)->delete(),
             // A snoozed alert (resolved by hand, condition still true) is kept so it stays quiet.
             'resolved alerts' => DB::table('alerts')->whereNotNull('resolved_at')->whereNotNull('condition_cleared_at')->where('triggered_at', '<', $cutoff)->delete(),
             'audit entries' => DB::table('audit_logs')->where('created_at', '<', $cutoff)->delete(),

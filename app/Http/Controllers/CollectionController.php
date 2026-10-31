@@ -72,6 +72,9 @@ class CollectionController extends Controller
             'collectedAt' => $collection->collected_at->toIso8601ZuluString(),
             'fillBefore' => $collection->fill_before,
             'source' => $collection->source,
+            // Whether the truck was seen stopped at the bin; null when it could not be checked.
+            'verified' => $collection->verified,
+            'shiftId' => $collection->shift_id,
             'driver' => $collection->user?->name,
             'bin' => $collection->relationLoaded('bin') ? [
                 'id' => $collection->bin->id,

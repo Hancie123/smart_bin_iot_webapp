@@ -109,9 +109,12 @@ export function MapsLinks({ links }) {
  * Straight-line distance plus a rough driving time: roads are about 1.3 times longer than the
  * straight line, at 25 km/h through town, plus 3 minutes per stop to empty the bin.
  */
-export function roundSummary(totalMetres, stopCount) {
-    const minutes = Math.round(((totalMetres * 1.3) / 1000 / 25) * 60 + stopCount * 3);
+export function roundSummary(totalMetres, stopCount, road = null) {
+    // Road driving time from OSRM when available; otherwise straight-line distance at 25 km/h with a
+    // 30% detour allowance. Either way plus 3 minutes a stop.
+    const driving = road ? road.seconds / 60 : ((totalMetres * 1.3) / 1000 / 25) * 60;
+    const minutes = Math.round(driving + stopCount * 3);
     const time = minutes >= 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes} min`;
 
-    return { distance: formatDistance(totalMetres), time };
+    return { distance: formatDistance(road ? road.metres : totalMetres), time };
 }

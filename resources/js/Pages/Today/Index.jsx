@@ -12,8 +12,8 @@ import AppLayout from '../../Layouts/AppLayout';
 /**
  * A driver's screen: today's bins in driving order, each with a button to mark it emptied.
  */
-export default function Today({ zone, type, wasteTypes, threshold, emptied, start, returnToStart, stops, unlocated, deferred = 0, totalMetres, returnMetres, mapsLinks }) {
-    const summary = roundSummary(totalMetres, stops.length);
+export default function Today({ zone, type, wasteTypes, threshold, emptied, start, returnToStart, stops, unlocated, deferred = 0, totalMetres, returnMetres, mapsLinks, road = null }) {
+    const summary = roundSummary(totalMetres, stops.length, road);
     const remaining = stops.length + unlocated.length + deferred;
 
     return (
@@ -78,7 +78,7 @@ export default function Today({ zone, type, wasteTypes, threshold, emptied, star
 
                 {stops.length > 0 && (
                     <Card title="Map" className="print:hidden">
-                        <RouteMap start={start} stops={stops} returnToStart={returnToStart} className="h-72 sm:h-96" />
+                        <RouteMap start={start} stops={stops} returnToStart={returnToStart} road={road} className="h-72 sm:h-96" />
                     </Card>
                 )}
 

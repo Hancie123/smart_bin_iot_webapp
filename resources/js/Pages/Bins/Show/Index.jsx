@@ -27,7 +27,7 @@ import AppLayout from '../../../Layouts/AppLayout';
 import BinFormModal from '../components/BinFormModal';
 import BinHistoryChart from './components/BinHistoryChart';
 
-export default function BinShow({ range, since, generatedAt, bin, zones, history, collections }) {
+export default function BinShow({ range, since, generatedAt, bin, zones, history, collections, reports = [] }) {
     const { auth } = usePage().props;
     const loading = useLiveData();
     const colors = useChartColors();
@@ -207,6 +207,7 @@ export default function BinShow({ range, since, generatedAt, bin, zones, history
                                             ) : (
                                                 <StatusBadge status="neutral">Detected by the sensor</StatusBadge>
                                             )}
+                                            {collection.verified === false && <StatusBadge status="warning">Truck not seen at the bin</StatusBadge>}
                                         </span>
                                     </li>
                                 ))}
@@ -214,6 +215,8 @@ export default function BinShow({ range, since, generatedAt, bin, zones, history
                         )}
                     </Card>
                 </div>
+
+                {reports.length > 0 && <ReportsCard reports={reports} canResolve={auth.can.manage} now={now} />}
 
                 <BinHistoryChart metric="fill" history={history} since={since} until={generatedAt} range={range} colors={colors} />
                 <div className="grid gap-4 sm:gap-6 xl:grid-cols-2">
@@ -235,5 +238,46 @@ function Detail({ label, children }) {
             <dt className="text-xs text-muted">{label}</dt>
             <dd className="mt-0.5 text-ink">{children}</dd>
         </div>
+    );
+}
+
+const REPORT_KINDS = { damaged: 'Damaged', overflowing: 'Overflowing', blocked: 'Blocked', other: 'Other problem' };
+
+/**
+ * Problems drivers reported at this bin from the app, with their photos. Open reports are
+ * alerts until resolved here.
+ */
+function ReportsCard({ reports, canResolve, now }) {
+    return (
+        <Card title="Driver reports" subtitle="Problems reported from the driver app. Open ones show as alerts until resolved.">
+            <ul className="-my-2 divide-y divide-hairline">
+                {reports.map((report) => (
+                    <li key={report.id} className="flex flex-wrap items-start gap-4 py-3">
+                        {report.photoUrl ? (
+                            <a href={report.photoUrl} target="_blank" rel="noreferrer" className="shrink-0">
+                                <img src={report.photoUrl} alt={`Photo of the ${REPORT_KINDS[report.kind] ?? report.kind} bin`} className="size-24 rounded-md object-cover ring-1 ring-hairline" loading="lazy" />
+                            </a>
+                        ) : (
+                            <span className="grid size-24 shrink-0 place-items-center rounded-md bg-wash text-xs text-muted">No photo</span>
+                        )}
+                        <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-medium text-ink">{REPORT_KINDS[report.kind] ?? report.kind}</span>
+                                {report.resolvedAt ? <StatusBadge status="good">Resolved</StatusBadge> : <StatusBadge status={report.kind === 'overflowing' ? 'critical' : 'warning'}>Open</StatusBadge>}
+                            </div>
+                            {report.note && <p className="mt-1 text-sm text-ink-2">{report.note}</p>}
+                            <p className="mt-1 text-xs text-muted">
+                                {report.reporter ?? 'A driver'} · {formatDateTime(report.createdAt)} · {timeAgo(report.createdAt, now)}
+                            </p>
+                        </div>
+                        {canResolve && !report.resolvedAt && (
+                            <Button size="sm" variant="secondary" icon="check" onClick={() => router.post(`/reports/${report.id}/resolve`, {}, { preserveScroll: true })}>
+                                Resolve
+                            </Button>
+                        )}
+                    </li>
+                ))}
+            </ul>
+        </Card>
     );
 }

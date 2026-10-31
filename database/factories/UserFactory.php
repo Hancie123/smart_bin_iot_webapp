@@ -33,6 +33,21 @@ class UserFactory extends Factory
         ];
     }
 
+    public function admin(): static
+    {
+        return $this->state(fn () => ['role' => User::ROLE_ADMIN]);
+    }
+
+    public function driver(): static
+    {
+        return $this->state(fn () => ['role' => User::ROLE_DRIVER]);
+    }
+
+    public function viewer(): static
+    {
+        return $this->state(fn () => ['role' => User::ROLE_VIEWER]);
+    }
+
     /**
      * Indicate that the model's email address should be unverified.
      */

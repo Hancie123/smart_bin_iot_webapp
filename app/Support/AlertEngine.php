@@ -7,6 +7,7 @@ use App\Events\AlertsChanged;
 use App\Models\Alert;
 use App\Models\Bin;
 use App\Models\BinReading;
+use App\Models\BinReport;
 use App\Notifications\AlertRaisedNotification;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
@@ -75,6 +76,10 @@ class AlertEngine
             $counts['raised']++;
 
             $this->notify($alert);
+
+            if ($alert->rule === 'bin_full' && $alert->bin) {
+                DriverPush::binFull($alert->bin);
+            }
             rescue(function () use ($alert) {
                 broadcast(new AlertRaised($alert));
             }, report: false);
@@ -123,7 +128,7 @@ class AlertEngine
             ];
         }
 
-        return [...$conditions, ...$this->binConditions()];
+        return [...$conditions, ...$this->binConditions(), ...$this->reportConditions()];
     }
 
     /**
@@ -253,6 +258,25 @@ class AlertEngine
         }
 
         return $conditions;
+    }
+
+    /**
+     * Problems drivers reported at bins (damaged, overflowing...), open until an admin resolves
+     * the report. Overflowing bins are urgent; the rest are warnings.
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected function reportConditions(): array
+    {
+        return BinReport::open()->with(['bin:id,name,address', 'user:id,name'])->get()->map(fn (BinReport $report) => [
+            'key' => "bin_report:{$report->id}",
+            'rule' => 'bin_report',
+            'severity' => $report->kind === 'overflowing' ? Alert::SEVERITY_CRITICAL : Alert::SEVERITY_WARNING,
+            'title' => ucfirst($report->kind)." bin reported: {$report->bin->name}",
+            'message' => trim(($report->user ? "{$report->user->name} reported it" : 'Reported').($report->note ? ": {$report->note}" : '.').($report->photo_path ? ' A photo is attached.' : '')),
+            'data' => ['report_id' => $report->id],
+            'bin_id' => $report->bin_id,
+        ])->all();
     }
 
     /**

@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * One emptying of a bin. The sensor sees the fill drop and a driver taps "emptied"; when both
  * happen close together they are the same collection, so it is recorded once with the driver.
  */
-#[Fillable(['bin_id', 'user_id', 'collected_at', 'fill_before', 'source'])]
+#[Fillable(['bin_id', 'user_id', 'shift_id', 'collected_at', 'fill_before', 'source', 'verified'])]
 class BinCollection extends Model
 {
     /** @use HasFactory<BinCollectionFactory> */
@@ -45,6 +45,7 @@ class BinCollection extends Model
         return [
             'collected_at' => 'datetime',
             'fill_before' => 'integer',
+            'verified' => 'boolean',
         ];
     }
 
@@ -56,6 +57,11 @@ class BinCollection extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function shift(): BelongsTo
+    {
+        return $this->belongsTo(Shift::class);
     }
 
     /**
@@ -84,9 +90,10 @@ class BinCollection extends Model
 
     /**
      * A driver marked the bin emptied. Claims a sensor-detected collection from the last couple
-     * of hours if there is one, so the same emptying is never counted twice.
+     * of hours if there is one, so the same emptying is never counted twice. The driver's shift,
+     * when given, records which truck did it.
      */
-    public static function markByDriver(Bin $bin, User $driver, ?CarbonImmutable $at = null): self
+    public static function markByDriver(Bin $bin, User $driver, ?CarbonImmutable $at = null, ?Shift $shift = null): self
     {
         $at ??= CarbonImmutable::now();
         $existing = self::recentFor($bin, $at)->latest('collected_at')->first();
@@ -94,7 +101,7 @@ class BinCollection extends Model
         FillForecast::forget();
 
         if ($existing && $existing->user_id === null) {
-            $existing->update(['user_id' => $driver->id, 'source' => self::SOURCE_DRIVER]);
+            $existing->update(['user_id' => $driver->id, 'shift_id' => $shift?->id, 'source' => self::SOURCE_DRIVER, 'verified' => $shift?->visited($bin)]);
 
             return $existing;
         }
@@ -108,6 +115,8 @@ class BinCollection extends Model
         return self::create([
             'bin_id' => $bin->id,
             'user_id' => $driver->id,
+            'shift_id' => $shift?->id,
+            'verified' => $shift?->visited($bin),
             'collected_at' => $at,
             'fill_before' => $bin->fill_percent,
             'source' => self::SOURCE_DRIVER,

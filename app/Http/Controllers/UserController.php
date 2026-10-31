@@ -13,18 +13,20 @@ use Inertia\Response;
 
 class UserController extends Controller
 {
+    /**
+     * Roles managed here. Drivers have their own page, with trucks and shifts.
+     */
+    protected const ROLES = [User::ROLE_ADMIN, User::ROLE_VIEWER];
+
     public function index(Request $request): Response
     {
         return Inertia::render('Users', [
-            'users' => User::with('zone:id,name')->orderBy('name')->get()->map(fn (User $user) => [
+            'users' => User::where('role', '!=', User::ROLE_DRIVER)->orderBy('name')->get()->map(fn (User $user) => [
                 ...$user->only('id', 'name', 'email', 'role'),
-                'zoneId' => $user->zone_id,
-                'zoneName' => $user->zone?->name,
                 'createdAt' => $user->created_at?->toIso8601ZuluString(),
                 'isSelf' => $user->is($request->user()),
             ]),
-            'roles' => User::ROLES,
-            'zones' => ZoneController::options(),
+            'roles' => self::ROLES,
         ]);
     }
 
@@ -33,8 +35,7 @@ class UserController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'role' => ['required', Rule::in(User::ROLES)],
-            'zone_id' => ['nullable', 'integer', Rule::exists('zones', 'id')],
+            'role' => ['required', Rule::in(self::ROLES)],
             'password' => ['required', Password::min(10)],
         ]);
 
@@ -46,11 +47,12 @@ class UserController extends Controller
 
     public function update(Request $request, User $user): RedirectResponse
     {
+        abort_if($user->isDriver(), 404);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user)],
-            'role' => ['required', Rule::in(User::ROLES)],
-            'zone_id' => ['nullable', 'integer', Rule::exists('zones', 'id')],
+            'role' => ['required', Rule::in(self::ROLES)],
             'password' => ['nullable', Password::min(10)],
         ]);
 
@@ -59,7 +61,7 @@ class UserController extends Controller
             return back()->withErrors(['role' => 'At least one admin account is required.']);
         }
 
-        $changes = array_keys(array_diff_assoc(collect($data)->except('password')->all(), $user->only('name', 'email', 'role', 'zone_id')));
+        $changes = array_keys(array_diff_assoc(collect($data)->except('password')->all(), $user->only('name', 'email', 'role')));
         $user->fill(collect($data)->except('password')->all());
         if (filled($data['password'] ?? null)) {
             $user->password = $data['password'];
@@ -74,6 +76,8 @@ class UserController extends Controller
 
     public function destroy(Request $request, User $user): RedirectResponse
     {
+        abort_if($user->isDriver(), 404);
+
         if ($user->is($request->user())) {
             return back()->withErrors(['user' => 'You cannot delete your own account.']);
         }

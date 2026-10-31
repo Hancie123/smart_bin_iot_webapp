@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Bin;
 use App\Models\BinCollection;
+use App\Models\BinReport;
 use App\Models\Zone;
 use App\Support\Audit;
+use App\Support\DriverPush;
 use App\Support\FillForecast;
 use App\Support\TimeRange;
 use App\Support\UnknownDevices;
@@ -62,6 +64,7 @@ class BinController extends Controller
                 'temperature' => $row->temperature === null ? null : round((float) $row->temperature, 1),
                 'gas' => $row->gas_ppm === null ? null : round((float) $row->gas_ppm),
             ], $rows),
+            'reports' => $bin->reports()->with('user:id,name')->latest()->limit(10)->get()->map(fn (BinReport $report) => $report->present()),
             'collections' => $bin->collections()
                 ->with('user:id,name')
                 ->latest('collected_at')
@@ -98,7 +101,13 @@ class BinController extends Controller
         }
 
         $changes = array_keys($bin->getDirty());
+        $zoneBefore = $bin->getOriginal('zone_id');
         $bin->save();
+
+        // A bin that moved zone or position changes the rounds of the drivers who collect it.
+        if (array_intersect($changes, ['zone_id', 'latitude', 'longitude'])) {
+            DriverPush::roundChanged(DriverPush::driversFor($bin->zone_id)->merge(DriverPush::driversFor($zoneBefore))->unique('id'), "{$bin->name} was updated. Refresh your route.");
+        }
         Audit::log('bin.updated', "Updated bin {$bin->name} ({$bin->code})", ['bin_id' => $bin->id, 'changed' => $changes]);
 
         return back()->with('success', "{$bin->name} saved.");

@@ -11,12 +11,12 @@ import Card from '../../Components/ui/Card';
 import { Select } from '../../Components/ui/Form';
 import AppLayout from '../../Layouts/AppLayout';
 
-export default function Routes({ filters, depot, zones, wasteTypes, forecastHours, start, returnToStart, stops, unlocated, deferred = 0, totalMetres, returnMetres, mapsLinks }) {
+export default function Routes({ filters, depot, zones, wasteTypes, forecastHours, start, returnToStart, stops, unlocated, deferred = 0, totalMetres, returnMetres, mapsLinks, road = null }) {
     const { auth } = usePage().props;
     const loading = useLiveData();
     const [locating, setLocating] = useState(false);
     const [threshold, setThreshold] = useState(filters.threshold);
-    const summary = roundSummary(totalMetres, stops.length);
+    const summary = roundSummary(totalMetres, stops.length, road);
 
     const apply = (changes) =>
         router.get(
@@ -146,13 +146,13 @@ export default function Routes({ filters, depot, zones, wasteTypes, forecastHour
                             `${filters.threshold}% full or more`
                         }
                     />
-                    <StatTile icon="route" label="Distance" value={summary.distance} detail="Straight-line, between stops" />
+                    <StatTile icon="route" label="Distance" value={summary.distance} detail={road ? 'By road' : 'Straight-line, between stops'} />
                     <StatTile icon="clock" label="Estimated time" value={summary.time} detail="Driving plus 3 min a stop" />
                 </section>
 
                 <div className="grid gap-4 sm:gap-6 xl:grid-cols-5">
                     <Card title="Map" subtitle="Stops numbered in driving order" className="xl:col-span-3 print:break-inside-avoid">
-                        <RouteMap start={start} stops={stops} returnToStart={returnToStart} className="h-80 sm:h-[28rem]" />
+                        <RouteMap start={start} stops={stops} returnToStart={returnToStart} road={road} className="h-80 sm:h-[28rem]" />
                     </Card>
 
                     <Card title="Stops" subtitle={stops.length ? 'Open in Google Maps for turn-by-turn directions' : null} actions={<MapsLinks links={mapsLinks} />} className="xl:col-span-2">

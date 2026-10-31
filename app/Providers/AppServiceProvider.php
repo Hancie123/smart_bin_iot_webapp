@@ -40,5 +40,8 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perHour(20)->by("email:{$email}"),
             ];
         });
+
+        // The driver app uploads positions every few seconds while driving, plus round refreshes.
+        RateLimiter::for('driver-api', fn (Request $request) => Limit::perMinute(120)->by('driver:'.$request->user()?->id));
     }
 }

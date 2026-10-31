@@ -15,8 +15,11 @@ const AREAS = {
     auth: { label: 'Sign-in', icon: 'lock' },
     bin: { label: 'Bin', icon: 'trash' },
     data: { label: 'Data', icon: 'download' },
+    driver: { label: 'Driver', icon: 'users' },
     report: { label: 'Report', icon: 'report' },
     settings: { label: 'Settings', icon: 'settings' },
+    shift: { label: 'Shift', icon: 'route' },
+    truck: { label: 'Truck', icon: 'truck' },
     user: { label: 'User', icon: 'users' },
 };
 
@@ -26,6 +29,7 @@ const VERBS = {
     failed: 'Failed sign-in',
     acknowledged_all: 'Acknowledged all',
     test_notification: 'Test notification',
+    signed_out: 'Signed out of app',
 };
 
 // Only changes that add or remove something, and failed sign-ins, get a coloured dot.

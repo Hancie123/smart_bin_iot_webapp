@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Alert;
 use App\Notifications\AlertRaisedNotification;
 use App\Support\Audit;
+use App\Support\DriverPush;
 use App\Support\Settings;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
@@ -80,6 +81,11 @@ class SettingsController extends Controller
 
         $changed = array_keys(array_filter($data, fn ($value, $key) => $before[$key] != $value, ARRAY_FILTER_USE_BOTH));
         Audit::log('settings.updated', 'Updated settings', ['changed' => $changed]);
+
+        // Which bins are due, and where rounds start, changed for every driver.
+        if (array_intersect($changed, ['route_fill_threshold', 'depot_latitude', 'depot_longitude'])) {
+            DriverPush::roundChanged(null, 'Collection settings changed. Refresh your route.');
+        }
 
         return back()->with('success', 'Settings saved.');
     }

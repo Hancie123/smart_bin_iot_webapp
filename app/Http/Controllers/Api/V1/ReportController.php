@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\Bin;
+use App\Models\BinReport;
+use App\Support\Audit;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class ReportController extends Controller
+{
+    /**
+     * A driver reports a problem at a bin, with a photo from the phone's camera. It shows as an
+     * open alert for admins until resolved.
+     */
+    public function store(Request $request, Bin $bin): JsonResponse
+    {
+        $zone = $request->user()->zone_id;
+        abort_if($zone !== null && $bin->zone_id !== $zone, 403, 'This bin is not in your zone.');
+
+        $data = $request->validate([
+            'kind' => ['required', Rule::in(BinReport::KINDS)],
+            'note' => ['nullable', 'string', 'max:1000'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,heic,webp', 'max:8192'],
+        ]);
+
+        $driver = $request->user();
+        $report = BinReport::create([
+            'bin_id' => $bin->id,
+            'user_id' => $driver->id,
+            'shift_id' => $driver->activeShift()->value('id'),
+            'kind' => $data['kind'],
+            'note' => $data['note'] ?? null,
+            'photo_path' => $request->file('photo')?->store("bin-reports/{$bin->id}", BinReport::DISK),
+        ]);
+
+        Audit::log('bin.reported', "Reported {$bin->name} ({$bin->code}) as {$report->kind}", ['bin_id' => $bin->id, 'report_id' => $report->id]);
+
+        return response()->json(['report' => $report->present()], 201);
+    }
+}

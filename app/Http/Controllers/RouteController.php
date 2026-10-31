@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Bin;
 use App\Support\FillForecast;
+use App\Support\RoadRouter;
 use App\Support\RoutePlanner;
 use App\Support\Settings;
 use Illuminate\Http\Request;
@@ -124,7 +125,22 @@ class RouteController extends Controller
             $points = [$origin, ...$points, ...($returnToStart && $points ? [$origin] : [])];
         }
 
+        // Real road distance and driving time to each stop, when an OSRM server is configured.
+        // Leg i ends at stop i when the round has a start, else at stop i + 1.
+        $road = RoadRouter::route($points);
+        if ($road) {
+            $offset = $start ? 0 : -1;
+            $elapsed = 0;
+            $stops = $stops->map(function (array $stop, int $position) use ($road, $offset, &$elapsed) {
+                $leg = $road['legs'][$position + $offset] ?? ['metres' => 0, 'seconds' => 0];
+                $elapsed += $leg['seconds'];
+
+                return [...$stop, 'roadLegMetres' => $leg['metres'], 'roadLegSeconds' => $leg['seconds'], 'etaSeconds' => $elapsed];
+            });
+        }
+
         return [
+            'road' => $road,
             'start' => $start,
             'returnToStart' => $start !== null && $returnToStart,
             'stops' => $stops->all(),

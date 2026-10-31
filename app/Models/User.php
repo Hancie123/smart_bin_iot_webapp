@@ -9,15 +9,17 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'password', 'role', 'zone_id'])]
+#[Fillable(['name', 'email', 'phone', 'password', 'role', 'zone_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
 
     /**
      * Admins manage users and settings; drivers empty bins and act on alerts; viewers only look.
@@ -54,6 +56,29 @@ class User extends Authenticatable
     public function collections(): HasMany
     {
         return $this->hasMany(BinCollection::class);
+    }
+
+    /**
+     * The truck assigned to this driver, if any.
+     */
+    public function truck(): HasOne
+    {
+        return $this->hasOne(Truck::class, 'driver_id');
+    }
+
+    public function shifts(): HasMany
+    {
+        return $this->hasMany(Shift::class);
+    }
+
+    public function activeShift(): HasOne
+    {
+        return $this->hasOne(Shift::class)->whereNull('ended_at');
+    }
+
+    public function isDriver(): bool
+    {
+        return $this->role === self::ROLE_DRIVER;
     }
 
     public function isAdmin(): bool
