@@ -94,11 +94,6 @@ export default function Login() {
                                 {form.processing ? 'Signing in…' : 'Sign in'}
                             </button>
                         </form>
-
-                        <p className="mt-10 flex items-center gap-2 text-xs text-muted">
-                            <Icon name="shield" className="size-3.5" />
-                            For authorised carers only.
-                        </p>
                     </div>
                 </main>
             </div>

@@ -1,7 +1,7 @@
 {
     "name": "Smart Bin",
     "short_name": "Smart Bin",
-    "description": "Ambient activity monitoring for independent living.",
+    "description": "Real-time smart bin monitoring.",
     "start_url": "/",
     "scope": "/",
     "display": "standalone",

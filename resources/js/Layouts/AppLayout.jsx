@@ -185,7 +185,7 @@ function Sidebar({ path }) {
                     <Logo withText={false} />
                     <span className="leading-tight">
                         <span className="block text-[15px] font-semibold tracking-tight text-ink">Smart Bin</span>
-                        <span className="block text-[11px] text-ink">Ambient care monitoring</span>
+                        <span className="block text-[11px] text-ink">Waste monitoring</span>
                     </span>
                 </Link>
             </div>
