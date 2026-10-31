@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import StatusBadge from '../../Components/Dashboard/StatusBadge';
 import { formatDateTime } from '../../Components/Dashboard/time';
 import PageHeader from '../../Components/PageHeader';
+import Button from '../../Components/ui/Button';
 import { EmptyState } from '../../Components/ui/Card';
 import { Select } from '../../Components/ui/Form';
 import Pagination from '../../Components/ui/Pagination';
@@ -19,37 +20,52 @@ export default function Shifts({ shifts, filters, drivers, trucks }) {
             Object.fromEntries(Object.entries({ ...filters, ...changes, page: undefined }).filter(([, value]) => value)),
             { preserveState: true, preserveScroll: true, replace: true },
         );
+    const filtered = Boolean(filters.driver || filters.truck);
 
     return (
         <>
             <Head title="Shifts" />
 
-            <PageHeader title="Shifts" />
+            <PageHeader
+                title="Shifts"
+                actions={
+                    <>
+                        {filtered && (
+                            <Button variant="ghost" icon="close" onClick={() => filter({ driver: undefined, truck: undefined })}>
+                                Clear
+                            </Button>
+                        )}
+                        <Select aria-label="Filter by driver" value={filters.driver ?? ''} onChange={(e) => filter({ driver: e.target.value })} className="w-full sm:w-48">
+                            <option value="">All drivers</option>
+                            {drivers.map((driver) => (
+                                <option key={driver.id} value={driver.id}>
+                                    {driver.name}
+                                </option>
+                            ))}
+                        </Select>
+                        <Select aria-label="Filter by truck" value={filters.truck ?? ''} onChange={(e) => filter({ truck: e.target.value })} className="w-full sm:w-48">
+                            <option value="">All trucks</option>
+                            {trucks.map((truck) => (
+                                <option key={truck.id} value={truck.id}>
+                                    {truck.name}
+                                </option>
+                            ))}
+                        </Select>
+                    </>
+                }
+            />
 
             <div className="space-y-4">
-                <div className="flex flex-wrap gap-3">
-                    <Select aria-label="Driver" value={filters.driver ?? ''} onChange={(e) => filter({ driver: e.target.value })} className="w-auto min-w-44">
-                        <option value="">Every driver</option>
-                        {drivers.map((driver) => (
-                            <option key={driver.id} value={driver.id}>
-                                {driver.name}
-                            </option>
-                        ))}
-                    </Select>
-                    <Select aria-label="Truck" value={filters.truck ?? ''} onChange={(e) => filter({ truck: e.target.value })} className="w-auto min-w-44">
-                        <option value="">Every truck</option>
-                        {trucks.map((truck) => (
-                            <option key={truck.id} value={truck.id}>
-                                {truck.name}
-                            </option>
-                        ))}
-                    </Select>
-                </div>
-
                 {shifts.data.length === 0 ? (
-                    <EmptyState icon="route" title="No shifts yet">
-                        Shifts appear when a driver taps “Start truck” in the driver app.
-                    </EmptyState>
+                    filtered ? (
+                        <EmptyState variant="search" icon="route" title="No matching shifts">
+                            No shifts for this driver and truck. Try another filter, or clear them.
+                        </EmptyState>
+                    ) : (
+                        <EmptyState icon="route" title="No shifts yet">
+                            Shifts appear when a driver taps “Start truck” in the driver app.
+                        </EmptyState>
+                    )
                 ) : (
                     <section className="overflow-hidden rounded-md border border-hairline bg-surface">
                         <div className="overflow-x-auto">
