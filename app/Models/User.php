@@ -20,15 +20,15 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     /**
-     * Admins manage users and settings; drivers empty bins and act on alerts; family members only view.
+     * Admins manage users and settings; drivers empty bins and act on alerts; viewers only look.
      */
     public const ROLE_ADMIN = 'admin';
 
     public const ROLE_DRIVER = 'driver';
 
-    public const ROLE_FAMILY = 'family';
+    public const ROLE_VIEWER = 'viewer';
 
-    public const ROLES = [self::ROLE_ADMIN, self::ROLE_DRIVER, self::ROLE_FAMILY];
+    public const ROLES = [self::ROLE_ADMIN, self::ROLE_DRIVER, self::ROLE_VIEWER];
 
     /**
      * Get the attributes that should be cast.

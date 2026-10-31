@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Events\SensorActivity;
+use App\Events\BinActivity;
 use App\Models\Bin;
 use App\Models\BinCollection;
 use App\Models\BinReading;
@@ -225,7 +225,7 @@ class MqttListen extends Command
         // A statement closure, so the broadcast (sent when the pending broadcast is destroyed)
         // happens inside rescue().
         rescue(function () use ($deviceId, $kind, $payload) {
-            broadcast(new SensorActivity($kind, [
+            broadcast(new BinActivity($kind, [
                 'deviceId' => $deviceId,
                 'location' => $deviceId,
                 ...$payload,

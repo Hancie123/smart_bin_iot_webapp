@@ -7,7 +7,7 @@ import Modal from '../../../Components/ui/Modal';
 export const ROLE_INFO = {
     admin: { label: 'Admin', description: 'Everything, including users, settings and the audit log.' },
     driver: { label: 'Driver', description: 'Sees their bins for today, marks them emptied, and acknowledges or resolves alerts.' },
-    family: { label: 'Family member', description: 'Views monitoring and reports only.' },
+    viewer: { label: 'Viewer', description: 'Views monitoring and reports only.' },
 };
 
 export default function UserFormModal({ open, user, roles, zones, onClose }) {

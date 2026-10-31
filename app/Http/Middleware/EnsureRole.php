@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureRole
 {
     /**
-     * Allow the request only for users with one of the given roles, e.g. `role:admin,carer`.
+     * Allow the request only for users with one of the given roles, e.g. `role:admin,driver`.
      */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {

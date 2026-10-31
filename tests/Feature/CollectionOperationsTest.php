@@ -51,11 +51,11 @@ class CollectionOperationsTest extends TestCase
         $this->assertSame(1, BinCollection::count());
     }
 
-    public function test_family_members_cannot_mark_bins_emptied(): void
+    public function test_viewers_cannot_mark_bins_emptied(): void
     {
         $bin = Bin::factory()->create();
 
-        $this->actingAs(User::factory()->create(['role' => User::ROLE_FAMILY]))
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_VIEWER]))
             ->post(route('bins.collections.store', $bin))
             ->assertForbidden();
     }
@@ -119,7 +119,7 @@ class CollectionOperationsTest extends TestCase
         Bin::factory()->reporting(fillPercent: 99)->create(['name' => 'Other zone', 'zone_id' => $market->id, 'latitude' => 27.70, 'longitude' => 85.32]);
         Bin::factory()->reporting(fillPercent: 90)->create(['name' => 'No GPS', 'zone_id' => $ward->id, 'latitude' => null, 'longitude' => null]);
 
-        $this->actingAs(User::factory()->create(['role' => User::ROLE_FAMILY]))
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_VIEWER]))
             ->get(route('routes.index', ['zone' => $ward->id]))
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -166,8 +166,8 @@ class CollectionOperationsTest extends TestCase
                 ->where('emptied.0.bin.name', 'Done'));
     }
 
-    public function test_family_members_have_no_driver_screen(): void
+    public function test_viewers_have_no_driver_screen(): void
     {
-        $this->actingAs(User::factory()->create(['role' => User::ROLE_FAMILY]))->get(route('today'))->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_VIEWER]))->get(route('today'))->assertForbidden();
     }
 }

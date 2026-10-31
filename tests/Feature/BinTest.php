@@ -92,7 +92,7 @@ class BinTest extends TestCase
     {
         Bin::factory()->reporting(fillPercent: 95, gasPpm: 1200)->create(['name' => 'Market Street']);
 
-        $this->actingAs(User::factory()->create(['role' => User::ROLE_FAMILY]))
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_VIEWER]))
             ->get(route('bins.index'))
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page

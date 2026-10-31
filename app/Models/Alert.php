@@ -59,7 +59,7 @@ class Alert extends Model
     }
 
     /**
-     * Open alerts nobody has acknowledged yet: the ones that still need a carer's attention.
+     * Open alerts nobody has acknowledged yet: the ones that still need someone's attention.
      *
      * @param  Builder<self>  $query
      */

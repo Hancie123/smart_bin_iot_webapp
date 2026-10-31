@@ -164,7 +164,7 @@ function RolePill({ role }) {
                 role === 'admin' ? 'bg-accent-soft text-accent-soft-ink' : 'bg-wash text-ink-2 ring-1 ring-hairline ring-inset'
             }`}
         >
-            <Icon name={role === 'admin' ? 'shield' : role === 'driver' ? 'route' : 'users'} className="size-3.5" />
+            <Icon name={role === 'admin' ? 'shield' : role === 'driver' ? 'route' : 'eye'} className="size-3.5" />
             {ROLE_INFO[role].label}
         </span>
     );

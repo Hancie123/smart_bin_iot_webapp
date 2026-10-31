@@ -68,7 +68,7 @@ export default function LiveProvider({ children }) {
         setConnected(connection.state === 'connected');
 
         echo.private('smart_bin')
-            .listen('.sensor.activity', (event) => {
+            .listen('.bin.activity', (event) => {
                 setRecent((list) => [event, ...list].slice(0, 20));
                 scheduleReload();
             })

@@ -6,9 +6,9 @@ use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 
 /**
- * A sensor reading just arrived from MQTT; open dashboards update live.
+ * A bin reading just arrived from MQTT; open dashboards update live.
  */
-class SensorActivity implements ShouldBroadcastNow
+class BinActivity implements ShouldBroadcastNow
 {
     /**
      * @param  array<string, mixed>  $payload
@@ -22,7 +22,7 @@ class SensorActivity implements ShouldBroadcastNow
 
     public function broadcastAs(): string
     {
-        return 'sensor.activity';
+        return 'bin.activity';
     }
 
     /**

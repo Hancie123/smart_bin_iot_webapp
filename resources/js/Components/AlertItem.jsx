@@ -5,7 +5,7 @@ import Button from './ui/Button';
 import SeverityIcon, { SEVERITY_LABELS } from './ui/SeverityIcon';
 
 /**
- * One alert with its state, and acknowledge/resolve actions for admins and carers.
+ * One alert with its state, and acknowledge/resolve actions for admins and drivers.
  */
 export default function AlertItem({ alert, compact = false }) {
     const { auth } = usePage().props;

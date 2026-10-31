@@ -46,11 +46,11 @@ class AccessHardeningTest extends TestCase
         $this->actingAs($driver)->post(route('bins.collections.store', $theirs))->assertSessionHasNoErrors();
     }
 
-    public function test_family_members_cannot_export_and_drivers_cannot_export_readings(): void
+    public function test_viewers_cannot_export_and_drivers_cannot_export_readings(): void
     {
         $range = ['from' => now()->subDay()->toDateString(), 'to' => now()->toDateString()];
 
-        $this->actingAs(User::factory()->create(['role' => User::ROLE_FAMILY]))->get(route('export.index'))->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_VIEWER]))->get(route('export.index'))->assertForbidden();
 
         $driver = User::factory()->create(['role' => User::ROLE_DRIVER]);
         $this->actingAs($driver)

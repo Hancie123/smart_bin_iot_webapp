@@ -176,7 +176,7 @@ class BinMonitoringRulesTest extends TestCase
         Bin::factory()->reporting(fillPercent: 95)->create();
         app(AlertEngine::class)->run();
 
-        $this->actingAs(User::factory()->create(['role' => User::ROLE_FAMILY]))
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_VIEWER]))
             ->get(route('alerts.index', ['zone' => $zone->id]))
             ->assertInertia(fn (AssertableInertia $page) => $page->has('alerts.data', 1));
     }

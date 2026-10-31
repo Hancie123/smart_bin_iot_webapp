@@ -287,7 +287,7 @@ function AlertBell() {
     );
 }
 
-const ROLE_LABELS = { admin: 'Admin', driver: 'Driver', family: 'Family member' };
+const ROLE_LABELS = { admin: 'Admin', driver: 'Driver', viewer: 'Viewer' };
 
 function UserMenu() {
     const { auth } = usePage().props;
