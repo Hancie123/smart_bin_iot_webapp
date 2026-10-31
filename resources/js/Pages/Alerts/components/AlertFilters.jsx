@@ -1,3 +1,4 @@
+import Button from '../../../Components/ui/Button';
 import { Select } from '../../../Components/ui/Form';
 
 const STATUSES = [
@@ -7,7 +8,7 @@ const STATUSES = [
     ['all', 'All'],
 ];
 
-export default function AlertFilters({ filters, zones = [], onChange }) {
+export default function AlertFilters({ filters, zones = [], onChange, onShowRules }) {
     return (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div role="tablist" aria-label="Alert status" className="grid grid-cols-4 rounded-md border border-hairline bg-surface p-1 text-sm sm:inline-grid">
@@ -49,6 +50,9 @@ export default function AlertFilters({ filters, zones = [], onChange }) {
                 <option value="warning">Warning</option>
                 <option value="info">Info</option>
             </Select>
+            <Button variant="secondary" icon="alert" onClick={onShowRules}>
+                How alerts are raised
+            </Button>
             </div>
         </div>
     );
