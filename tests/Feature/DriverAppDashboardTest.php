@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\Zone;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -129,5 +130,54 @@ class DriverAppDashboardTest extends TestCase
             ->assertOk();
 
         $this->assertTrue(Hash::check('new-Password-123', $driver->fresh()->password));
+    }
+
+    public function test_directions_follow_the_road_with_steps_when_osrm_is_configured(): void
+    {
+        config(['services.osrm.url' => 'http://osrm.test']);
+        Http::fake(['osrm.test/*' => Http::response([
+            'code' => 'Ok',
+            'routes' => [[
+                'distance' => 1520.4,
+                'duration' => 240.2,
+                'geometry' => ['coordinates' => [[18.42, -33.92], [18.43, -33.93]]],
+                'legs' => [['steps' => [
+                    ['name' => 'Main Road', 'distance' => 1500, 'duration' => 230, 'maneuver' => ['type' => 'depart', 'location' => [18.42, -33.92]]],
+                    ['name' => 'Park Lane', 'distance' => 20, 'duration' => 10, 'maneuver' => ['type' => 'turn', 'modifier' => 'left', 'location' => [18.43, -33.93]]],
+                ]]],
+            ]],
+        ])]);
+
+        $driver = User::factory()->driver()->create();
+        $bin = Bin::factory()->create(['latitude' => -33.93, 'longitude' => 18.43]);
+        Sanctum::actingAs($driver, ['driver']);
+
+        $this->getJson(route('api.v1.bins.directions', [$bin, 'latitude' => -33.92, 'longitude' => 18.42]))
+            ->assertOk()
+            ->assertJsonPath('road', true)
+            ->assertJsonPath('metres', 1520)
+            ->assertJsonPath('seconds', 240)
+            ->assertJsonPath('geometry.0', [-33.92, 18.42])
+            ->assertJsonPath('steps.0.instruction', 'Head out on Main Road')
+            ->assertJsonPath('steps.1.instruction', 'Turn left onto Park Lane')
+            ->assertJsonPath('destination.id', $bin->id);
+    }
+
+    public function test_directions_fall_back_to_a_straight_line_without_osrm(): void
+    {
+        config(['services.osrm.url' => null]);
+        $driver = User::factory()->driver()->create();
+        $bin = Bin::factory()->create(['latitude' => -33.93, 'longitude' => 18.43]);
+        $unlocated = Bin::factory()->create(['latitude' => null, 'longitude' => null]);
+        Sanctum::actingAs($driver, ['driver']);
+
+        $this->getJson(route('api.v1.bins.directions', [$bin, 'latitude' => -33.92, 'longitude' => 18.42]))
+            ->assertOk()
+            ->assertJsonPath('road', false)
+            ->assertJsonPath('seconds', null)
+            ->assertJsonCount(2, 'geometry')
+            ->assertJsonCount(0, 'steps');
+
+        $this->getJson(route('api.v1.bins.directions', [$unlocated, 'latitude' => -33.92, 'longitude' => 18.42]))->assertUnprocessable();
     }
 }

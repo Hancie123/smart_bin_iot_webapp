@@ -11,6 +11,7 @@ use App\Models\Bin;
 use App\Models\BinCollection;
 use App\Support\Audit;
 use App\Support\DriverRound;
+use App\Support\RoadRouter;
 use App\Support\RoutePlanner;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -76,6 +77,36 @@ class RoundController extends Controller
         $this->authorizeZone($request, $bin);
 
         return new StopResource(WebBinController::present($bin->load('zone:id,name')));
+    }
+
+    /**
+     * Directions from the truck to one bin for the app's own navigation screen: the road route
+     * with turn-by-turn steps when OSRM is configured, otherwise a straight line so the app can
+     * still point the way and count down the distance.
+     */
+    public function directions(Bin $bin, Request $request): JsonResponse
+    {
+        $this->authorizeZone($request, $bin);
+
+        $from = $request->validate([
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+        ]);
+
+        abort_if($bin->latitude === null || $bin->longitude === null, 422, 'This bin has no GPS position yet.');
+
+        $start = [(float) $from['latitude'], (float) $from['longitude']];
+        $end = [(float) $bin->latitude, (float) $bin->longitude];
+        $road = RoadRouter::directions($start, $end);
+
+        return response()->json([
+            'road' => $road !== null,
+            'metres' => $road['metres'] ?? (int) round(RoutePlanner::metres($start[0], $start[1], $end[0], $end[1])),
+            'seconds' => $road['seconds'] ?? null,
+            'geometry' => $road['geometry'] ?? [$start, $end],
+            'steps' => $road['steps'] ?? [],
+            'destination' => ['id' => $bin->id, 'name' => $bin->name, 'address' => $bin->address, 'latitude' => $end[0], 'longitude' => $end[1]],
+        ]);
     }
 
     /**

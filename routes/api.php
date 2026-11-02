@@ -36,6 +36,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('round', RoundController::class)->name('round');
         Route::get('bins', [BinController::class, 'index'])->name('bins.index');
         Route::get('bins/{bin}', [RoundController::class, 'bin'])->name('bins.show');
+        Route::get('bins/{bin}/directions', [RoundController::class, 'directions'])->name('bins.directions');
         Route::post('bins/{bin}/collect', [RoundController::class, 'collect'])->name('bins.collect');
         Route::post('bins/{bin}/reports', [ReportController::class, 'store'])->name('bins.reports.store');
 
