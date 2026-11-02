@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Events\AlertsChanged;
 use App\Models\Alert;
+use App\Models\BinReport;
+use App\Models\Incident;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,6 +70,14 @@ class AlertController extends Controller
                     'resolved_by' => $request->user()->id,
                 ])->save();
                 Audit::log('alert.resolved', "Resolved alert \"{$alert->title}\"", ['alert_id' => $alert->id]);
+
+                // An incident or bin report is dealt with once its alert is: close it too, so it doesn't linger as open.
+                if ($alert->rule === 'incident' && ($incident = Incident::open()->find($alert->data['incident_id'] ?? null))) {
+                    IncidentController::close($incident, $request->user()->id);
+                }
+                if ($alert->rule === 'bin_report' && ($report = BinReport::open()->find($alert->data['report_id'] ?? null))) {
+                    BinReportController::close($report, $request->user()->id);
+                }
             });
             $this->changed();
         }

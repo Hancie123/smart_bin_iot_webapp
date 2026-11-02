@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['name', 'plate', 'driver_id', 'active'])]
+#[Fillable(['name', 'plate', 'driver_id', 'active', 'odometer_km'])]
 class Truck extends Model
 {
     /** @use HasFactory<TruckFactory> */
@@ -25,6 +25,7 @@ class Truck extends Model
     {
         return [
             'active' => 'boolean',
+            'odometer_km' => 'float',
             'last_latitude' => 'float',
             'last_longitude' => 'float',
             'last_speed_kmh' => 'float',

@@ -13,7 +13,9 @@ import ShiftMap from './components/ShiftMap';
 /**
  * One shift: what was planned when it started against what was actually driven and done.
  */
-export default function ShiftShow({ shift, track, visits, collections }) {
+const FUEL_LEVELS = { empty: 'Empty', quarter: '¼ tank', half: '½ tank', three_quarters: '¾ tank', full: 'Full' };
+
+export default function ShiftShow({ shift, track, visits, collections, vehicle, breaks }) {
     const planned = shift.plannedRoute;
     const { trucks: liveTrucks } = useLive();
     // The truck's latest broadcast position, when it belongs to this running shift.
@@ -62,6 +64,57 @@ export default function ShiftShow({ shift, track, visits, collections }) {
                         detail="Truck seen stopped within 30 m"
                     />
                 </section>
+
+                <div className="grid gap-4 sm:gap-6 xl:grid-cols-3">
+                    <Card title="Vehicle check" subtitle="Done by the driver before the shift started">
+                        {vehicle.checklist.length === 0 ? (
+                            <p className="text-sm text-muted">No vehicle check recorded for this shift.</p>
+                        ) : (
+                            <ul className="-my-2 divide-y divide-hairline text-sm">
+                                {vehicle.checklist.map((entry) => (
+                                    <li key={entry.item} className="py-2">
+                                        <div className="flex items-center justify-between gap-3">
+                                            <span className="text-ink">{entry.label}</span>
+                                            {entry.ok ? <StatusBadge status="good">OK</StatusBadge> : <StatusBadge status="critical">Problem</StatusBadge>}
+                                        </div>
+                                        {entry.note && <p className="mt-0.5 text-xs text-ink-2">{entry.note}</p>}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </Card>
+
+                    <Card title="Fuel and odometer" subtitle={shift.endedAt ? 'Logged when the shift ended' : 'Logged when the shift ends'}>
+                        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                            <Figure label="Odometer" value={vehicle.odometerKm === null ? '—' : `${vehicle.odometerKm.toLocaleString()} km`} />
+                            <Figure
+                                label="Driven by odometer"
+                                value={vehicle.odometerKm !== null && vehicle.odometerStartKm !== null ? `${(vehicle.odometerKm - vehicle.odometerStartKm).toFixed(1)} km` : '—'}
+                            />
+                            <Figure label="Fuel gauge" value={FUEL_LEVELS[vehicle.fuelLevel] ?? '—'} />
+                            <Figure label="Fuel added" value={vehicle.fuelLitres ? `${vehicle.fuelLitres} L` : 'None'} />
+                        </dl>
+                        {vehicle.endNote && <p className="mt-4 border-l-2 border-hairline pl-3 text-sm whitespace-pre-wrap text-ink">{vehicle.endNote}</p>}
+                    </Card>
+
+                    <Card title="Breaks" subtitle="Location sharing is paused during a break">
+                        {breaks.length === 0 ? (
+                            <p className="text-sm text-muted">No breaks taken.</p>
+                        ) : (
+                            <ul className="-my-2 divide-y divide-hairline text-sm">
+                                {breaks.map((pause) => (
+                                    <li key={pause.startedAt} className="flex items-center justify-between gap-3 py-2">
+                                        <span className="text-ink">
+                                            {formatDateTime(pause.startedAt)}
+                                            {pause.endedAt ? '' : ' → now'}
+                                        </span>
+                                        <span className="text-ink-2 tabular-nums">{formatMinutes(pause.minutes)}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </Card>
+                </div>
 
                 <Card title="Planned vs driven" subtitle="Dashed: the round planned at the start of the shift. Solid: the GPS track driven. Ticks: bins the truck stopped at. Truck: where it is now.">
                     <ShiftMap planned={planned} track={track} visits={visits} truckLabel={shift.truck} driverName={shift.driver} live={live} running={!shift.endedAt} />
@@ -121,6 +174,15 @@ export default function ShiftShow({ shift, track, visits, collections }) {
                 </div>
             </div>
         </>
+    );
+}
+
+function Figure({ label, value }) {
+    return (
+        <div>
+            <dt className="text-xs text-muted">{label}</dt>
+            <dd className="mt-0.5 font-semibold text-ink tabular-nums">{value}</dd>
+        </div>
     );
 }
 

@@ -37,7 +37,7 @@ const SECTIONS = [
         label: 'Collection routes',
         icon: 'route',
         description: 'Where rounds start and finish, and how full a bin must be to be picked up.',
-        fields: ['route_fill_threshold', 'depot_name', 'depot_latitude', 'depot_longitude'],
+        fields: ['route_fill_threshold', 'depot_name', 'depot_latitude', 'depot_longitude', 'dispatch_phone'],
     },
     {
         id: 'time',
@@ -314,6 +314,11 @@ export default function Settings({ values, timezones }) {
                                 error={errors.depot_longitude}
                             />
                         </div>
+                    </SettingRow>
+                </SettingsGroup>
+                <SettingsGroup title="Dispatch" description="Drivers call this number from the app, and fall back to it when an SOS can’t reach the server.">
+                    <SettingRow label="Phone number" htmlFor="dispatch_phone" hint="With the country code, e.g. +977 1 4000000." error={errors.dispatch_phone}>
+                        <TextInput id="dispatch_phone" type="tel" value={data.dispatch_phone ?? ''} onChange={(e) => setData('dispatch_phone', e.target.value)} placeholder="+977 1 4000000" error={errors.dispatch_phone} />
                     </SettingRow>
                 </SettingsGroup>
             </>

@@ -34,6 +34,9 @@ class Settings
         'fire_temperature' => 60.0,
         'fire_temperature_rise' => 15.0,
 
+        // The number the driver app's "Call dispatch" and SOS fallback dial.
+        'dispatch_phone' => null,
+
         // Device health: low battery and how far a bin may drift from home before it counts as moved.
         'battery_low_percent' => 20,
         'bin_moved_metres' => 50,

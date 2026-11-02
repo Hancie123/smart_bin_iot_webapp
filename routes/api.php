@@ -5,6 +5,8 @@ use App\Http\Controllers\Api\V1\BinController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\HistoryController;
+use App\Http\Controllers\Api\V1\IncidentController;
+use App\Http\Controllers\Api\V1\MessageController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\RoundController;
@@ -26,12 +28,19 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
         Route::get('dashboard', DashboardController::class)->name('dashboard');
         Route::get('shifts', [HistoryController::class, 'shifts'])->name('shifts.index');
+        Route::get('shifts/{shift}', [HistoryController::class, 'shift'])->name('shifts.show');
         Route::get('collections', [HistoryController::class, 'collections'])->name('collections.index');
         Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
 
         Route::post('shift/start', [ShiftController::class, 'start'])->name('shift.start');
         Route::post('shift/end', [ShiftController::class, 'end'])->name('shift.end');
         Route::post('shift/positions', [ShiftController::class, 'positions'])->name('shift.positions');
+        Route::post('shift/break/start', [ShiftController::class, 'startBreak'])->name('shift.break.start');
+        Route::post('shift/break/end', [ShiftController::class, 'endBreak'])->name('shift.break.end');
+
+        Route::get('messages', [MessageController::class, 'index'])->name('messages.index');
+        Route::post('messages', [MessageController::class, 'store'])->name('messages.store');
+        Route::post('incidents', [IncidentController::class, 'store'])->name('incidents.store');
 
         Route::get('round', RoundController::class)->name('round');
         Route::get('bins', [BinController::class, 'index'])->name('bins.index');

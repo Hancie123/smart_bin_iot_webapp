@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -20,7 +21,7 @@ use Illuminate\Validation\ValidationException;
  * One driver in one truck, from "start shift" to "end shift", with the GPS track the driver
  * app sends while it runs.
  */
-#[Fillable(['truck_id', 'user_id', 'started_at', 'ended_at', 'distance_metres', 'planned_route', 'planned_metres'])]
+#[Fillable(['truck_id', 'user_id', 'started_at', 'ended_at', 'distance_metres', 'planned_route', 'planned_metres', 'checklist', 'odometer_start_km', 'odometer_km', 'fuel_level', 'fuel_litres', 'end_note'])]
 class Shift extends Model
 {
     /** @use HasFactory<ShiftFactory> */
@@ -42,6 +43,18 @@ class Shift extends Model
     public const FUTURE_TOLERANCE_SECONDS = 120;
 
     /**
+     * What the driver checks on the truck before a shift.
+     */
+    public const CHECKLIST_ITEMS = ['tyres', 'lights', 'hydraulics'];
+
+    public const CHECKLIST_LABELS = ['tyres' => 'Tyres', 'lights' => 'Lights', 'hydraulics' => 'Hydraulics'];
+
+    /**
+     * The fuel gauge as the driver reads it at the end of the shift.
+     */
+    public const FUEL_LEVELS = ['empty', 'quarter', 'half', 'three_quarters', 'full'];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -54,6 +67,10 @@ class Shift extends Model
             'distance_metres' => 'integer',
             'planned_route' => 'array',
             'planned_metres' => 'integer',
+            'checklist' => 'array',
+            'odometer_start_km' => 'float',
+            'odometer_km' => 'float',
+            'fuel_litres' => 'float',
         ];
     }
 
@@ -80,6 +97,52 @@ class Shift extends Model
     public function visits(): HasMany
     {
         return $this->hasMany(BinVisit::class);
+    }
+
+    public function reports(): HasMany
+    {
+        return $this->hasMany(BinReport::class);
+    }
+
+    public function breaks(): HasMany
+    {
+        return $this->hasMany(ShiftBreak::class);
+    }
+
+    public function activeBreak(): HasOne
+    {
+        return $this->hasOne(ShiftBreak::class)->whereNull('ended_at');
+    }
+
+    /**
+     * The checklist items the driver marked as a problem.
+     *
+     * @return list<array{item: string, ok: bool, note: string|null}>
+     */
+    public function checklistProblems(): array
+    {
+        return array_values(array_filter($this->checklist ?? [], fn (array $entry) => ! $entry['ok']));
+    }
+
+    /**
+     * Time spent on breaks, including a break still running.
+     */
+    public function breakSeconds(): int
+    {
+        return (int) $this->breaks->sum(fn (ShiftBreak $break) => $break->seconds());
+    }
+
+    /**
+     * Pause the shift. Calling it again while on a break returns the running break.
+     */
+    public function startBreak(): ShiftBreak
+    {
+        return $this->activeBreak()->first() ?? $this->breaks()->create(['started_at' => now()]);
+    }
+
+    public function endBreak(): void
+    {
+        $this->activeBreak()->update(['ended_at' => now()]);
     }
 
     /**
@@ -112,10 +175,31 @@ class Shift extends Model
         });
     }
 
-    public function end(): void
+    /**
+     * Close the shift, with the driver's fuel and odometer log when they made one. The
+     * odometer reading becomes the truck's latest, so the next shift's log can be checked
+     * against it.
+     *
+     * @param  array{odometer_km?: float|null, fuel_level?: string|null, fuel_litres?: float|null, note?: string|null}  $log
+     */
+    public function end(array $log = []): void
     {
         if ($this->ended_at === null) {
-            $this->update(['ended_at' => now()]);
+            $this->endBreak();
+
+            $odometer = $log['odometer_km'] ?? null;
+            if ($odometer !== null) {
+                $this->odometer_start_km = $this->truck->odometer_km;
+                $this->truck->forceFill(['odometer_km' => $odometer])->save();
+            }
+
+            $this->update([
+                'ended_at' => now(),
+                'odometer_km' => $odometer,
+                'fuel_level' => $log['fuel_level'] ?? null,
+                'fuel_litres' => $log['fuel_litres'] ?? null,
+                'end_note' => $log['note'] ?? null,
+            ]);
             DB::afterCommit(fn () => rescue(fn () => broadcast(new FleetChanged), report: false));
         }
     }

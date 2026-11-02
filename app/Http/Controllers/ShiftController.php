@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BinCollection;
 use App\Models\BinVisit;
 use App\Models\Shift;
+use App\Models\ShiftBreak;
 use App\Models\Truck;
 use App\Models\TruckPosition;
 use App\Models\User;
@@ -78,6 +79,19 @@ class ShiftController extends Controller
             ]),
             'collections' => $shift->collections()->with(['bin:id,name,code,zone_id', 'bin.zone:id,name', 'user:id,name'])->orderBy('collected_at')->get()
                 ->map(fn (BinCollection $collection) => CollectionController::present($collection)),
+            'vehicle' => [
+                'checklist' => array_map(fn (array $entry) => [...$entry, 'label' => Shift::CHECKLIST_LABELS[$entry['item']] ?? $entry['item']], $shift->checklist ?? []),
+                'odometerStartKm' => $shift->odometer_start_km,
+                'odometerKm' => $shift->odometer_km,
+                'fuelLevel' => $shift->fuel_level,
+                'fuelLitres' => $shift->fuel_litres,
+                'endNote' => $shift->end_note,
+            ],
+            'breaks' => $shift->breaks()->orderBy('started_at')->get()->map(fn (ShiftBreak $break) => [
+                'startedAt' => $break->started_at->toIso8601ZuluString(),
+                'endedAt' => $break->ended_at?->toIso8601ZuluString(),
+                'minutes' => (int) round($break->seconds() / 60),
+            ]),
         ]);
     }
 

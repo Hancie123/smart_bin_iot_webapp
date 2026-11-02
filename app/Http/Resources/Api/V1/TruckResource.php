@@ -23,6 +23,7 @@ class TruckResource extends JsonResource
             'name' => $this->name,
             'plate' => $this->plate,
             'active' => $this->active,
+            'odometer_km' => $this->odometer_km,
             'position' => $this->last_latitude === null ? null : [
                 'latitude' => $this->last_latitude,
                 'longitude' => $this->last_longitude,

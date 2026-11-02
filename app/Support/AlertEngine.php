@@ -8,6 +8,8 @@ use App\Models\Alert;
 use App\Models\Bin;
 use App\Models\BinReading;
 use App\Models\BinReport;
+use App\Models\Incident;
+use App\Models\Shift;
 use App\Notifications\AlertRaisedNotification;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
@@ -128,7 +130,7 @@ class AlertEngine
             ];
         }
 
-        return [...$conditions, ...$this->binConditions(), ...$this->reportConditions()];
+        return [...$conditions, ...$this->binConditions(), ...$this->reportConditions(), ...$this->incidentConditions(), ...$this->vehicleCheckConditions()];
     }
 
     /**
@@ -277,6 +279,55 @@ class AlertEngine
             'data' => ['report_id' => $report->id],
             'bin_id' => $report->bin_id,
         ])->all();
+    }
+
+    /**
+     * SOS calls and incidents from drivers, open until an admin resolves them. An SOS, an
+     * accident, an injury or a threat is critical; the rest are warnings.
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected function incidentConditions(): array
+    {
+        return Incident::open()->with(['user:id,name', 'truck:id,name,plate'])->get()->map(function (Incident $incident) {
+            $who = $incident->user?->name ?? 'A driver';
+            $truck = $incident->truck ? " in {$incident->truck->name} ({$incident->truck->plate})" : '';
+            $where = $incident->latitude !== null
+                ? sprintf(' Location: %.5f, %.5f%s.', $incident->latitude, $incident->longitude, $incident->accuracy_m ? " (±{$incident->accuracy_m} m)" : '')
+                : ' Their location is unknown.';
+
+            return [
+                'key' => "incident:{$incident->id}",
+                'rule' => 'incident',
+                'severity' => in_array($incident->kind, Incident::URGENT, true) ? Alert::SEVERITY_CRITICAL : Alert::SEVERITY_WARNING,
+                'title' => $incident->kind === Incident::KIND_SOS ? "SOS from {$who}" : "{$incident->label()} reported by {$who}",
+                'message' => "{$who}{$truck} reported it at ".$this->local($incident->created_at, 'H:i').($incident->note ? ": {$incident->note}." : '.').$where,
+                'data' => ['incident_id' => $incident->id, 'latitude' => $incident->latitude, 'longitude' => $incident->longitude],
+            ];
+        })->all();
+    }
+
+    /**
+     * Trucks whose latest vehicle check found a problem. The alert stays until a later shift's
+     * check passes, so a fault isn't forgotten when the shift ends.
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected function vehicleCheckConditions(): array
+    {
+        $latest = Shift::whereNotNull('checklist')->selectRaw('max(id) AS id')->groupBy('truck_id')->pluck('id');
+
+        return Shift::with(['truck:id,name,plate', 'driver:id,name'])->whereIn('id', $latest)->get()
+            ->filter(fn (Shift $shift) => $shift->truck && $shift->checklistProblems())
+            ->map(fn (Shift $shift) => [
+                'key' => "vehicle_check:{$shift->truck_id}",
+                'rule' => 'vehicle_check',
+                'severity' => Alert::SEVERITY_WARNING,
+                'title' => "Vehicle check problem: {$shift->truck->name} ({$shift->truck->plate})",
+                'message' => ($shift->driver?->name ?? 'The driver').' reported at the start of the shift on '.$this->local($shift->started_at).': '
+                    .implode('; ', array_map(fn (array $entry) => Shift::CHECKLIST_LABELS[$entry['item']].($entry['note'] ? " ({$entry['note']})" : ''), $shift->checklistProblems())).'.',
+                'data' => ['shift_id' => $shift->id, 'truck_id' => $shift->truck_id],
+            ])->values()->all();
     }
 
     /**

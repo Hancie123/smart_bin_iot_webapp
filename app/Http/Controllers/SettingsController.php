@@ -56,6 +56,7 @@ class SettingsController extends Controller
             'depot_name' => ['nullable', 'string', 'max:100'],
             'depot_latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:depot_longitude'],
             'depot_longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:depot_latitude'],
+            'dispatch_phone' => ['nullable', 'string', 'max:30', 'regex:/^\+?[0-9 ()\-]{3,30}$/'],
             'notify_min_severity' => ['required', Rule::in(Alert::SEVERITIES)],
             'notify_emails' => ['array'],
             'notify_emails.*' => ['email'],
