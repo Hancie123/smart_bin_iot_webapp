@@ -11,6 +11,7 @@ use App\Support\DriverPush;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -220,6 +221,9 @@ class DriverController extends Controller
      */
     protected function validated(Request $request, ?User $driver = null): array
     {
+        // Stored in lower case so the driver app's sign-in matches however the driver types it.
+        $request->merge(['email' => Str::lower(trim((string) $request->input('email')))]);
+
         return $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($driver)],

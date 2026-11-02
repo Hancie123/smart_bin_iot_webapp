@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -31,7 +32,9 @@ class AuthController extends Controller
             'device_name' => ['required', 'string', 'max:100'],
         ]);
 
-        $user = User::where('email', $credentials['email'])->first();
+        // Emails are matched without regard to case: Postgres compares text case-sensitively, and
+        // an admin may have typed "Ram@Example.com" for a driver who signs in as "ram@example.com".
+        $user = User::whereRaw('lower(email) = ?', [Str::lower(trim($credentials['email']))])->first();
 
         if (! $user || ! Hash::check($credentials['password'], $user->password)) {
             Audit::log('auth.failed', "Failed driver app sign-in for {$credentials['email']}", ['email' => $credentials['email']]);

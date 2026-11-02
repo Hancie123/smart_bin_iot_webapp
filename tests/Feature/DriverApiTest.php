@@ -46,6 +46,13 @@ class DriverApiTest extends TestCase
         $this->assertSame(1, $driver->tokens()->count());
     }
 
+    public function test_the_email_matches_whatever_its_letter_case(): void
+    {
+        User::factory()->driver()->create(['email' => 'Ram.Driver@Example.com']);
+
+        $this->postJson(route('api.v1.auth.login'), ['email' => 'ram.driver@example.com', 'password' => 'password', 'device_name' => 'Pixel 8'])->assertOk();
+    }
+
     public function test_wrong_password_and_non_driver_accounts_cannot_sign_in(): void
     {
         User::factory()->driver()->create(['email' => 'driver@example.com']);
