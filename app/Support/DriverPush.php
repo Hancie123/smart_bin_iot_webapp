@@ -80,7 +80,7 @@ class DriverPush
      */
     public static function send(Collection $drivers, string $title, string $body, array $data = []): int
     {
-        $tokens = PushToken::whereIn('user_id', $drivers->modelKeys())->pluck('token');
+        $tokens = PushToken::whereIn('user_id', $drivers->pluck('id'))->pluck('token');
 
         if ($tokens->isEmpty()) {
             return 0;

@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\PushToken;
 use App\Models\Shift;
 use App\Models\Truck;
 use App\Models\User;
+use App\Models\Zone;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -126,6 +129,21 @@ class DriverManagementTest extends TestCase
 
         $this->assertSame('Renamed', $driver->fresh()->name);
         $this->assertTrue(Hash::check('original-password', $driver->fresh()->password));
+    }
+
+    public function test_moving_a_driver_to_another_zone_pushes_a_route_refresh_to_their_phone(): void
+    {
+        Http::fake(['exp.host/*' => Http::response(['data' => [['status' => 'ok']]])]);
+        $driver = User::factory()->driver()->create();
+        PushToken::create(['user_id' => $driver->id, 'token' => 'ExponentPushToken[abc]']);
+        $zone = Zone::factory()->create();
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->put(route('drivers.update', $driver), ['name' => $driver->name, 'email' => $driver->email, 'zone_id' => $zone->id])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame($zone->id, $driver->fresh()->zone_id);
+        Http::assertSent(fn ($request) => $request[0]['to'] === 'ExponentPushToken[abc]' && str_contains($request[0]['body'], 'changed your zone'));
     }
 
     public function test_admin_resets_a_drivers_password_and_can_sign_them_out(): void
