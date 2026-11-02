@@ -40,7 +40,9 @@ class MessageController extends Controller
             'body' => trim($data['body']),
         ]);
 
-        rescue(fn () => broadcast(new DriverMessageSent($message->setRelation('sender', $driver))), report: false);
+        rescue(function () use ($message, $driver) {
+            broadcast(new DriverMessageSent($message->setRelation('sender', $driver)));
+        }, report: false);
 
         return response()->json(['data' => $message->present()], 201);
     }

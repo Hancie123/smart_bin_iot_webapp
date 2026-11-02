@@ -12,7 +12,10 @@ use App\Models\Truck;
 use App\Models\User;
 use App\Support\AlertEngine;
 use App\Support\Settings;
+use Illuminate\Broadcasting\Broadcasters\Broadcaster;
+use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
@@ -27,6 +30,41 @@ class DriverShiftSafetyTest extends TestCase
         parent::setUp();
 
         $this->withoutVite();
+    }
+
+    public function test_a_broadcasting_outage_never_breaks_the_driver_app(): void
+    {
+        // Pusher unreachable or misconfigured: every broadcast throws.
+        Broadcast::extend('failing', fn () => new class extends Broadcaster
+        {
+            public function auth($request): mixed
+            {
+                return null;
+            }
+
+            public function validAuthenticationResponse($request, $result): mixed
+            {
+                return null;
+            }
+
+            public function broadcast(array $channels, $event, array $payload = []): void
+            {
+                throw new BroadcastException('Pusher error: cluster not found.');
+            }
+        });
+        config(['broadcasting.default' => 'failing']);
+
+        [, $shift] = $this->driverOnShift();
+        $this->postJson(route('api.v1.shift.break.start'))->assertOk();
+        $this->postJson(route('api.v1.shift.break.end'))->assertOk();
+        $this->postJson(route('api.v1.shift.positions'), ['positions' => [
+            ['latitude' => 27.7, 'longitude' => 85.3, 'recorded_at' => now()->toIso8601ZuluString(), 'accuracy' => 5],
+        ]])->assertOk();
+        $this->postJson(route('api.v1.messages.store'), ['body' => 'Running late'])->assertCreated();
+        $this->postJson(route('api.v1.incidents.store'), ['kind' => 'sos'])->assertCreated();
+        $this->postJson(route('api.v1.shift.end'))->assertOk();
+
+        $this->assertNotNull($shift->fresh()->ended_at);
     }
 
     /**

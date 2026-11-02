@@ -169,7 +169,9 @@ class Shift extends Model
             }
 
             $shift = self::create(['truck_id' => $truck->id, 'user_id' => $driver->id, 'started_at' => now()]);
-            DB::afterCommit(fn () => rescue(fn () => broadcast(new FleetChanged), report: false));
+            DB::afterCommit(fn () => rescue(function () {
+                broadcast(new FleetChanged);
+            }, report: false));
 
             return $shift;
         });
@@ -200,7 +202,9 @@ class Shift extends Model
                 'fuel_litres' => $log['fuel_litres'] ?? null,
                 'end_note' => $log['note'] ?? null,
             ]);
-            DB::afterCommit(fn () => rescue(fn () => broadcast(new FleetChanged), report: false));
+            DB::afterCommit(fn () => rescue(function () {
+                broadcast(new FleetChanged);
+            }, report: false));
         }
     }
 
@@ -289,7 +293,9 @@ class Shift extends Model
         });
 
         if ($newest) {
-            rescue(fn () => broadcast(new TruckMoved($truck->load('driver:id,name'), $this->id)), report: false);
+            rescue(function () use ($truck) {
+                broadcast(new TruckMoved($truck->load('driver:id,name'), $this->id));
+            }, report: false);
         }
 
         return $rows->count();

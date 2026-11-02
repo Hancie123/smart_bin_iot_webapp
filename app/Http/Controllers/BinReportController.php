@@ -83,7 +83,9 @@ class BinReportController extends Controller
                 ])->save());
                 Audit::log('bin.report_resolved', "Resolved the {$report->kind} report for {$report->bin->name}", ['report_id' => $report->id]);
             });
-            rescue(fn () => broadcast(new AlertsChanged), report: false);
+            rescue(function () {
+                broadcast(new AlertsChanged);
+            }, report: false);
         }
 
         return back()->with('success', 'Report resolved.');

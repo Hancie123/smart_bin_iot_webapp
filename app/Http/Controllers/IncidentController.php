@@ -69,7 +69,9 @@ class IncidentController extends Controller
                 ])->save());
                 Audit::log('incident.resolved', "Resolved {$incident->label()} #{$incident->id}", ['incident_id' => $incident->id]);
             });
-            rescue(fn () => broadcast(new AlertsChanged), report: false);
+            rescue(function () {
+                broadcast(new AlertsChanged);
+            }, report: false);
         }
 
         return back()->with('success', 'Incident resolved.');

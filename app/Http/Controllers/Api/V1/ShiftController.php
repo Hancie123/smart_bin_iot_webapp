@@ -114,7 +114,9 @@ class ShiftController extends Controller
                 $shift->setRelation('activeBreak', $shift->startBreak());
                 Audit::log('shift.break_started', "Started a break in {$shift->truck->name}", ['shift_id' => $shift->id]);
             });
-            rescue(fn () => broadcast(new FleetChanged), report: false);
+            rescue(function () {
+                broadcast(new FleetChanged);
+            }, report: false);
         }
 
         return new ShiftResource($shift->loadCount('collections'));
@@ -130,7 +132,9 @@ class ShiftController extends Controller
                 Audit::log('shift.break_ended', "Ended a break in {$shift->truck->name} after ".round($shift->activeBreak->seconds() / 60).' min', ['shift_id' => $shift->id]);
             });
             $shift->unsetRelation('activeBreak');
-            rescue(fn () => broadcast(new FleetChanged), report: false);
+            rescue(function () {
+                broadcast(new FleetChanged);
+            }, report: false);
         }
 
         return new ShiftResource($shift->loadCount('collections'));
