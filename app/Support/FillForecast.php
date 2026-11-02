@@ -57,9 +57,7 @@ class FillForecast
     public function compute(CarbonImmutable $now): array
     {
         $since = $now->subHours(self::WINDOW_HOURS);
-        $epoch = DB::connection()->getDriverName() === 'sqlite'
-            ? "CAST(strftime('%s', r.time) AS REAL)"
-            : 'EXTRACT(EPOCH FROM r.time)';
+        $epoch = Sql::epoch('r.time');
 
         // Least-squares sums with x in hours since the window started, so the squares stay small.
         $rows = DB::select(<<<SQL

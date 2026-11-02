@@ -11,12 +11,12 @@ use Illuminate\Http\Request;
 class TimeRange
 {
     /**
-     * Supported ranges: hours of history and the interval readings are averaged into.
+     * Supported ranges: hours of history and the interval, in seconds, readings are averaged into.
      */
     public const RANGES = [
-        '24h' => ['hours' => 24, 'bin' => '5 minutes'],
-        '7d' => ['hours' => 24 * 7, 'bin' => '30 minutes'],
-        '30d' => ['hours' => 24 * 30, 'bin' => '2 hours'],
+        '24h' => ['hours' => 24, 'bin' => 5 * 60],
+        '7d' => ['hours' => 24 * 7, 'bin' => 30 * 60],
+        '30d' => ['hours' => 24 * 30, 'bin' => 2 * 3600],
     ];
 
     public readonly string $range;
@@ -32,7 +32,7 @@ class TimeRange
         $this->since = $this->now->subHours(self::RANGES[$this->range]['hours']);
     }
 
-    public function interval(): string
+    public function intervalSeconds(): int
     {
         return self::RANGES[$this->range]['bin'];
     }

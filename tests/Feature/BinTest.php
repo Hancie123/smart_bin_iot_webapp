@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\AlertEngine;
 use App\Support\DailySummary;
 use App\Support\Settings;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -102,6 +103,26 @@ class BinTest extends TestCase
                 ->where('bins.0.fillLevel', Bin::FILL_FULL)
                 ->where('bins.0.odourLevel', Bin::ODOUR_STRONG)
                 ->where('bins.0.online', true));
+    }
+
+    public function test_bin_history_averages_readings_into_five_minute_buckets(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-11-02 12:00:00', 'UTC'));
+        $bin = Bin::factory()->create();
+        BinReading::factory()->for($bin)->create(['time' => '2026-11-02 10:01:00', 'fill_percent' => 40]);
+        BinReading::factory()->for($bin)->create(['time' => '2026-11-02 10:04:00', 'fill_percent' => 60]);
+        BinReading::factory()->for($bin)->create(['time' => '2026-11-02 10:06:00', 'fill_percent' => 70]);
+
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_VIEWER]))
+            ->get(route('bins.show', $bin))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Bins/Show', shouldExist: false)
+                ->has('history', 2)
+                ->where('history.0.t', '2026-11-02T10:00:00Z')
+                ->where('history.0.fill', 50)
+                ->where('history.1.t', '2026-11-02T10:05:00Z')
+                ->where('history.1.fill', 70));
     }
 
     public function test_admin_can_add_a_bin(): void

@@ -9,6 +9,7 @@ use App\Models\Zone;
 use App\Support\Audit;
 use App\Support\DriverPush;
 use App\Support\FillForecast;
+use App\Support\Sql;
 use App\Support\TimeRange;
 use App\Support\UnknownDevices;
 use Carbon\CarbonImmutable;
@@ -41,8 +42,9 @@ class BinController extends Controller
      */
     public function show(Bin $bin, TimeRange $window): Response
     {
-        $rows = DB::select(<<<'SQL'
-            SELECT date_bin(?::interval, time, TIMESTAMPTZ '2000-01-01') AS t,
+        $epoch = Sql::epoch('time');
+        $rows = DB::select(<<<SQL
+            SELECT {$epoch} - {$epoch} % ? AS t,
                    avg(fill_percent) AS fill_percent,
                    avg(temperature) AS temperature,
                    avg(gas_ppm) AS gas_ppm
@@ -50,7 +52,7 @@ class BinController extends Controller
             WHERE bin_id = ? AND time >= ?
             GROUP BY 1
             ORDER BY 1
-            SQL, [$window->interval(), $bin->id, $window->since]);
+            SQL, [$window->intervalSeconds(), $bin->id, $window->since]);
 
         $bin->load('zone:id,name');
 
@@ -59,7 +61,7 @@ class BinController extends Controller
             'bin' => self::present($bin, FillForecast::all()),
             'zones' => ZoneController::options(),
             'history' => array_map(fn ($row) => [
-                't' => CarbonImmutable::parse($row->t)->toIso8601ZuluString(),
+                't' => CarbonImmutable::createFromTimestampUTC((int) $row->t)->toIso8601ZuluString(),
                 'fill' => $row->fill_percent === null ? null : (int) round((float) $row->fill_percent),
                 'temperature' => $row->temperature === null ? null : round((float) $row->temperature, 1),
                 'gas' => $row->gas_ppm === null ? null : round((float) $row->gas_ppm),
