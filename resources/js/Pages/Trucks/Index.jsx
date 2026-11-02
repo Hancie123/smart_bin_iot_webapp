@@ -81,7 +81,7 @@ export default function Trucks({ generatedAt, trucks, trails }) {
                 </section>
 
                 <Card title="Live fleet" subtitle="Trucks on shift move as their driver's phone reports, pointing the way they are heading. The line is the route driven this shift.">
-                    <FleetMap trucks={trucks} trails={trails} />
+                    <FleetMap trucks={trucks} trails={trails} fillScreen />
                 </Card>
 
             </div>

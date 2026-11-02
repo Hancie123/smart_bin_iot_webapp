@@ -1,6 +1,8 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState } from 'react';
+import { useFillScreen } from '../../../Components/Dashboard/hooks';
+import { PATHS } from '../../../Components/Icon';
 import { useLive } from '../../../live/LiveProvider';
 
 const DEFAULT_VIEW = { center: [20, 0], zoom: 2 };
@@ -43,7 +45,7 @@ export function useNow() {
  * Trucks off shift show greyed at their last known position. The view only refits when the
  * set of trucks changes, so live movement never yanks the map away from where someone panned.
  */
-export default function FleetMap({ trucks, trails, className = 'h-96' }) {
+export default function FleetMap({ trucks, trails, className = 'h-96', fillScreen = false }) {
     const container = useRef(null);
     const map = useRef(null);
     const layer = useRef(null);
@@ -52,7 +54,14 @@ export default function FleetMap({ trucks, trails, className = 'h-96' }) {
     const now = useNow();
 
     useEffect(() => {
-        map.current = L.map(container.current, { scrollWheelZoom: false }).setView(DEFAULT_VIEW.center, DEFAULT_VIEW.zoom);
+        // Mouse wheel and trackpad zoom on desktop; pinch and double-tap zoom on phones.
+        map.current = L.map(container.current, {
+            scrollWheelZoom: true,
+            wheelPxPerZoomLevel: 90,
+            touchZoom: true,
+            doubleClickZoom: true,
+            bounceAtZoomLimits: false,
+        }).setView(DEFAULT_VIEW.center, DEFAULT_VIEW.zoom);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -61,6 +70,9 @@ export default function FleetMap({ trucks, trails, className = 'h-96' }) {
 
         return () => map.current.remove();
     }, []);
+
+    // Grow to fill the screen below the map's top edge.
+    useFillScreen(container, { enabled: fillScreen, onResize: () => map.current?.invalidateSize() });
 
     // Live socket positions win over the page's snapshot; trails grow with each live point.
     const merged = trucks.map((truck) => {
@@ -91,7 +103,15 @@ export default function FleetMap({ trucks, trails, className = 'h-96' }) {
                 L.polyline(trail, { color: accent, weight: 4, opacity: 0.55 }).addTo(layer.current);
             }
 
-            L.marker([truck.latitude, truck.longitude], { icon: truckIcon(truck, stale ? idle : truck.onShift ? accent : idle, stale ? warning : null), zIndexOffset: truck.onShift ? 1000 : 0 })
+            const icon = truckIcon({
+                color: stale || !truck.onShift ? idle : accent,
+                heading: truck.onShift ? truck.heading : null,
+                live: truck.onShift && !stale,
+                ring: stale ? warning : null,
+                labels: { truck: `${truck.name} · ${truck.plate}`, driver: truck.driverName ?? 'No driver' },
+            });
+
+            L.marker([truck.latitude, truck.longitude], { icon, zIndexOffset: truck.onShift ? 1000 : 0 })
                 .bindTooltip(
                     `<strong>${escape(truck.name)}</strong> · ${escape(truck.plate)}<br>${escape(truck.driverName ?? 'No driver')}${
                         stale
@@ -100,7 +120,7 @@ export default function FleetMap({ trucks, trails, className = 'h-96' }) {
                               ? ` · ${truck.speedKmh === null ? 'speed unknown' : `${Math.round(truck.speedKmh)} km/h`}`
                               : ' · off shift'
                     }`,
-                    { direction: 'top', offset: [0, -14] },
+                    { direction: 'top', offset: [0, -20] },
                 )
                 .addTo(layer.current);
         }
@@ -126,20 +146,34 @@ export default function FleetMap({ trucks, trails, className = 'h-96' }) {
 }
 
 /**
- * A round badge with an arrow pointing the way the truck is heading (a dot when unknown).
- * A stale truck gets a warning-coloured ring.
+ * A truck on a map: a round badge with a truck inside, an arrow on its edge pointing the way it
+ * drives (none when unknown), and its name and driver underneath. `live` trucks pulse; `ring`
+ * outlines one that needs a look, such as a truck on shift that stopped reporting.
+ *
+ * @param {{ color: string, heading?: number|null, live?: boolean, ring?: string|null, labels: { truck: string, driver?: string|null } }} options
  */
-function truckIcon(truck, color, ring = null) {
+export function truckIcon({ color, heading = null, live = false, ring = null, labels }) {
     const arrow =
-        truck.heading === null || truck.heading === undefined
-            ? '<circle cx="12" cy="12" r="3.5" fill="#fff"/>'
-            : `<path d="M12 5l5 12-5-3-5 3z" fill="#fff" transform="rotate(${truck.heading} 12 12)"/>`;
+        heading === null || heading === undefined
+            ? ''
+            : `<path d="M20 1.5l5.5 7h-11z" fill="${color}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" transform="rotate(${heading} 20 20)"/>`;
 
     return L.divIcon({
         className: '',
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
-        html: `<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="${color}" stroke="${ring ?? '#fff'}" stroke-width="${ring ? 3 : 2}"/>${arrow}</svg>`,
+        iconSize: [40, 40],
+        iconAnchor: [20, 20],
+        html: `<div class="truck-pin${live ? ' truck-pin--live' : ''}" style="--truck-color:${color}">
+            <span class="truck-pin__pulse"></span>
+            <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true" style="display:block;overflow:visible;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))">
+                ${arrow}
+                <circle cx="20" cy="20" r="13" fill="${color}" stroke="${ring ?? '#fff'}" stroke-width="${ring ? 3.5 : 2.5}"/>
+                <g transform="translate(11.5 11.5) scale(0.71)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${PATHS.truck}"/></g>
+            </svg>
+            <span class="truck-pin__label">
+                <strong>${escape(labels.truck)}</strong>
+                ${labels.driver ? `<span>${escape(labels.driver)}</span>` : ''}
+            </span>
+        </div>`,
     });
 }
 

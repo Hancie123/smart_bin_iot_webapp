@@ -93,6 +93,7 @@ class ShiftController extends Controller
             'id' => $shift->id,
             'driver' => $shift->driver?->name,
             'truck' => $shift->truck ? "{$shift->truck->name} · {$shift->truck->plate}" : null,
+            'truckId' => $shift->truck_id,
             'startedAt' => $shift->started_at->toIso8601ZuluString(),
             'endedAt' => $shift->ended_at?->toIso8601ZuluString(),
             'minutes' => (int) $shift->started_at->diffInMinutes($end, absolute: true),

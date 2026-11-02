@@ -6,6 +6,7 @@ import PageHeader from '../../../Components/PageHeader';
 import Button from '../../../Components/ui/Button';
 import Card, { EmptyState } from '../../../Components/ui/Card';
 import AppLayout from '../../../Layouts/AppLayout';
+import { useLive } from '../../../live/LiveProvider';
 import { formatMinutes, km } from '../Index';
 import ShiftMap from './components/ShiftMap';
 
@@ -14,6 +15,9 @@ import ShiftMap from './components/ShiftMap';
  */
 export default function ShiftShow({ shift, track, visits, collections }) {
     const planned = shift.plannedRoute;
+    const { trucks: liveTrucks } = useLive();
+    // The truck's latest broadcast position, when it belongs to this running shift.
+    const live = !shift.endedAt && liveTrucks[shift.truckId]?.shiftId === shift.id ? liveTrucks[shift.truckId] : null;
     const plannedStops = planned?.stops ?? [];
     const visitedIds = new Set(visits.map((v) => v.binId));
     const emptiedIds = new Set(collections.map((c) => c.bin?.id));
@@ -59,8 +63,8 @@ export default function ShiftShow({ shift, track, visits, collections }) {
                     />
                 </section>
 
-                <Card title="Planned vs driven" subtitle="Dashed: the round planned at the start of the shift. Solid: the GPS track driven. Ticks: bins the truck stopped at.">
-                    <ShiftMap planned={planned} track={track} visits={visits} />
+                <Card title="Planned vs driven" subtitle="Dashed: the round planned at the start of the shift. Solid: the GPS track driven. Ticks: bins the truck stopped at. Truck: where it is now.">
+                    <ShiftMap planned={planned} track={track} visits={visits} truckLabel={shift.truck} driverName={shift.driver} live={live} running={!shift.endedAt} />
                 </Card>
 
                 <div className="grid gap-4 sm:gap-6 xl:grid-cols-2">

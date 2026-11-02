@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef } from 'react';
+import { useFillScreen } from '../Dashboard/hooks';
 import { FILL_LEVELS, hasLocation, heatColor } from './status';
 
 const DEFAULT_VIEW = { center: [20, 0], zoom: 2 };
@@ -17,11 +18,6 @@ const HEAT_RADIUS_METRES = 160;
  * With mode="week" and `averages` ({binId: percent}), bins are coloured by their average fill
  * over the last 7 days instead, each with a translucent glow so busy areas stand out.
  */
-// With `fillScreen`: never shorter than this, and the space kept below the map for the card's
-// and page's bottom padding.
-const MIN_FILL_HEIGHT = 320;
-const SPACE_BELOW = 56;
-
 export default function BinMap({ bins, className = 'h-80', linkToBins = true, mode = 'now', averages = {}, fillScreen = false }) {
     const frame = useRef(null);
     const container = useRef(null);
@@ -47,33 +43,8 @@ export default function BinMap({ bins, className = 'h-80', linkToBins = true, mo
         return () => map.current.remove();
     }, []);
 
-    // Grow to fill the screen below the map's top edge, and follow window and layout changes.
-    useEffect(() => {
-        if (!fillScreen) {
-            return;
-        }
-
-        const fit = () => {
-            const top = frame.current.getBoundingClientRect().top + window.scrollY;
-            const height = `${Math.max(MIN_FILL_HEIGHT, Math.round(window.innerHeight - top - SPACE_BELOW))}px`;
-
-            if (frame.current.style.height !== height) {
-                frame.current.style.height = height;
-                map.current?.invalidateSize();
-            }
-        };
-
-        fit();
-        window.addEventListener('resize', fit);
-        // Content above the map can change height (live updates, wrapping on rotate).
-        const observer = new ResizeObserver(fit);
-        observer.observe(document.body);
-
-        return () => {
-            window.removeEventListener('resize', fit);
-            observer.disconnect();
-        };
-    }, [fillScreen]);
+    // Grow to fill the screen below the map's top edge.
+    useFillScreen(frame, { enabled: fillScreen, onResize: () => map.current?.invalidateSize() });
 
     const located = bins.filter(hasLocation);
     const week = mode === 'week';

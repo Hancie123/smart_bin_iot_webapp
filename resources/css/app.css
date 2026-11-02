@@ -300,3 +300,66 @@ body {
         opacity: 0;
     }
 }
+
+/* The truck on the shift map; a truck on a running shift pulses. */
+.truck-pin {
+    position: relative;
+    width: 40px;
+    height: 40px;
+}
+
+.truck-pin__label {
+    position: absolute;
+    top: 38px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border-radius: 6px;
+    background: #1a1a19;
+    padding: 2px 7px 3px;
+    color: #fff;
+    font-size: 10.5px;
+    line-height: 1.3;
+    white-space: nowrap;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+}
+
+.truck-pin__label strong {
+    font-weight: 600;
+}
+
+.truck-pin__label span {
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.truck-pin__pulse {
+    position: absolute;
+    top: 7px;
+    left: 7px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--truck-color);
+    opacity: 0;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .truck-pin--live .truck-pin__pulse {
+        animation: truck-pulse 2s ease-out infinite;
+    }
+}
+
+@keyframes truck-pulse {
+    from {
+        transform: scale(1);
+        opacity: 0.5;
+    }
+    to {
+        transform: scale(2.6);
+        opacity: 0;
+    }
+}
