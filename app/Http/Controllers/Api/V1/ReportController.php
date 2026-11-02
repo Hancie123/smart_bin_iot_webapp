@@ -8,6 +8,7 @@ use App\Models\BinReport;
 use App\Support\Audit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -15,6 +16,24 @@ use Throwable;
 
 class ReportController extends Controller
 {
+    /**
+     * The problems the driver reported, newest first, with whether an admin resolved them.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $reports = BinReport::with('bin:id,name,code')
+            ->where('user_id', $request->user()->id)
+            ->latest()
+            ->paginate(HistoryController::PER_PAGE);
+
+        return HistoryController::page($reports, array_map(fn (BinReport $report) => [
+            ...Arr::except($report->present(), 'photoUrl'),
+            // The photo route is for signed-in admins; the app only needs to know there is one.
+            'hasPhoto' => $report->photo_path !== null,
+            'bin' => $report->bin?->only('id', 'name', 'code'),
+        ], $reports->items()));
+    }
+
     /**
      * A driver reports a problem at a bin, with a photo from the phone's camera. It shows as an
      * open alert for admins until resolved.

@@ -47,6 +47,8 @@ class StopResource extends JsonResource
             'tilted' => $bin['tilted'],
             'last_seen_at' => $bin['lastSeenAt'],
             'last_emptied_at' => $bin['lastEmptiedAt'],
+            'battery' => $bin['battery'] ?? null,
+            'online' => $bin['online'] ?? null,
             'navigation' => $located ? self::navigation($bin['latitude'], $bin['longitude']) : null,
         ];
     }

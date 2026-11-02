@@ -1,7 +1,11 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BinController;
+use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DeviceController;
+use App\Http\Controllers\Api\V1\HistoryController;
+use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\RoundController;
 use App\Http\Controllers\Api\V1\ShiftController;
@@ -17,12 +21,20 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::middleware(['auth:sanctum', 'role:driver', 'throttle:driver-api'])->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::get('me', [AuthController::class, 'me'])->name('me');
+        Route::patch('me', [ProfileController::class, 'update'])->name('me.update');
+        Route::put('me/password', [ProfileController::class, 'password'])->name('me.password');
+
+        Route::get('dashboard', DashboardController::class)->name('dashboard');
+        Route::get('shifts', [HistoryController::class, 'shifts'])->name('shifts.index');
+        Route::get('collections', [HistoryController::class, 'collections'])->name('collections.index');
+        Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
 
         Route::post('shift/start', [ShiftController::class, 'start'])->name('shift.start');
         Route::post('shift/end', [ShiftController::class, 'end'])->name('shift.end');
         Route::post('shift/positions', [ShiftController::class, 'positions'])->name('shift.positions');
 
         Route::get('round', RoundController::class)->name('round');
+        Route::get('bins', [BinController::class, 'index'])->name('bins.index');
         Route::get('bins/{bin}', [RoundController::class, 'bin'])->name('bins.show');
         Route::post('bins/{bin}/collect', [RoundController::class, 'collect'])->name('bins.collect');
         Route::post('bins/{bin}/reports', [ReportController::class, 'store'])->name('bins.reports.store');
