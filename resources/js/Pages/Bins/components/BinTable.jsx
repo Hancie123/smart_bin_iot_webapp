@@ -6,7 +6,7 @@ import { formatDateTime, timeAgo } from '../../../Components/Dashboard/time';
 import Icon from '../../../Components/Icon';
 import { EmptyState } from '../../../Components/ui/Card';
 
-const COLUMNS = ['Bin', 'Fill level', 'Odour', 'Location', 'Last seen'];
+const COLUMNS = ['Bin', 'Fill level', 'Odour', 'Location', 'Device', 'Last seen'];
 
 /**
  * Every bin, fullest first, searchable by name, code, address, zone, waste type or status.
@@ -20,7 +20,7 @@ export default function BinTable({ bins, now, onEdit }) {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     const shown = bins
         .filter((b) => {
-            const text = [b.name, b.code, b.address, b.zoneName, WASTE_TYPES[b.wasteType]?.label, FILL_LEVELS[b.fillLevel]?.label, ODOUR_LEVELS[b.odourLevel]?.label, b.online ? 'online' : 'offline']
+            const text = [b.name, b.code, b.address, b.zoneName, WASTE_TYPES[b.wasteType]?.label, FILL_LEVELS[b.fillLevel]?.label, ODOUR_LEVELS[b.odourLevel]?.label, b.online ? 'online' : 'offline', b.device?.name, b.device?.model]
                 .filter(Boolean)
                 .join(' ')
                 .toLowerCase();
@@ -140,6 +140,24 @@ export default function BinTable({ bins, now, onEdit }) {
                                                 </a>
                                             ) : (
                                                 !bin.address && <span className="text-muted">No GPS fix yet</span>
+                                            )}
+                                        </td>
+                                        <td className="max-w-48 px-4 py-2.5">
+                                            {bin.device ? (
+                                                <>
+                                                    <p className="truncate text-ink">{bin.device.name ?? 'Unnamed device'}</p>
+                                                    <p className="mt-0.5 truncate text-xs text-muted">
+                                                        {[
+                                                            bin.device.model,
+                                                            bin.device.sensors && `${bin.device.sensors.length} sensor${bin.device.sensors.length === 1 ? '' : 's'}`,
+                                                            bin.device.transport === 'mqtt' ? 'MQTT' : 'HTTPS',
+                                                        ]
+                                                            .filter(Boolean)
+                                                            .join(' · ')}
+                                                    </p>
+                                                </>
+                                            ) : (
+                                                <span className="text-muted">{bin.hasDeviceToken ? 'Not connected yet' : 'No device'}</span>
                                             )}
                                         </td>
                                         <td className="px-4 py-2.5 whitespace-nowrap">

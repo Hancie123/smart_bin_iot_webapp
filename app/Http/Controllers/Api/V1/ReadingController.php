@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Bin;
 use App\Support\BinIngest;
+use App\Support\RejectedDevices;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -18,16 +19,23 @@ class ReadingController extends Controller
      */
     public function __invoke(Request $request): JsonResponse
     {
-        $bin = Bin::forDeviceToken((string) $request->bearerToken());
+        $token = (string) $request->bearerToken();
+        $bin = Bin::forDeviceToken($token);
 
         if ($bin === null) {
+            RejectedDevices::seen((string) $request->ip(), $token !== '', $request->userAgent());
+
             return response()->json(['message' => 'Unknown device token.'], 401);
         }
 
         try {
-            $reading = BinIngest::record($bin, $request->json()->all());
+            $reading = BinIngest::record($bin, $request->json()->all(), 'https', $request->ip());
         } catch (\UnexpectedValueException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        if ($reading === []) {
+            return response()->json(['code' => $bin->code, 'message' => 'Device check-in saved; no sensor values.'], 202);
         }
 
         return response()->json([

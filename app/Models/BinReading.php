@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['bin_id', 'time', 'distance_cm', 'fill_percent', 'latitude', 'longitude', 'temperature', 'gas_ppm'])]
+#[Fillable(['bin_id', 'time', 'distance_cm', 'fill_percent', 'latitude', 'longitude', 'temperature', 'gas_ppm', 'battery', 'rssi', 'tilted'])]
 class BinReading extends Model
 {
     /** @use HasFactory<BinReadingFactory> */
@@ -31,6 +31,9 @@ class BinReading extends Model
             'longitude' => 'float',
             'temperature' => 'float',
             'gas_ppm' => 'float',
+            'battery' => 'integer',
+            'rssi' => 'integer',
+            'tilted' => 'boolean',
         ];
     }
 

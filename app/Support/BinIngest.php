@@ -21,20 +21,34 @@ class BinIngest
      * readings; a big drop in that is logged as the bin being emptied. The first GPS fix
      * becomes the bin's home.
      *
+     * An optional `device` block ({"name", "model", "version", "sensors"}) says what the device
+     * is. A message with only that block is a check-in: it updates the device details but is
+     * not a reading, so it never marks the bin as reporting.
+     *
      * @param  array<string, mixed>  $payload
-     * @return array<string, float|int|bool> the stored reading
+     * @param  'https'|'mqtt'  $transport
+     * @return array<string, float|int|bool> the stored reading; empty for a check-in
      *
      * @throws \UnexpectedValueException when the payload holds nothing to store
      */
-    public static function record(Bin $bin, array $payload): array
+    public static function record(Bin $bin, array $payload, string $transport, ?string $ip = null): array
     {
         $reading = self::reading($payload, $bin->depth_cm);
+        $device = self::device($payload['device'] ?? null);
 
-        if ($reading === []) {
+        if ($reading === [] && $device === null) {
             throw new \UnexpectedValueException('Payload has no distance, location, temperature, gas or device status');
         }
 
         $now = CarbonImmutable::now();
+        $bin->forceFill([...$device ?? [], 'device_transport' => $transport, 'device_ip' => $ip, 'device_seen_at' => $now]);
+
+        if ($reading === []) {
+            $bin->save();
+
+            return [];
+        }
+
         $previousFill = $bin->fill_percent;
         $recentFills = isset($reading['fill_percent'])
             ? $bin->readings()->whereNotNull('fill_percent')->latest('time')->latest('id')->limit(Bin::FILL_SMOOTHING_READINGS - 1)->pluck('fill_percent')->reverse()->all()
@@ -62,6 +76,36 @@ class BinIngest
         self::broadcast($bin->code, $reading);
 
         return $reading;
+    }
+
+    /**
+     * The device details from a message's `device` block, trimmed to what fits; sensors not in
+     * Bin::DEVICE_SENSORS are dropped. Null when there is no usable block.
+     *
+     * @return array{device_name: ?string, device_model: ?string, device_version: ?string, device_sensors: ?list<string>}|null
+     */
+    public static function device(mixed $block): ?array
+    {
+        if (! is_array($block)) {
+            return null;
+        }
+
+        $text = fn (string $key, int $length) => is_scalar($block[$key] ?? null) && trim((string) $block[$key]) !== ''
+            ? mb_substr(trim((string) $block[$key]), 0, $length)
+            : null;
+
+        $sensors = is_array($block['sensors'] ?? null)
+            ? array_values(array_unique(array_filter($block['sensors'], fn ($sensor) => is_string($sensor) && array_key_exists($sensor, Bin::DEVICE_SENSORS))))
+            : null;
+
+        $device = [
+            'device_name' => $text('name', 64),
+            'device_model' => $text('model', 64),
+            'device_version' => $text('version', 32),
+            'device_sensors' => $sensors,
+        ];
+
+        return array_filter($device, fn ($value) => $value !== null) === [] ? null : $device;
     }
 
     /**

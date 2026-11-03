@@ -6,7 +6,9 @@ use App\Models\Bin;
 use App\Models\BinReading;
 use App\Models\User;
 use App\Support\ListenerStatus;
+use App\Support\RejectedDevices;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class DeviceReadingApiTest extends TestCase
@@ -101,6 +103,91 @@ class DeviceReadingApiTest extends TestCase
 
         $this->withToken($old)->postJson('/api/v1/device/readings', ['distance_cm' => 40])->assertUnauthorized();
         $this->withToken(session('deviceToken')['token'])->postJson('/api/v1/device/readings', ['distance_cm' => 40])->assertCreated();
+    }
+
+    public function test_a_check_in_without_sensor_values_saves_the_device_but_is_not_a_reading(): void
+    {
+        $bin = Bin::factory()->create();
+        $token = $bin->issueDeviceToken();
+
+        $this->withToken($token)
+            ->postJson('/api/v1/device/readings', ['device' => ['name' => 'smartbin', 'model' => 'Raspberry Pi 5', 'version' => '1.1', 'sensors' => ['distance']]])
+            ->assertAccepted();
+
+        $bin->refresh();
+        $this->assertSame('smartbin', $bin->device_name);
+        $this->assertSame('Raspberry Pi 5', $bin->device_model);
+        $this->assertSame(['distance'], $bin->device_sensors);
+        $this->assertSame('https', $bin->device_transport);
+        $this->assertSame('127.0.0.1', $bin->device_ip);
+        $this->assertNotNull($bin->device_seen_at);
+        $this->assertNull($bin->last_seen_at, 'A check-in never marks the bin as reporting');
+        $this->assertSame(0, BinReading::count());
+    }
+
+    public function test_sensor_statuses_show_which_fitted_sensors_are_sending(): void
+    {
+        $bin = Bin::factory()->create();
+        $token = $bin->issueDeviceToken();
+
+        $this->withToken($token)
+            ->postJson('/api/v1/device/readings', ['distance_cm' => 40, 'battery' => 90, 'device' => ['sensors' => ['distance', 'temperature', 'battery', 'laser-cannon']]])
+            ->assertCreated();
+
+        $this->assertSame(['distance', 'temperature', 'battery'], $bin->fresh()->device_sensors, 'Unknown sensor names are dropped');
+        $this->assertSame([
+            'distance' => 'reporting',
+            'temperature' => 'silent',
+            'gas' => 'not_fitted',
+            'gps' => 'not_fitted',
+            'tilt' => 'not_fitted',
+            'battery' => 'reporting',
+        ], array_column($bin->fresh()->sensorStatuses(), 'status', 'key'));
+    }
+
+    public function test_a_device_that_never_lists_its_sensors_shows_unknown_for_silent_ones(): void
+    {
+        $bin = Bin::factory()->create();
+        $this->withToken($bin->issueDeviceToken())->postJson('/api/v1/device/readings', ['distance_cm' => 40])->assertCreated();
+
+        $statuses = array_column($bin->fresh()->sensorStatuses(), 'status', 'key');
+        $this->assertSame('reporting', $statuses['distance']);
+        $this->assertSame('unknown', $statuses['temperature']);
+    }
+
+    public function test_rejected_attempts_are_listed_for_admins_without_the_token(): void
+    {
+        $this->withToken('old-token-from-a-reflashed-sensor')->postJson('/api/v1/device/readings', ['distance_cm' => 40])->assertUnauthorized();
+        $this->postJson('/api/v1/device/readings', ['distance_cm' => 40])->assertUnauthorized();
+
+        $rejected = RejectedDevices::all();
+        $this->assertCount(1, $rejected);
+        $this->assertSame('127.0.0.1', $rejected[0]['ip']);
+        $this->assertSame(2, $rejected[0]['attempts']);
+        $this->assertStringNotContainsString('old-token', json_encode($rejected));
+
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_ADMIN]))
+            ->get(route('bins.index'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('rejectedDevices', 1));
+
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_VIEWER]))
+            ->get(route('bins.index'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('rejectedDevices', 0));
+    }
+
+    public function test_the_bin_page_shows_its_device_and_sensors(): void
+    {
+        $bin = Bin::factory()->create();
+        $this->withToken($bin->issueDeviceToken())
+            ->postJson('/api/v1/device/readings', ['distance_cm' => 40, 'device' => ['name' => 'smartbin', 'sensors' => ['distance']]])
+            ->assertCreated();
+
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_ADMIN]))
+            ->get(route('bins.show', $bin))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('bin.device.name', 'smartbin')
+                ->where('bin.device.transport', 'https')
+                ->where('sensors.0', ['key' => 'distance', 'status' => 'reporting']));
     }
 
     public function test_the_collector_counts_as_online_when_bins_report_over_https_only(): void

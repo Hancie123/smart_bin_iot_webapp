@@ -44,6 +44,23 @@ class Bin extends Model
     public const WASTE_TYPES = [self::WASTE_GENERAL, self::WASTE_RECYCLING, self::WASTE_ORGANIC, self::WASTE_GLASS];
 
     /**
+     * The sensors a device can say it has fitted, and the reading field each one fills.
+     */
+    public const DEVICE_SENSORS = [
+        'distance' => 'distance_cm',
+        'temperature' => 'temperature',
+        'gas' => 'gas_ppm',
+        'gps' => 'latitude',
+        'tilt' => 'tilted',
+        'battery' => 'battery',
+    ];
+
+    /**
+     * A fitted sensor counts as silent when none of this many latest readings has its value.
+     */
+    public const SENSOR_STATUS_READINGS = 5;
+
+    /**
      * Device codes are part of the MQTT topic: letters, numbers, dashes and underscores only.
      */
     public const CODE_PATTERN = '/^[A-Za-z0-9_-]{1,64}$/';
@@ -76,7 +93,34 @@ class Bin extends Model
             'tilted' => 'boolean',
             'last_seen_at' => 'datetime',
             'last_emptied_at' => 'datetime',
+            'device_sensors' => 'array',
+            'device_seen_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Each known sensor and whether it is working: `reporting` when a recent reading has its
+     * value, `silent` when the device says it is fitted but none does (usually a loose wire),
+     * `not_fitted` when the device lists its sensors without it, and `unknown` when the device
+     * never said which sensors it has and nothing came in.
+     *
+     * @return list<array{key: string, status: string}>
+     */
+    public function sensorStatuses(): array
+    {
+        $recent = $this->readings()->latest('time')->latest('id')->limit(self::SENSOR_STATUS_READINGS)->get();
+        $fitted = $this->device_sensors;
+
+        return array_map(function (string $key, string $field) use ($recent, $fitted) {
+            $status = match (true) {
+                $recent->contains(fn (BinReading $reading) => $reading->{$field} !== null) => 'reporting',
+                $fitted === null => 'unknown',
+                in_array($key, $fitted, true) => 'silent',
+                default => 'not_fitted',
+            };
+
+            return ['key' => $key, 'status' => $status];
+        }, array_keys(self::DEVICE_SENSORS), self::DEVICE_SENSORS);
     }
 
     public function readings(): HasMany

@@ -9,6 +9,7 @@ use App\Models\Zone;
 use App\Support\Audit;
 use App\Support\DriverPush;
 use App\Support\FillForecast;
+use App\Support\RejectedDevices;
 use App\Support\Sql;
 use App\Support\TimeRange;
 use App\Support\UnknownDevices;
@@ -33,6 +34,8 @@ class BinController extends Controller
             'weekAverages' => FillForecast::weekAverages(),
             // Devices reporting under a code no bin has, for an admin to add.
             'pendingDevices' => $request->user()->isAdmin() ? UnknownDevices::all() : [],
+            // HTTPS requests turned away for a bad token, so a wrongly flashed sensor is easy to find.
+            'rejectedDevices' => $request->user()->isAdmin() ? RejectedDevices::all() : [],
         ]);
     }
 
@@ -59,6 +62,7 @@ class BinController extends Controller
         return Inertia::render('Bins/Show', [
             ...$window->window(),
             'bin' => self::present($bin, FillForecast::all()),
+            'sensors' => $bin->sensorStatuses(),
             'zones' => ZoneController::options(),
             'history' => array_map(fn ($row) => [
                 't' => CarbonImmutable::createFromTimestampUTC((int) $row->t)->toIso8601ZuluString(),
@@ -223,6 +227,15 @@ class BinController extends Controller
             'lastEmptiedAt' => $bin->last_emptied_at?->toIso8601ZuluString(),
             'online' => $bin->isOnline(),
             'hasDeviceToken' => $bin->device_token !== null,
+            'device' => $bin->device_seen_at === null ? null : [
+                'name' => $bin->device_name,
+                'model' => $bin->device_model,
+                'version' => $bin->device_version,
+                'sensors' => $bin->device_sensors,
+                'transport' => $bin->device_transport,
+                'ip' => $bin->device_ip,
+                'seenAt' => $bin->device_seen_at->toIso8601ZuluString(),
+            ],
         ];
     }
 

@@ -113,7 +113,13 @@ class MqttListen extends Command
             return;
         }
 
-        $reading = BinIngest::record($bin, $this->decode($message));
+        $reading = BinIngest::record($bin, $this->decode($message), 'mqtt');
+
+        if ($reading === []) {
+            $this->line("<fg=green>bin</> {$bin->code}: device check-in");
+
+            return;
+        }
 
         $this->line(sprintf(
             '<fg=green>bin</> %s: %s%% full, %s°C, %s ppm%s',

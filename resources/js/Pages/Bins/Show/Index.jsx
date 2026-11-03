@@ -27,7 +27,7 @@ import AppLayout from '../../../Layouts/AppLayout';
 import BinFormModal from '../components/BinFormModal';
 import BinHistoryChart from './components/BinHistoryChart';
 
-export default function BinShow({ range, since, generatedAt, bin, zones, history, collections, reports = [] }) {
+export default function BinShow({ range, since, generatedAt, bin, sensors = [], zones, history, collections, reports = [] }) {
     const { auth } = usePage().props;
     const loading = useLiveData();
     const colors = useChartColors();
@@ -156,6 +156,8 @@ export default function BinShow({ range, since, generatedAt, bin, zones, history
                     </Card>
                 </div>
 
+                <DeviceCard bin={bin} sensors={sensors} now={now} />
+
                 <div className="grid gap-4 sm:gap-6 xl:grid-cols-3">
                     <Card title="Device health" subtitle="Battery, signal and sensors from the latest message">
                         <dl className="space-y-3 text-sm">
@@ -257,6 +259,71 @@ function Detail({ label, children }) {
         </div>
     );
 }
+
+const SENSOR_STATUS = {
+    reporting: { badge: 'good', label: 'Reporting' },
+    silent: { badge: 'critical', label: 'Silent: check the wiring' },
+    not_fitted: { badge: 'neutral', label: 'Not fitted' },
+    unknown: { badge: 'neutral', label: 'No data' },
+};
+
+/**
+ * Which device serves this bin, how it connects, and which of its sensors are working.
+ */
+function DeviceCard({ bin, sensors, now }) {
+    const device = bin.device;
+
+    return (
+        <Card title="Device and sensors" subtitle="What the device in this bin says it is, and which sensors are sending values">
+            <div className="grid gap-6 lg:grid-cols-2">
+                {device ? (
+                    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                        <Detail label="Device">{device.name ?? <span className="text-muted">Not named</span>}</Detail>
+                        <Detail label="Model">{device.model ?? <span className="text-muted">—</span>}</Detail>
+                        <Detail label="Connection">
+                            {device.transport === 'mqtt' ? 'MQTT' : 'HTTPS'}
+                            {device.ip && <span className="ml-1 text-xs text-muted tabular-nums">from {device.ip}</span>}
+                        </Detail>
+                        <Detail label="Software">{device.version ?? <span className="text-muted">—</span>}</Detail>
+                        <Detail label="Last contact">
+                            {timeAgo(device.seenAt, now)}
+                            <span className="block text-xs text-muted">{formatDateTime(device.seenAt)}</span>
+                        </Detail>
+                        <Detail label="Last reading">
+                            {bin.lastSeenAt ? timeAgo(bin.lastSeenAt, now) : <span className="text-muted">None yet: the device only checks in</span>}
+                        </Detail>
+                    </dl>
+                ) : (
+                    <EmptyState compact icon="sensor" title="No device has connected yet">
+                        {bin.hasDeviceToken ? 'Flash the device token into the sensor; it shows here after its first message.' : 'Issue a device token, then flash it into the sensor.'}
+                    </EmptyState>
+                )}
+
+                <ul className="divide-y divide-hairline text-sm">
+                    {sensors.map((sensor) => {
+                        const status = SENSOR_STATUS[sensor.status];
+
+                        return (
+                            <li key={sensor.key} className="flex items-center justify-between gap-3 py-2">
+                                <span className="text-ink">{SENSOR_LABELS[sensor.key] ?? sensor.key}</span>
+                                <StatusBadge status={status.badge}>{status.label}</StatusBadge>
+                            </li>
+                        );
+                    })}
+                </ul>
+            </div>
+        </Card>
+    );
+}
+
+const SENSOR_LABELS = {
+    distance: 'Fill level (ultrasonic)',
+    temperature: 'Temperature',
+    gas: 'Odour (gas)',
+    gps: 'GPS location',
+    tilt: 'Tilt / tamper',
+    battery: 'Battery',
+};
 
 const REPORT_KINDS = { damaged: 'Damaged', overflowing: 'Overflowing', blocked: 'Blocked', other: 'Other problem' };
 

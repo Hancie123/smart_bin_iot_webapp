@@ -16,7 +16,7 @@ import AppLayout from '../../Layouts/AppLayout';
 import BinFormModal from './components/BinFormModal';
 import BinTable from './components/BinTable';
 
-export default function Bins({ generatedAt, bins: allBins, zones, weekAverages, pendingDevices = [] }) {
+export default function Bins({ generatedAt, bins: allBins, zones, weekAverages, pendingDevices = [], rejectedDevices = [] }) {
     const { auth } = usePage().props;
     const loading = useLiveData();
     const [editing, setEditing] = useState(null);
@@ -127,6 +127,26 @@ export default function Bins({ generatedAt, bins: allBins, zones, weekAverages, 
                     </Card>
                 )}
 
+                {rejectedDevices.length > 0 && (
+                    <Card
+                        title="Rejected device connections"
+                        subtitle="Devices that posted readings with a missing, wrong or replaced token. Flash them with the token from their bin's page."
+                    >
+                        <ul className="divide-y divide-hairline text-sm">
+                            {rejectedDevices.map((device) => (
+                                <li key={device.ip} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                                    <span className="min-w-0">
+                                        <span className="block font-mono font-medium text-ink tabular-nums">{device.ip}</span>
+                                        <span className="block truncate text-xs text-muted">
+                                            {device.reason} · last tried {timeAgo(device.lastSeenAt)} · {device.attempts} attempt{device.attempts === 1 ? '' : 's'}
+                                            {device.userAgent && ` · ${device.userAgent}`}
+                                        </span>
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </Card>
+                )}
             </div>
 
             <Drawer
