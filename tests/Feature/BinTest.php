@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Console\Commands\MqttListen;
 use App\Models\Alert;
 use App\Models\Bin;
 use App\Models\BinCollection;
 use App\Models\BinReading;
 use App\Models\User;
 use App\Support\AlertEngine;
+use App\Support\BinIngest;
 use App\Support\DailySummary;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
@@ -71,7 +71,7 @@ class BinTest extends TestCase
 
     public function test_bin_payload_is_parsed_with_common_key_spellings(): void
     {
-        $reading = MqttListen::binReading(['distance' => '25', 'latitude' => 27.7172, 'lon' => 85.324, 'temp' => 29.5, 'gas_ppm' => 412], 100);
+        $reading = BinIngest::reading(['distance' => '25', 'latitude' => 27.7172, 'lon' => 85.324, 'temp' => 29.5, 'gas_ppm' => 412], 100);
 
         $this->assertSame([
             'distance_cm' => 25.0,
@@ -85,8 +85,8 @@ class BinTest extends TestCase
 
     public function test_bin_payload_ignores_a_gps_without_a_fix_and_missing_fields(): void
     {
-        $this->assertSame(['gas_ppm' => 300.0], MqttListen::binReading(['lat' => 0, 'lng' => 0, 'gas' => 300], 100));
-        $this->assertSame([], MqttListen::binReading(['lat' => 95, 'lng' => 10, 'note' => 'hello'], 100));
+        $this->assertSame(['gas_ppm' => 300.0], BinIngest::reading(['lat' => 0, 'lng' => 0, 'gas' => 300], 100));
+        $this->assertSame([], BinIngest::reading(['lat' => 95, 'lng' => 10, 'note' => 'hello'], 100));
     }
 
     public function test_every_signed_in_user_can_see_the_bin_list(): void

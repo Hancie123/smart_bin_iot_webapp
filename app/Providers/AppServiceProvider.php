@@ -43,5 +43,8 @@ class AppServiceProvider extends ServiceProvider
 
         // The driver app uploads positions every few seconds while driving, plus round refreshes.
         RateLimiter::for('driver-api', fn (Request $request) => Limit::perMinute(120)->by('driver:'.$request->user()?->id));
+
+        // Smart bins posting over HTTPS, per device token, so one chatty or stolen device cannot drown out the rest.
+        RateLimiter::for('device-api', fn (Request $request) => Limit::perMinute(30)->by('device:'.hash('sha256', (string) $request->bearerToken())));
     }
 }

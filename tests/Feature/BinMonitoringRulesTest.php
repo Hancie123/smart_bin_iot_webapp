@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Console\Commands\MqttListen;
 use App\Models\Alert;
 use App\Models\Bin;
 use App\Models\BinReading;
@@ -11,6 +10,7 @@ use App\Models\Zone;
 use App\Notifications\AlertRaisedNotification;
 use App\Notifications\Channels\TelegramChannel;
 use App\Support\AlertEngine;
+use App\Support\BinIngest;
 use App\Support\DailySummary;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -42,10 +42,10 @@ class BinMonitoringRulesTest extends TestCase
 
     public function test_device_health_is_parsed_from_the_payload(): void
     {
-        $reading = MqttListen::binReading(['batt' => 15.6, 'rssi' => -91, 'tamper' => 'true'], 100);
+        $reading = BinIngest::reading(['batt' => 15.6, 'rssi' => -91, 'tamper' => 'true'], 100);
 
         $this->assertSame(['battery' => 16, 'rssi' => -91, 'tilted' => true], $reading);
-        $this->assertSame(['tilted' => false], MqttListen::binReading(['tilt' => 0], 100));
+        $this->assertSame(['tilted' => false], BinIngest::reading(['tilt' => 0], 100));
     }
 
     public function test_organic_bins_have_their_own_odour_thresholds(): void

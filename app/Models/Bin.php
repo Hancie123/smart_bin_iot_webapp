@@ -7,12 +7,15 @@ use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use Database\Factories\BinFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 #[Fillable(['zone_id', 'code', 'name', 'waste_type', 'address', 'depth_cm', 'latitude', 'longitude', 'home_latitude', 'home_longitude', 'distance_cm', 'fill_percent', 'temperature', 'gas_ppm', 'battery', 'rssi', 'tilted', 'last_seen_at', 'last_emptied_at'])]
+#[Hidden(['device_token'])]
 class Bin extends Model
 {
     /** @use HasFactory<BinFactory> */
@@ -94,6 +97,27 @@ class Bin extends Model
     public function zone(): BelongsTo
     {
         return $this->belongsTo(Zone::class);
+    }
+
+    /**
+     * Give the bin a new HTTPS device token, replacing any earlier one. Only its hash is kept,
+     * so the returned token has to be copied into the firmware now.
+     */
+    public function issueDeviceToken(): string
+    {
+        $token = Str::random(48);
+
+        $this->forceFill(['device_token' => hash('sha256', $token)])->save();
+
+        return $token;
+    }
+
+    /**
+     * The bin whose device sent this bearer token.
+     */
+    public static function forDeviceToken(string $token): ?self
+    {
+        return $token === '' ? null : static::firstWhere('device_token', hash('sha256', $token));
     }
 
     public static function isValidCode(string $code): bool

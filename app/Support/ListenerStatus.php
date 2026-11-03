@@ -25,15 +25,20 @@ class ListenerStatus
     }
 
     /**
-     * @return array{online: bool, heartbeatAt: string|null, lastMessageAt: string|null}
+     * Without an MQTT broker configured the bins post over HTTPS to the web app itself, so there
+     * is no listener to go offline; silent bins are still caught by the per-bin offline rule.
+     *
+     * @return array{mqtt: bool, online: bool, heartbeatAt: string|null, lastMessageAt: string|null}
      */
     public static function status(): array
     {
+        $mqtt = filled(config('mqtt-client.connections.default.host'));
         $heartbeat = Cache::get(self::HEARTBEAT);
         $timeout = (int) Settings::get('listener_offline_minutes');
 
         return [
-            'online' => $heartbeat !== null && CarbonImmutable::parse($heartbeat)->gte(now()->subMinutes($timeout)),
+            'mqtt' => $mqtt,
+            'online' => ! $mqtt || ($heartbeat !== null && CarbonImmutable::parse($heartbeat)->gte(now()->subMinutes($timeout))),
             'heartbeatAt' => $heartbeat,
             'lastMessageAt' => Cache::get(self::LAST_MESSAGE),
         ];

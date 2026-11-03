@@ -255,9 +255,13 @@ function CollectorStatus() {
           ? { label: 'Live', dot: 'var(--status-good)', pulse: true }
           : { label: 'Updating every 3s', dot: 'var(--status-warning)', pulse: false };
 
-    const title = collector?.heartbeatAt
-        ? `Collector last checked in ${timeAgo(collector.heartbeatAt)}${collector.lastMessageAt ? `, last reading ${timeAgo(collector.lastMessageAt)}` : ''}`
-        : 'The MQTT collector has not checked in yet';
+    const title = !collector?.mqtt
+        ? collector?.lastMessageAt
+            ? `Bins report over HTTPS, last reading ${timeAgo(collector.lastMessageAt)}`
+            : 'Bins report over HTTPS; no reading yet'
+        : collector?.heartbeatAt
+          ? `Collector last checked in ${timeAgo(collector.heartbeatAt)}${collector.lastMessageAt ? `, last reading ${timeAgo(collector.lastMessageAt)}` : ''}`
+          : 'The MQTT collector has not checked in yet';
 
     return (
         <Link
