@@ -40,6 +40,8 @@ class ShiftController extends Controller
             ->through(fn (Shift $shift) => self::summary($shift));
 
         return Inertia::render('Shifts', [
+            // One shift's details for the side panel, only when it is opened.
+            'selected' => Inertia::optional(fn () => ($shift = Shift::find($request->integer('shift'))) ? self::detail($shift) : null),
             'shifts' => $shifts,
             'filters' => $filters,
             'drivers' => User::where('role', User::ROLE_DRIVER)->orderBy('name')->get(['id', 'name']),
@@ -53,6 +55,14 @@ class ShiftController extends Controller
      */
     public function show(Shift $shift): Response
     {
+        return Inertia::render('Shifts/Show', self::detail($shift));
+    }
+
+    /**
+     * @return array{shift: array<string, mixed>, track: mixed, visits: mixed, collections: mixed, vehicle: array<string, mixed>, breaks: mixed}
+     */
+    protected static function detail(Shift $shift): array
+    {
         $shift->load(['driver:id,name', 'truck:id,name,plate'])->loadCount(['collections', 'visits', 'collections as unverified_count' => fn ($q) => $q->where('verified', false)]);
 
         $total = $shift->positions()->count();
@@ -65,7 +75,7 @@ class ShiftController extends Controller
             ->map(fn (TruckPosition $point) => [$point->latitude, $point->longitude])
             ->values();
 
-        return Inertia::render('Shifts/Show', [
+        return [
             'shift' => [...self::summary($shift), 'plannedRoute' => $shift->planned_route],
             'track' => $track,
             'visits' => $shift->visits()->with('bin:id,name,code,latitude,longitude')->orderBy('arrived_at')->get()->map(fn (BinVisit $visit) => [
@@ -92,7 +102,7 @@ class ShiftController extends Controller
                 'endedAt' => $break->ended_at?->toIso8601ZuluString(),
                 'minutes' => (int) round($break->seconds() / 60),
             ]),
-        ]);
+        ];
     }
 
     /**

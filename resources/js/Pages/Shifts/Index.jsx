@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import StatusBadge from '../../Components/Dashboard/StatusBadge';
 import { formatDateTime } from '../../Components/Dashboard/time';
 import PageHeader from '../../Components/PageHeader';
@@ -7,13 +7,21 @@ import { EmptyState } from '../../Components/ui/Card';
 import { Select } from '../../Components/ui/Form';
 import Pagination from '../../Components/ui/Pagination';
 import AppLayout from '../../Layouts/AppLayout';
+import ShiftDrawer from './components/ShiftDrawer';
 
 const COLUMNS = ['Started', 'Driver', 'Truck', 'Time', 'Driven vs planned', 'Bins'];
 
 /**
- * Every shift, newest first. Open one to compare the planned round with the route driven.
+ * Every shift, newest first. Open one in the side panel to compare the planned round with the
+ * route driven.
  */
-export default function Shifts({ shifts, filters, drivers, trucks }) {
+export default function Shifts({ shifts, filters, drivers, trucks, selected = null }) {
+    // The side panel follows ?shift=<id>, keeping the current filters and page.
+    const view = (id) => {
+        const query = Object.fromEntries(new URLSearchParams(window.location.search));
+        delete query.shift;
+        router.get('/shifts', id ? { ...query, shift: id } : query, { only: ['selected'], preserveState: true, preserveScroll: true, replace: true });
+    };
     const filter = (changes) =>
         router.get(
             '/shifts',
@@ -81,11 +89,11 @@ export default function Shifts({ shifts, filters, drivers, trucks }) {
                                 </thead>
                                 <tbody className="divide-y divide-hairline">
                                     {shifts.data.map((shift) => (
-                                        <tr key={shift.id} className="h-14 transition-colors hover:bg-wash">
+                                        <tr key={shift.id} onClick={() => view(shift.id)} className={`h-14 cursor-pointer transition-colors hover:bg-wash ${selected?.shift.id === shift.id ? 'bg-wash' : ''}`}>
                                             <td className="py-2.5 pr-4 pl-4 whitespace-nowrap sm:pl-5">
-                                                <Link href={`/shifts/${shift.id}`} className="font-medium text-ink hover:underline">
+                                                <button type="button" className="font-medium text-ink hover:underline">
                                                     {formatDateTime(shift.startedAt)}
-                                                </Link>
+                                                </button>
                                                 {!shift.endedAt && (
                                                     <span className="ml-2">
                                                         <StatusBadge status="good">Running</StatusBadge>
@@ -119,6 +127,8 @@ export default function Shifts({ shifts, filters, drivers, trucks }) {
 
                 <Pagination paginator={shifts} />
             </div>
+
+            <ShiftDrawer selected={selected} onClose={() => view(null)} />
         </>
     );
 }

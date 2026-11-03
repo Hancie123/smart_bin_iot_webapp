@@ -206,8 +206,16 @@ class DriverFeaturesTest extends TestCase
 
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin)->get(route('shifts.index'))
-            ->assertInertia(fn (AssertableInertia $page) => $page->component('Shifts', shouldExist: false)->where('shifts.data.0.driver', $driver->name));
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('Shifts', shouldExist: false)->where('shifts.data.0.driver', $driver->name)->missing('selected'));
         $this->actingAs($admin)->get(route('shifts.show', $shift))
             ->assertInertia(fn (AssertableInertia $page) => $page->component('Shifts/Show', shouldExist: false)->has('track', 2));
+
+        // The side panel loads the same details on the list, only when asked for.
+        config(['inertia.testing.ensure_pages_exist' => false]);
+        $this->actingAs($admin)
+            ->get(route('shifts.index', ['shift' => $shift->id]))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->missing('selected')
+                ->reloadOnly('selected', fn (AssertableInertia $reload) => $reload->where('selected.shift.id', $shift->id)->has('selected.track', 2)));
     }
 }
