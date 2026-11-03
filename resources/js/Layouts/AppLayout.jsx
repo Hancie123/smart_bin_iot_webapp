@@ -14,6 +14,7 @@ const NAV = [
         items: [
             { href: '/', label: 'Dashboard', icon: 'overview' },
             { href: '/bins', label: 'Bins', icon: 'trash' },
+            { href: '/devices', label: 'Devices', icon: 'sensor', admin: true },
             { href: '/alerts', label: 'Alerts', icon: 'bell', badge: 'alertCount' },
             { href: '/bin-reports', label: 'Bin reports', icon: 'report', badge: 'openReports', admin: true },
             { href: '/incidents', label: 'Incidents', icon: 'siren', badge: 'openIncidents', admin: true },

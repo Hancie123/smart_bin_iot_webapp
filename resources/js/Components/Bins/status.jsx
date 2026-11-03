@@ -59,6 +59,16 @@ export const WASTE_TYPES = {
     glass: { label: 'Glass', short: 'GLS' },
 };
 
+// The sensors a device can say it has fitted (Bin::DEVICE_SENSORS).
+export const SENSOR_LABELS = {
+    distance: 'Fill level (ultrasonic)',
+    temperature: 'Temperature',
+    gas: 'Odour (gas)',
+    gps: 'GPS location',
+    tilt: 'Tilt / tamper',
+    battery: 'Battery',
+};
+
 export function WasteTypeTag({ type }) {
     const info = WASTE_TYPES[type] ?? WASTE_TYPES.general;
 

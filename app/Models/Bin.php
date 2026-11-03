@@ -297,6 +297,16 @@ class Bin extends Model
     /**
      * Whether the bin's device has reported within the offline window.
      */
+    /**
+     * Whether the device in this bin has been in touch recently, by reading or check-in, with
+     * the same window as the bin's own offline rule.
+     */
+    public function deviceIsOnline(?CarbonImmutable $now = null): bool
+    {
+        return $this->device_seen_at !== null
+            && $this->device_seen_at->gte(($now ?? CarbonImmutable::now())->subMinutes((int) Settings::get('bin_offline_minutes')));
+    }
+
     public function isOnline(?CarbonImmutable $now = null): bool
     {
         return $this->last_seen_at !== null

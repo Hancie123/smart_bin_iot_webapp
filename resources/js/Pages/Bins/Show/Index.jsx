@@ -5,6 +5,7 @@ import {
     FillBadge,
     FillBar,
     OdourBadge,
+    SENSOR_LABELS,
     WASTE_TYPES,
     forecastText,
     formatCoordinates,
@@ -315,15 +316,6 @@ function DeviceCard({ bin, sensors, now }) {
         </Card>
     );
 }
-
-const SENSOR_LABELS = {
-    distance: 'Fill level (ultrasonic)',
-    temperature: 'Temperature',
-    gas: 'Odour (gas)',
-    gps: 'GPS location',
-    tilt: 'Tilt / tamper',
-    battery: 'Battery',
-};
 
 const REPORT_KINDS = { damaged: 'Damaged', overflowing: 'Overflowing', blocked: 'Blocked', other: 'Other problem' };
 

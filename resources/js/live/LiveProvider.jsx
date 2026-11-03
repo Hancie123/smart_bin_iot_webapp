@@ -17,7 +17,8 @@ const ROUND = ['stops', 'unlocated', 'deferred', 'totalMetres', 'returnMetres', 
 const READING_PROPS = {
     Dashboard: ['generatedAt', 'bins'],
     Bins: ['generatedAt', 'bins'],
-    'Bins/Show': ['generatedAt', 'bin', 'history', 'collections'],
+    'Bins/Show': ['generatedAt', 'bin', 'sensors', 'history', 'collections'],
+    Devices: ['generatedAt', 'devices', 'pendingDevices', 'rejectedDevices'],
     Routes: ROUND,
     Today: [...ROUND, 'emptied'],
 };

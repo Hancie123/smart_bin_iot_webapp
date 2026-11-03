@@ -45,6 +45,7 @@ class BinIngest
 
         if ($reading === []) {
             $bin->save();
+            self::broadcast($bin->code, [], 'device');
 
             return [];
         }
@@ -159,19 +160,23 @@ class BinIngest
     }
 
     /**
-     * Push the reading to open dashboards. Storage has already succeeded, so a stopped broadcast
-     * server only costs the live update, never the data.
+     * Push the reading, or a device check-in, to open pages. Storage has already succeeded, so a
+     * stopped broadcast server only costs the live update, never the data.
      *
      * @param  array<string, mixed>  $reading
+     * @param  'bin'|'device'  $kind
      */
-    protected static function broadcast(string $deviceId, array $reading): void
+    protected static function broadcast(string $deviceId, array $reading, string $kind = 'bin'): void
     {
-        ListenerStatus::messageReceived();
+        // Only readings count as "last reading" in the collector status, never check-ins.
+        if ($kind === 'bin') {
+            ListenerStatus::messageReceived();
+        }
 
         // A statement closure, so the broadcast (sent when the pending broadcast is destroyed)
         // happens inside rescue().
-        rescue(function () use ($deviceId, $reading) {
-            broadcast(new BinActivity('bin', [
+        rescue(function () use ($deviceId, $reading, $kind) {
+            broadcast(new BinActivity($kind, [
                 'deviceId' => $deviceId,
                 'location' => $deviceId,
                 ...$reading,

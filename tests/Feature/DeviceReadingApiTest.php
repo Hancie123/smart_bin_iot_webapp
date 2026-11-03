@@ -7,6 +7,7 @@ use App\Models\BinReading;
 use App\Models\User;
 use App\Support\ListenerStatus;
 use App\Support\RejectedDevices;
+use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
@@ -188,6 +189,32 @@ class DeviceReadingApiTest extends TestCase
                 ->where('bin.device.name', 'smartbin')
                 ->where('bin.device.transport', 'https')
                 ->where('sensors.0', ['key' => 'distance', 'status' => 'reporting']));
+    }
+
+    public function test_the_devices_page_shows_each_device_online_offline_or_never_connected(): void
+    {
+        $online = Bin::factory()->create(['name' => 'A online']);
+        $offline = Bin::factory()->create(['name' => 'B offline']);
+        Bin::factory()->create(['name' => 'C never']);
+
+        $this->withToken($offline->issueDeviceToken())->postJson('/api/v1/device/readings', ['device' => ['name' => 'old-pi']])->assertAccepted();
+        $this->travel((int) Settings::get('bin_offline_minutes') + 1)->minutes();
+        $this->withToken($online->issueDeviceToken())->postJson('/api/v1/device/readings', ['device' => ['name' => 'smartbin']])->assertAccepted();
+
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_ADMIN]))
+            ->get(route('devices.index'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Devices', shouldExist: false)
+                ->where('devices.0.status', 'online')
+                ->where('devices.0.name', 'smartbin')
+                ->where('devices.1.status', 'offline')
+                ->where('devices.2.status', 'never'));
+    }
+
+    public function test_only_admins_can_open_the_devices_page(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_VIEWER]))->get(route('devices.index'))->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_DRIVER]))->get(route('devices.index'))->assertForbidden();
     }
 
     public function test_the_collector_counts_as_online_when_bins_report_over_https_only(): void
