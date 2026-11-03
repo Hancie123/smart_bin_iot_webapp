@@ -33,7 +33,6 @@ const NAV = [
         group: 'Reports',
         items: [
             { href: '/reports/daily', label: 'Daily summary', icon: 'report', match: '/reports' },
-            { href: '/export', label: 'Export data', icon: 'download', respond: true },
         ],
     },
     {

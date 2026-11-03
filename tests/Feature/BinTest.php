@@ -125,6 +125,24 @@ class BinTest extends TestCase
                 ->where('history.1.fill', 70));
     }
 
+    public function test_the_last_hour_keeps_every_five_second_reading(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-11-02 12:00:00', 'UTC'));
+        $bin = Bin::factory()->create();
+        BinReading::factory()->for($bin)->create(['time' => '2026-11-02 10:59:00', 'temperature' => 20]);
+        BinReading::factory()->for($bin)->create(['time' => '2026-11-02 11:30:00', 'temperature' => 22]);
+        BinReading::factory()->for($bin)->create(['time' => '2026-11-02 11:30:05', 'temperature' => 23]);
+
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_VIEWER]))
+            ->get(route('bins.show', ['bin' => $bin, 'range' => '1h']))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('range', '1h')
+                ->has('history', 2)
+                ->where('history.0.t', '2026-11-02T11:30:00Z')
+                ->where('history.1.t', '2026-11-02T11:30:05Z')
+                ->where('history.1.temperature', 23));
+    }
+
     public function test_admin_can_add_a_bin(): void
     {
         $this->actingAs(User::factory()->create(['role' => User::ROLE_ADMIN]))

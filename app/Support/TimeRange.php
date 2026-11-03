@@ -14,6 +14,8 @@ class TimeRange
      * Supported ranges: hours of history and the interval, in seconds, readings are averaged into.
      */
     public const RANGES = [
+        // Raw detail: devices can report every few seconds.
+        '1h' => ['hours' => 1, 'bin' => 5],
         '24h' => ['hours' => 24, 'bin' => 5 * 60],
         '7d' => ['hours' => 24 * 7, 'bin' => 30 * 60],
         '30d' => ['hours' => 24 * 30, 'bin' => 2 * 3600],

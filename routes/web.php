@@ -10,7 +10,6 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\DispatchController;
 use App\Http\Controllers\DriverController;
-use App\Http\Controllers\ExportController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RouteController;
@@ -41,8 +40,6 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:admin,driver')->group(function () {
         Route::get('today', TodayController::class)->name('today');
-        Route::get('export', [ExportController::class, 'index'])->name('export.index');
-        Route::get('export/download', [ExportController::class, 'download'])->name('export.download');
         Route::post('bins/{bin}/collections', [CollectionController::class, 'store'])->name('bins.collections.store');
         Route::post('alerts/acknowledge-all', [AlertController::class, 'acknowledgeAll'])->name('alerts.acknowledge-all');
         Route::post('alerts/{alert}/acknowledge', [AlertController::class, 'acknowledge'])->name('alerts.acknowledge');

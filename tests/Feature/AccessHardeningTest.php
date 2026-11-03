@@ -9,7 +9,6 @@ use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
-use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class AccessHardeningTest extends TestCase
@@ -44,20 +43,6 @@ class AccessHardeningTest extends TestCase
 
         $this->actingAs($driver)->post(route('bins.collections.store', $elsewhere))->assertForbidden();
         $this->actingAs($driver)->post(route('bins.collections.store', $theirs))->assertSessionHasNoErrors();
-    }
-
-    public function test_viewers_cannot_export_and_drivers_cannot_export_readings(): void
-    {
-        $range = ['from' => now()->subDay()->toDateString(), 'to' => now()->toDateString()];
-
-        $this->actingAs(User::factory()->create(['role' => User::ROLE_VIEWER]))->get(route('export.index'))->assertForbidden();
-
-        $driver = User::factory()->create(['role' => User::ROLE_DRIVER]);
-        $this->actingAs($driver)
-            ->get(route('export.index'))
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('datasets.0.key', 'alerts')->has('datasets', 2)->missing('counts.bin_readings'));
-        $this->actingAs($driver)->get(route('export.download', ['dataset' => 'bin_readings', ...$range]))->assertSessionHasErrors('dataset');
-        $this->actingAs($driver)->get(route('export.download', ['dataset' => 'collections', ...$range]))->assertOk();
     }
 
     public function test_a_telegram_failure_never_shows_the_bot_token(): void

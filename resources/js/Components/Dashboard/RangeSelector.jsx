@@ -6,7 +6,7 @@ export default function RangeSelector({ range }) {
         router.get(window.location.pathname, { range: value }, { preserveState: true, preserveScroll: true, replace: true });
 
     return (
-        <div role="radiogroup" aria-label="Time range" className="grid grid-cols-3 rounded-md border border-hairline bg-surface p-1 text-sm sm:inline-grid">
+        <div role="radiogroup" aria-label="Time range" className="grid grid-cols-4 rounded-md border border-hairline bg-surface p-1 text-sm sm:inline-grid">
             {RANGES.map((r) => (
                 <button
                     key={r.value}

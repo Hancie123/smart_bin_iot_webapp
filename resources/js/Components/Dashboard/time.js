@@ -1,4 +1,5 @@
 export const RANGES = [
+    { value: '1h', label: 'Last hour', short: '1h' },
     { value: '24h', label: 'Last 24 hours', short: '24h' },
     { value: '7d', label: 'Last 7 days', short: '7 days' },
     { value: '30d', label: 'Last 30 days', short: '30 days' },
@@ -61,7 +62,7 @@ const dayTimeFormat = new Intl.DateTimeFormat(undefined, {
 });
 
 export function formatTick(ms, range) {
-    return range === '24h' ? timeFormat.format(ms) : dayFormat.format(ms);
+    return range === '1h' || range === '24h' ? timeFormat.format(ms) : dayFormat.format(ms);
 }
 
 export function formatBucket(ms, range) {

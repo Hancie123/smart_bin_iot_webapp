@@ -325,7 +325,7 @@ export default function Settings({ values, timezones }) {
         ),
         retention: (
             <SettingsGroup>
-                <NumberField form={form} name="retention_days" label="Keep data for" unit="days" hint="0 keeps everything. Export your data before lowering this." />
+                <NumberField form={form} name="retention_days" label="Keep data for" unit="days" hint="0 keeps everything. Older data is deleted for good." />
             </SettingsGroup>
         ),
     };
