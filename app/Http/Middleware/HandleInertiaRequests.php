@@ -4,7 +4,6 @@ namespace App\Http\Middleware;
 
 use App\Models\Alert;
 use App\Models\BinReport;
-use App\Models\DriverMessage;
 use App\Models\Incident;
 use App\Support\ListenerStatus;
 use App\Support\Settings;
@@ -57,7 +56,6 @@ class HandleInertiaRequests extends Middleware
             'deviceToken' => fn () => $request->session()->get('deviceToken'),
             // Data for the app shell (alert bell, collector status, thresholds) on every page.
             'alertCount' => fn () => $user ? Alert::needsAttention()->count() : 0,
-            'unreadMessages' => fn () => $user?->isAdmin() ? DriverMessage::where('from', DriverMessage::FROM_DRIVER)->whereNull('read_at')->count() : 0,
             'openIncidents' => fn () => $user?->isAdmin() ? Incident::open()->count() : 0,
             'openReports' => fn () => $user?->isAdmin() ? BinReport::open()->count() : 0,
             'collector' => fn () => $user ? ListenerStatus::status() : null,

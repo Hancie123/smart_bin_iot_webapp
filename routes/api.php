@@ -7,7 +7,6 @@ use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\DeviceRegistrationController;
 use App\Http\Controllers\Api\V1\HistoryController;
 use App\Http\Controllers\Api\V1\IncidentController;
-use App\Http\Controllers\Api\V1\MessageController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\ReadingController;
 use App\Http\Controllers\Api\V1\ReportController;
@@ -45,8 +44,6 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('shift/break/start', [ShiftController::class, 'startBreak'])->name('shift.break.start');
         Route::post('shift/break/end', [ShiftController::class, 'endBreak'])->name('shift.break.end');
 
-        Route::get('messages', [MessageController::class, 'index'])->name('messages.index');
-        Route::post('messages', [MessageController::class, 'store'])->name('messages.store');
         Route::post('incidents', [IncidentController::class, 'store'])->name('incidents.store');
 
         Route::get('round', RoundController::class)->name('round');

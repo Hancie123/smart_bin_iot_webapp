@@ -120,11 +120,6 @@ export default function Incidents({ incidents, filters, counts }) {
                                             Call {incident.driver.phone}
                                         </a>
                                     )}
-                                    {incident.driver && (
-                                        <Button variant="ghost" size="sm" icon="message" href={`/dispatch?driver=${incident.driver.id}`} className="sm:ml-auto">
-                                            Message
-                                        </Button>
-                                    )}
                                 </div>
                             </li>
                         ))}

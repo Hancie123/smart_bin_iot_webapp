@@ -3,13 +3,11 @@
 namespace App\Support;
 
 use App\Models\Bin;
-use App\Models\DriverMessage;
 use App\Models\PushToken;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 
 /**
  * Push notifications to the driver app through Expo's push service: a bin in a driver's zone
@@ -48,19 +46,6 @@ class DriverPush
             'Your round changed',
             $reason,
             ['type' => 'round_changed'],
-        );
-    }
-
-    /**
-     * Tell a driver dispatch wrote to them; tapping it opens the conversation.
-     */
-    public static function message(User $driver, DriverMessage $message): void
-    {
-        self::send(
-            $driver->newCollection([$driver]),
-            $message->sender ? "Dispatch · {$message->sender->name}" : 'Dispatch',
-            Str::limit($message->body, 150),
-            ['type' => 'message', 'message_id' => $message->id],
         );
     }
 

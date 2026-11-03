@@ -18,7 +18,6 @@ const NAV = [
             { href: '/alerts', label: 'Alerts', icon: 'bell', badge: 'alertCount' },
             { href: '/bin-reports', label: 'Bin reports', icon: 'report', badge: 'openReports', admin: true },
             { href: '/incidents', label: 'Incidents', icon: 'siren', badge: 'openIncidents', admin: true },
-            { href: '/dispatch', label: 'Dispatch', icon: 'message', badge: 'unreadMessages', admin: true },
         ],
     },
     {
@@ -183,8 +182,8 @@ function Breadcrumb({ path }) {
 }
 
 function Sidebar({ path }) {
-    const { auth, alertCount, openIncidents, openReports, unreadMessages } = usePage().props;
-    const badges = { alertCount, openIncidents, openReports, unreadMessages };
+    const { auth, alertCount, openIncidents, openReports } = usePage().props;
+    const badges = { alertCount, openIncidents, openReports };
     const current = findCurrent(path);
 
     return (

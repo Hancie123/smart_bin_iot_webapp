@@ -76,19 +76,6 @@ class User extends Authenticatable
         return $this->hasOne(Shift::class)->whereNull('ended_at');
     }
 
-    /**
-     * The driver's conversation with dispatch.
-     */
-    public function messages(): HasMany
-    {
-        return $this->hasMany(DriverMessage::class, 'driver_id');
-    }
-
-    public function latestMessage(): HasOne
-    {
-        return $this->hasOne(DriverMessage::class, 'driver_id')->latestOfMany();
-    }
-
     public function isDriver(): bool
     {
         return $this->role === self::ROLE_DRIVER;

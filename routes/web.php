@@ -8,7 +8,6 @@ use App\Http\Controllers\BinReportController;
 use App\Http\Controllers\CollectionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceController;
-use App\Http\Controllers\DispatchController;
 use App\Http\Controllers\DriverController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\ReportController;
@@ -72,8 +71,6 @@ Route::middleware('auth')->group(function () {
         Route::get('trucks', [TruckController::class, 'index'])->name('trucks.index');
         Route::get('shifts', [ShiftController::class, 'index'])->name('shifts.index');
         Route::get('shifts/{shift}', [ShiftController::class, 'show'])->name('shifts.show');
-        Route::get('dispatch', [DispatchController::class, 'index'])->name('dispatch.index');
-        Route::post('dispatch/{driver}/messages', [DispatchController::class, 'reply'])->name('dispatch.reply');
         Route::get('incidents', [IncidentController::class, 'index'])->name('incidents.index');
         Route::post('incidents/{incident}/resolve', [IncidentController::class, 'resolve'])->name('incidents.resolve');
         Route::get('bin-reports', [BinReportController::class, 'index'])->name('bin-reports.index');

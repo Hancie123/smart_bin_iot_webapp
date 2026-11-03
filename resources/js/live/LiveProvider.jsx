@@ -26,7 +26,6 @@ const READING_PROPS = {
 const FLEET_PROPS = { Drivers: ['generatedAt', 'drivers', 'trucks'], Trucks: ['generatedAt', 'trucks', 'trails'] };
 // Incidents and bin reports raise alerts, so their pages and badges refresh with the alerts.
 const ALERT_PROPS = ['alertCount', 'openAlerts', 'alerts', 'counts', 'incidents', 'openIncidents', 'reports', 'openReports'];
-const MESSAGE_PROPS = ['unreadMessages', 'conversations', 'messages'];
 
 /**
  * Real-time layer for the signed-in app: listens on the private `smart_bin` channel, refreshes
@@ -85,12 +84,6 @@ export default function LiveProvider({ children }) {
                 router.reload({ only: ALERT_PROPS, async: true });
             })
             .listen('.alerts.changed', () => router.reload({ only: ALERT_PROPS, async: true }))
-            .listen('.driver.message', (message) => {
-                if (pageComponent.current !== 'Dispatch') {
-                    toast({ title: `Message from ${message.sender ?? 'a driver'}`, message: message.body, severity: 'info', duration: 8000 });
-                }
-                router.reload({ only: MESSAGE_PROPS, async: true });
-            })
             .listen('.truck.moved', (truck) => setTrucks((map) => ({ ...map, [truck.id]: truck })))
             .listen('.fleet.changed', () => FLEET_PROPS[pageComponent.current] && router.reload({ only: FLEET_PROPS[pageComponent.current], async: true }));
 

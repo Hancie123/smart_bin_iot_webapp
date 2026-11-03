@@ -4,9 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Alert;
 use App\Models\BinReport;
-use App\Models\DriverMessage;
 use App\Models\Incident;
-use App\Models\PushToken;
 use App\Models\Shift;
 use App\Models\Truck;
 use App\Models\User;
@@ -16,7 +14,6 @@ use Illuminate\Broadcasting\Broadcasters\Broadcaster;
 use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Broadcast;
-use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -60,7 +57,6 @@ class DriverShiftSafetyTest extends TestCase
         $this->postJson(route('api.v1.shift.positions'), ['positions' => [
             ['latitude' => 27.7, 'longitude' => 85.3, 'recorded_at' => now()->toIso8601ZuluString(), 'accuracy' => 5],
         ]])->assertOk();
-        $this->postJson(route('api.v1.messages.store'), ['body' => 'Running late'])->assertCreated();
         $this->postJson(route('api.v1.incidents.store'), ['kind' => 'sos'])->assertCreated();
         $this->postJson(route('api.v1.shift.end'))->assertOk();
 
@@ -266,34 +262,6 @@ class DriverShiftSafetyTest extends TestCase
         $this->postJson(route('api.v1.incidents.store'), ['kind' => 'party'])->assertUnprocessable()->assertJsonValidationErrors('kind');
     }
 
-    public function test_a_driver_writes_to_dispatch_and_reads_the_conversation_newest_first(): void
-    {
-        $driver = User::factory()->driver()->create();
-        $admin = User::factory()->admin()->create();
-        DriverMessage::create(['driver_id' => $driver->id, 'sender_id' => $admin->id, 'from' => DriverMessage::FROM_DISPATCH, 'body' => 'Skip Main Street today']);
-        Sanctum::actingAs($driver);
-
-        $this->postJson(route('api.v1.messages.store'), ['body' => '  Road closed at the bridge  '])->assertCreated()->assertJsonPath('data.from', 'driver');
-
-        $this->getJson(route('api.v1.messages.index'))
-            ->assertOk()
-            ->assertJsonPath('data.0.body', 'Road closed at the bridge')
-            ->assertJsonPath('data.1.sender_name', $admin->name)
-            ->assertJsonPath('meta.total', 2);
-
-        // Reading the conversation marks dispatch's messages as read.
-        $this->assertNotNull(DriverMessage::where('from', DriverMessage::FROM_DISPATCH)->sole()->read_at);
-    }
-
-    public function test_drivers_only_see_their_own_conversation(): void
-    {
-        $other = User::factory()->driver()->create();
-        DriverMessage::create(['driver_id' => $other->id, 'sender_id' => $other->id, 'from' => DriverMessage::FROM_DRIVER, 'body' => 'Private']);
-        Sanctum::actingAs(User::factory()->driver()->create());
-
-        $this->getJson(route('api.v1.messages.index'))->assertOk()->assertJsonCount(0, 'data');
-    }
-
     public function test_the_profile_carries_the_dispatch_phone(): void
     {
         Settings::set(['dispatch_phone' => '+977 1 4000000']);
@@ -302,37 +270,10 @@ class DriverShiftSafetyTest extends TestCase
         $this->getJson(route('api.v1.me'))->assertJsonPath('data.dispatch.phone', '+977 1 4000000');
     }
 
-    public function test_dispatch_sees_the_inbox_and_a_reply_reaches_the_driver_by_push(): void
-    {
-        Http::fake([config('services.expo_push.url') => Http::response(['data' => [['status' => 'ok']]])]);
-        $driver = User::factory()->driver()->create();
-        PushToken::create(['user_id' => $driver->id, 'token' => 'ExponentPushToken[driver]']);
-        DriverMessage::create(['driver_id' => $driver->id, 'sender_id' => $driver->id, 'from' => DriverMessage::FROM_DRIVER, 'body' => 'Truck won’t start']);
-        $admin = User::factory()->admin()->create();
-
-        $this->actingAs($admin)
-            ->get(route('dispatch.index'))
-            ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
-                ->component('Dispatch', shouldExist: false)
-                ->where('selectedId', $driver->id)
-                ->where('conversations.0.name', $driver->name)
-                ->where('conversations.0.unread', 0)
-                ->has('messages', 1));
-        $this->assertNotNull(DriverMessage::sole()->read_at);
-
-        $this->post(route('dispatch.reply', $driver), ['body' => 'Mechanic on the way'])->assertRedirect(route('dispatch.index', ['driver' => $driver->id]));
-
-        $reply = DriverMessage::where('from', DriverMessage::FROM_DISPATCH)->sole();
-        $this->assertSame($admin->id, $reply->sender_id);
-        Http::assertSent(fn ($request) => $request[0]['to'] === 'ExponentPushToken[driver]' && $request[0]['data']['type'] === 'message');
-    }
-
-    public function test_only_admins_reach_the_dispatch_and_incident_pages(): void
+    public function test_only_admins_reach_the_incident_page(): void
     {
         $this->actingAs(User::factory()->viewer()->create());
 
-        $this->get(route('dispatch.index'))->assertForbidden();
         $this->get(route('incidents.index'))->assertForbidden();
     }
 
