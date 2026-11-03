@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import StatusBadge from '../../Components/Dashboard/StatusBadge';
 import { formatDateTime } from '../../Components/Dashboard/time';
+import Icon from '../../Components/Icon';
 import PageHeader from '../../Components/PageHeader';
 import Button from '../../Components/ui/Button';
 import { EmptyState } from '../../Components/ui/Card';
@@ -85,15 +86,16 @@ export default function Shifts({ shifts, filters, drivers, trucks, selected = nu
                                                 {label}
                                             </th>
                                         ))}
+                                        <th scope="col" className="h-10 px-4 text-right font-semibold whitespace-nowrap sm:pr-5">
+                                            Actions
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-hairline">
                                     {shifts.data.map((shift) => (
                                         <tr key={shift.id} onClick={() => view(shift.id)} className={`h-14 cursor-pointer transition-colors hover:bg-wash ${selected?.shift.id === shift.id ? 'bg-wash' : ''}`}>
                                             <td className="py-2.5 pr-4 pl-4 whitespace-nowrap sm:pl-5">
-                                                <button type="button" className="font-medium text-ink hover:underline">
-                                                    {formatDateTime(shift.startedAt)}
-                                                </button>
+                                                <span className="font-medium text-ink">{formatDateTime(shift.startedAt)}</span>
                                                 {!shift.endedAt && (
                                                     <span className="ml-2">
                                                         <StatusBadge status="good">Running</StatusBadge>
@@ -116,6 +118,20 @@ export default function Shifts({ shifts, filters, drivers, trucks, selected = nu
                                                         <StatusBadge status="warning">{shift.unverified} not at bin</StatusBadge>
                                                     </span>
                                                 )}
+                                            </td>
+                                            <td className="px-4 py-2.5 text-right sm:pr-5">
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        view(shift.id);
+                                                    }}
+                                                    className="inline-grid size-8 place-items-center rounded-md text-muted hover:bg-surface hover:text-ink"
+                                                    aria-label={`View ${shift.driver ?? 'shift'}'s shift`}
+                                                    title="View shift"
+                                                >
+                                                    <Icon name="eye" className="size-4" />
+                                                </button>
                                             </td>
                                         </tr>
                                     ))}
