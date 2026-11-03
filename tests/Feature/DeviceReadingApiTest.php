@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Bin;
 use App\Models\BinReading;
+use App\Models\User;
 use App\Support\ListenerStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -72,6 +73,34 @@ class DeviceReadingApiTest extends TestCase
         $this->assertNotNull($bin->fresh()->device_token);
 
         $this->artisan('smart_bin:device-token', ['code' => 'BIN-404'])->assertFailed();
+    }
+
+    public function test_adding_a_bin_issues_a_token_that_is_shown_once(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_ADMIN]))
+            ->post(route('bins.store'), ['code' => 'BIN-002', 'name' => 'Market bin', 'depth_cm' => 100])
+            ->assertSessionHas('deviceToken', fn (array $flash) => $flash['code'] === 'BIN-002' && strlen($flash['token']) === 48);
+
+        $token = session('deviceToken')['token'];
+        $this->withToken($token)->postJson('/api/v1/device/readings', ['distance_cm' => 40])->assertCreated();
+        $this->assertSame(60, Bin::firstWhere('code', 'BIN-002')->fill_percent);
+    }
+
+    public function test_an_admin_can_replace_a_bin_token_and_others_cannot(): void
+    {
+        $bin = Bin::factory()->create();
+        $old = $bin->issueDeviceToken();
+
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_VIEWER]))
+            ->post(route('bins.device-token', $bin))
+            ->assertForbidden();
+
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_ADMIN]))
+            ->post(route('bins.device-token', $bin))
+            ->assertSessionHas('deviceToken');
+
+        $this->withToken($old)->postJson('/api/v1/device/readings', ['distance_cm' => 40])->assertUnauthorized();
+        $this->withToken(session('deviceToken')['token'])->postJson('/api/v1/device/readings', ['distance_cm' => 40])->assertCreated();
     }
 
     public function test_the_collector_counts_as_online_when_bins_report_over_https_only(): void

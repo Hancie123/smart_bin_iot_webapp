@@ -53,6 +53,8 @@ class HandleInertiaRequests extends Middleware
                 ],
             ],
             'flash' => fn () => $request->session()->get('success'),
+            // A device token just issued on the Bins page, shown once.
+            'deviceToken' => fn () => $request->session()->get('deviceToken'),
             // Data for the app shell (alert bell, collector status, thresholds) on every page.
             'alertCount' => fn () => $user ? Alert::needsAttention()->count() : 0,
             'unreadMessages' => fn () => $user?->isAdmin() ? DriverMessage::where('from', DriverMessage::FROM_DRIVER)->whereNull('read_at')->count() : 0,

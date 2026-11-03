@@ -47,6 +47,13 @@ export default function BinShow({ range, since, generatedAt, bin, zones, history
         router.post(`/bins/${bin.id}/collections`, {}, { preserveScroll: true, onFinish: () => setMarking(false) });
     };
 
+    const newToken = () => {
+        const warning = bin.hasDeviceToken ? ' The sensor using the current token stops being accepted until you flash the new one.' : '';
+        if (confirm(`Issue a new device token for ${bin.name}?${warning}`)) {
+            router.post(`/bins/${bin.id}/device-token`, {}, { preserveScroll: true });
+        }
+    };
+
     const rehome = () => {
         if (confirm(`Make the current position the place ${bin.name} belongs? Do this only if it was moved on purpose.`)) {
             router.put(`/bins/${bin.id}/home`, {}, { preserveScroll: true });
@@ -136,6 +143,14 @@ export default function BinShow({ range, since, generatedAt, bin, zones, history
                             <Detail label="Address">{bin.address ?? <span className="text-muted">—</span>}</Detail>
                             <Detail label="MQTT topic">
                                 <code className="text-xs">smart_bin/bin/{bin.code}</code>
+                            </Detail>
+                            <Detail label="HTTPS device token">
+                                <StatusBadge status={bin.hasDeviceToken ? 'good' : 'neutral'}>{bin.hasDeviceToken ? 'Issued' : 'Not issued'}</StatusBadge>
+                                {auth.can.manage && (
+                                    <Button size="sm" variant="secondary" icon="lock" onClick={newToken} className="mt-2">
+                                        {bin.hasDeviceToken ? 'New device token' : 'Issue device token'}
+                                    </Button>
+                                )}
                             </Detail>
                         </dl>
                     </Card>

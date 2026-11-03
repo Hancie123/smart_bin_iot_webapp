@@ -80,15 +80,44 @@ class BinController extends Controller
     {
         $data = $this->validated($request);
 
-        $bin = DB::transaction(function () use ($data) {
+        [$bin, $token] = DB::transaction(function () use ($data) {
             $bin = Bin::create([...$data, 'home_latitude' => $data['latitude'] ?? null, 'home_longitude' => $data['longitude'] ?? null]);
             Audit::log('bin.created', "Added bin {$bin->name} ({$bin->code})", ['bin_id' => $bin->id]);
 
-            return $bin;
+            return [$bin, $bin->issueDeviceToken()];
         });
         UnknownDevices::forget($bin->code);
 
-        return back()->with('success', "{$bin->name} added. Its device should publish to smart_bin/bin/{$bin->code}.");
+        return back()
+            ->with('success', "{$bin->name} added.")
+            ->with('deviceToken', self::tokenFlash($bin, $token));
+    }
+
+    /**
+     * Replace the bin's HTTPS device token, e.g. for a new or lost sensor. The old token stops
+     * working at once.
+     */
+    public function regenerateToken(Bin $bin): RedirectResponse
+    {
+        $token = DB::transaction(function () use ($bin) {
+            Audit::log('bin.token_regenerated', "Issued a new device token for {$bin->name} ({$bin->code})", ['bin_id' => $bin->id]);
+
+            return $bin->issueDeviceToken();
+        });
+
+        return back()
+            ->with('success', "New device token for {$bin->name}. The old one no longer works.")
+            ->with('deviceToken', self::tokenFlash($bin, $token));
+    }
+
+    /**
+     * The token is shown once, right after it is issued; only its hash is stored.
+     *
+     * @return array{binName: string, code: string, token: string, url: string}
+     */
+    protected static function tokenFlash(Bin $bin, string $token): array
+    {
+        return ['binName' => $bin->name, 'code' => $bin->code, 'token' => $token, 'url' => route('api.v1.device.readings')];
     }
 
     public function update(Request $request, Bin $bin): RedirectResponse
@@ -193,6 +222,7 @@ class BinController extends Controller
             'lastSeenAt' => $bin->last_seen_at?->toIso8601ZuluString(),
             'lastEmptiedAt' => $bin->last_emptied_at?->toIso8601ZuluString(),
             'online' => $bin->isOnline(),
+            'hasDeviceToken' => $bin->device_token !== null,
         ];
     }
 

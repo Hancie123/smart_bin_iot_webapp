@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import DeviceTokenModal from '../Components/Bins/DeviceTokenModal';
 import { timeAgo } from '../Components/Dashboard/time';
 import Icon from '../Components/Icon';
 import Logo from '../Components/Logo';
@@ -57,6 +58,7 @@ export default function AppLayout({ children }) {
         <Toaster>
             <LiveProvider>
                 <Shell>{children}</Shell>
+                <DeviceTokenModal />
             </LiveProvider>
         </Toaster>
     );

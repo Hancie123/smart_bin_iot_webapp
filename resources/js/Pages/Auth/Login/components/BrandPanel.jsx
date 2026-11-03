@@ -6,7 +6,7 @@ import CollectionScene from './CollectionScene';
  */
 export default function BrandPanel() {
     return (
-        <aside className="relative hidden overflow-hidden bg-gradient-to-br from-[#000000] via-[#141414] to-[#262626] p-12 text-white lg:flex lg:flex-col">
+        <aside className="relative hidden overflow-hidden bg-gradient-to-br from-[#000000] via-[#141414] to-[#262626] p-12 text-white lg:flex lg:flex-col xl:p-16">
             <div
                 className="pointer-events-none absolute inset-0 opacity-[0.07]"
                 style={{ backgroundImage: 'radial-gradient(currentColor 1px, transparent 1px)', backgroundSize: '22px 22px' }}
@@ -14,9 +14,9 @@ export default function BrandPanel() {
 
             <Logo inverted />
 
-            <div className="relative mt-auto mb-auto max-w-md pt-16">
-                <h1 className="text-4xl leading-tight font-semibold tracking-tight">Smarter bins. Cleaner spaces.</h1>
-                <p className="mt-4 text-base leading-relaxed text-white/75">
+            <div className="relative mt-auto mb-auto w-full max-w-2xl pt-16">
+                <h1 className="text-4xl leading-tight font-semibold tracking-tight xl:text-5xl">Smarter bins. Cleaner spaces.</h1>
+                <p className="mt-4 max-w-xl text-base leading-relaxed text-white/75 xl:text-lg">
                     Smart Bin monitors every bin in real time, so you empty the right ones at the right time and never
                     miss an overflow.
                 </p>
