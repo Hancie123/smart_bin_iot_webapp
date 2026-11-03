@@ -8,7 +8,7 @@ import Modal from '../../../Components/ui/Modal';
 // The map library is large, so it loads only when someone opens the map.
 const LocationPicker = lazy(() => import('../../../Components/Bins/LocationPicker'));
 
-export default function BinFormModal({ open, bin, initialCode = '', zones = [], onClose }) {
+export default function BinFormModal({ open, bin, initialCode = '', zones = [], devices = [], onClose }) {
     const form = useForm(blank(bin, initialCode));
     const [picking, setPicking] = useState(false);
 
@@ -74,6 +74,7 @@ export default function BinFormModal({ open, bin, initialCode = '', zones = [], 
                         ))}
                     </Select>
                 </FormField>
+                <DevicePicker devices={devices} bin={bin} value={form.data.device_id} onChange={(id) => form.setData('device_id', id)} error={form.errors.device_id} />
                 <FormField label="Address" htmlFor="bin-address" error={form.errors.address} className="sm:col-span-2">
                     <TextInput id="bin-address" value={form.data.address} onChange={(e) => form.setData('address', e.target.value)} error={form.errors.address} placeholder="Optional" />
                 </FormField>
@@ -109,6 +110,58 @@ export default function BinFormModal({ open, bin, initialCode = '', zones = [], 
     );
 }
 
+const DEVICE_STATUS = { online: 'online', offline: 'offline', never: 'never connected' };
+
+/**
+ * Which sensor device reports for this bin. Self-registered devices show up here as soon as
+ * they first start; picking one that serves another bin moves it here.
+ */
+function DevicePicker({ devices, bin, value, onChange, error }) {
+    const chosen = devices.find((d) => d.id === value);
+    const movesFrom = chosen && chosen.binId && chosen.binId !== bin?.id ? chosen.binName : null;
+    const free = devices.filter((d) => !d.binId || d.binId === bin?.id);
+    const taken = devices.filter((d) => d.binId && d.binId !== bin?.id);
+    const label = (d) => `${d.name ?? `Device ${d.id}`}${d.model ? ` · ${d.model}` : ''} (${DEVICE_STATUS[d.status] ?? d.status})`;
+
+    return (
+        <FormField
+            label="Device"
+            htmlFor="bin-device"
+            error={error}
+            className="sm:col-span-2"
+            hint={
+                movesFrom
+                    ? `This moves it from ${movesFrom}, which is left without a device.`
+                    : devices.length === 0
+                      ? 'No devices yet. Power on a sensor device with the enrollment key and it appears here.'
+                      : 'Readings from this device are saved to this bin from its next message.'
+            }
+        >
+            <Select id="bin-device" value={value ?? ''} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}>
+                <option value="">No device</option>
+                {free.length > 0 && (
+                    <optgroup label="Available">
+                        {free.map((d) => (
+                            <option key={d.id} value={d.id}>
+                                {label(d)}
+                            </option>
+                        ))}
+                    </optgroup>
+                )}
+                {taken.length > 0 && (
+                    <optgroup label="In another bin (moves it here)">
+                        {taken.map((d) => (
+                            <option key={d.id} value={d.id}>
+                                {label(d)} · {d.binName}
+                            </option>
+                        ))}
+                    </optgroup>
+                )}
+            </Select>
+        </FormField>
+    );
+}
+
 function blank(bin, initialCode = '') {
     return {
         name: bin?.name ?? '',
@@ -119,5 +172,6 @@ function blank(bin, initialCode = '') {
         depth_cm: bin?.depthCm ?? 100,
         latitude: bin?.latitude ?? '',
         longitude: bin?.longitude ?? '',
+        device_id: bin?.device?.id ?? null,
     };
 }

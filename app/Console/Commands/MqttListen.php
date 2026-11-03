@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Bin;
+use App\Models\Device;
 use App\Support\BinIngest;
 use App\Support\ListenerStatus;
 use App\Support\UnknownDevices;
@@ -113,9 +114,21 @@ class MqttListen extends Command
             return;
         }
 
-        $reading = BinIngest::record($bin, $this->decode($message), 'mqtt');
+        $payload = $this->decode($message);
+        $details = Device::details($payload['device'] ?? null);
+
+        // MQTT devices are known by their topic, so the bin's device record is made on first sight.
+        if ($details !== null || $bin->device !== null) {
+            ($bin->device ?? $bin->device()->create())->recordContact($payload['device'] ?? null, 'mqtt');
+        }
+
+        $reading = BinIngest::record($bin, $payload);
 
         if ($reading === []) {
+            if ($details === null) {
+                throw new \UnexpectedValueException('Payload has no distance, location, temperature, gas or device status');
+            }
+
             $this->line("<fg=green>bin</> {$bin->code}: device check-in");
 
             return;

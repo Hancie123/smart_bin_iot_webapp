@@ -29,6 +29,12 @@ return [
     ],
 
     // Road routing for collection rounds (e.g. http://localhost:5000 for a self-hosted OSRM).
+    // Shared key sensor devices send to POST /api/v1/devices/register the first time they start.
+    // Empty turns self-registration off; devices then need a token issued on the bin's page.
+    'devices' => [
+        'enrollment_key' => env('DEVICE_ENROLLMENT_KEY'),
+    ],
+
     'osrm' => [
         'url' => env('OSRM_URL'),
     ],

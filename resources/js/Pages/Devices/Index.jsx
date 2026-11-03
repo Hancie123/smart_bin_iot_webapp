@@ -1,13 +1,15 @@
-import { Head, Link, usePoll } from '@inertiajs/react';
+import { Head, Link, router, usePoll } from '@inertiajs/react';
 import { SENSOR_LABELS } from '../../Components/Bins/status';
 import StatTile from '../../Components/Dashboard/StatTile';
 import StatusBadge from '../../Components/Dashboard/StatusBadge';
 import { formatDateTime, timeAgo } from '../../Components/Dashboard/time';
+import Icon from '../../Components/Icon';
 import PageHeader from '../../Components/PageHeader';
 import Card, { EmptyState } from '../../Components/ui/Card';
+import { Select } from '../../Components/ui/Form';
 import AppLayout from '../../Layouts/AppLayout';
 
-const COLUMNS = ['Status', 'Device', 'Bin', 'Sensors', 'Connection', 'Last contact', 'Last reading'];
+const COLUMNS = ['Status', 'Device', 'Bin', 'Sensors', 'Connection', 'Last contact', ''];
 
 const STATUS = {
     online: { badge: 'good', label: 'Online' },
@@ -16,47 +18,59 @@ const STATUS = {
 };
 
 /**
- * Every bin's device and whether it is in touch. A device going quiet sends nothing, so the
- * page also polls to turn it offline on time.
+ * Every sensor device, whether it is in touch, and which bin it reports for. New devices
+ * register themselves and wait here for a bin; changing the bin moves the device. A device
+ * going quiet sends nothing, so the page also polls to turn it offline on time.
  */
-export default function Devices({ generatedAt, offlineMinutes, devices, pendingDevices = [], rejectedDevices = [] }) {
-    usePoll(30000, { only: ['generatedAt', 'devices', 'pendingDevices', 'rejectedDevices'] });
+export default function Devices({ generatedAt, offlineMinutes, devices, bins, binsWithoutDevice, pendingDevices = [], rejectedDevices = [] }) {
+    usePoll(30000, { only: ['generatedAt', 'devices', 'bins', 'binsWithoutDevice', 'pendingDevices', 'rejectedDevices'] });
 
     const now = new Date(generatedAt).getTime();
-    const count = (status) => devices.filter((d) => d.status === status).length;
+    const online = devices.filter((d) => d.status === 'online').length;
     const offline = devices.filter((d) => d.status === 'offline');
+    const waiting = devices.filter((d) => !d.bin);
 
     return (
         <>
             <Head title="Devices" />
 
-            <PageHeader title="Devices" subtitle={`The sensor device in each bin. Online means it was in touch within the last ${offlineMinutes} minutes.`} />
+            <PageHeader
+                title="Devices"
+                subtitle={`Sensor devices and the bin each one reports for. Online means in touch within the last ${offlineMinutes} minutes.`}
+            />
 
             <div className="space-y-4 sm:space-y-6">
-                <section aria-label="Device status" className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-3">
-                    <StatTile icon="sensor" label="Online" value={count('online')} detail={`of ${devices.length} bin${devices.length === 1 ? '' : 's'}`} />
+                <section aria-label="Device status" className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 xl:grid-cols-4">
+                    <StatTile icon="sensor" label="Online" value={online} detail={`of ${devices.length} device${devices.length === 1 ? '' : 's'}`} />
                     <StatTile
                         icon="alert"
                         label="Offline"
                         value={offline.length}
                         status={offline.length > 0 && <StatusBadge status="critical">Check power and Wi-Fi</StatusBadge>}
-                        detail={offline.length ? offline.map((d) => d.name ?? d.binCode).join(', ') : 'None'}
+                        detail={offline.length ? offline.map((d) => d.name ?? `Device ${d.id}`).join(', ') : 'None'}
                     />
-                    <StatTile icon="clock" label="Never connected" value={count('never')} detail="Issue a token and flash the sensor" />
+                    <StatTile
+                        icon="clock"
+                        label="Waiting for a bin"
+                        value={waiting.length}
+                        status={waiting.length > 0 && <StatusBadge status="warning">Assign below</StatusBadge>}
+                        detail={waiting.length ? 'Readings are not saved until assigned' : 'Every device has a bin'}
+                    />
+                    <StatTile icon="trash" label="Bins without a device" value={binsWithoutDevice} detail={`of ${bins.length} bin${bins.length === 1 ? '' : 's'}`} />
                 </section>
 
                 <section className="overflow-hidden rounded-md border border-hairline bg-surface">
                     {devices.length === 0 ? (
-                        <EmptyState plain icon="sensor" title="No bins yet">
-                            Add a bin on the Bins page; its device shows here once it connects.
+                        <EmptyState plain icon="sensor" title="No devices yet">
+                            Power on a sensor device set up with the enrollment key. It registers itself and appears here to assign to a bin.
                         </EmptyState>
                     ) : (
                         <div className="overflow-x-auto">
-                            <table className="w-full min-w-[960px] text-left text-sm">
+                            <table className="w-full min-w-[1040px] text-left text-sm">
                                 <thead className="bg-table-head text-[11px] font-semibold tracking-wide text-white uppercase">
                                     <tr>
-                                        {COLUMNS.map((label) => (
-                                            <th key={label} scope="col" className="h-10 px-4 font-semibold whitespace-nowrap first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5">
+                                        {COLUMNS.map((label, index) => (
+                                            <th key={index} scope="col" className="h-10 px-4 font-semibold whitespace-nowrap first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5">
                                                 {label}
                                             </th>
                                         ))}
@@ -64,7 +78,7 @@ export default function Devices({ generatedAt, offlineMinutes, devices, pendingD
                                 </thead>
                                 <tbody className="divide-y divide-hairline">
                                     {devices.map((device) => (
-                                        <DeviceRow key={device.binId} device={device} now={now} />
+                                        <DeviceRow key={device.id} device={device} bins={bins} now={now} />
                                     ))}
                                 </tbody>
                             </table>
@@ -73,7 +87,7 @@ export default function Devices({ generatedAt, offlineMinutes, devices, pendingD
                 </section>
 
                 {pendingDevices.length > 0 && (
-                    <Card title="Devices waiting to be added" subtitle="Reporting over MQTT under codes no bin has. Add them on the Bins page.">
+                    <Card title="MQTT devices waiting to be added" subtitle="Publishing under codes no bin has. Add a bin with that code on the Bins page.">
                         <ul className="divide-y divide-hairline text-sm">
                             {pendingDevices.map((device) => (
                                 <li key={device.code} className="flex items-center justify-between gap-3 py-2">
@@ -88,7 +102,7 @@ export default function Devices({ generatedAt, offlineMinutes, devices, pendingD
                 )}
 
                 {rejectedDevices.length > 0 && (
-                    <Card title="Rejected connections" subtitle="Posted with a missing, wrong or replaced token. Flash them with the token from their bin's page.">
+                    <Card title="Rejected connections" subtitle="Posted with a missing, wrong or replaced token. Delete and re-register the device, or flash it with a new token.">
                         <ul className="divide-y divide-hairline text-sm">
                             {rejectedDevices.map((device) => (
                                 <li key={device.ip} className="py-2">
@@ -109,8 +123,25 @@ export default function Devices({ generatedAt, offlineMinutes, devices, pendingD
 
 Devices.layout = (page) => <AppLayout>{page}</AppLayout>;
 
-function DeviceRow({ device, now }) {
+function DeviceRow({ device, bins, now }) {
     const status = STATUS[device.status];
+    const label = device.name ?? `Device ${device.id}`;
+
+    const assign = (value) => {
+        const binId = value ? Number(value) : null;
+        const target = bins.find((b) => b.id === binId);
+        const warning = target?.deviceName ? ` ${target.name} currently uses ${target.deviceName}, which will be left without a bin.` : '';
+        const question = binId ? `Assign ${label} to ${target.name}?${warning}` : `Remove ${label} from ${device.bin.name}? Its readings stop being saved until you assign it again.`;
+        if (confirm(question)) {
+            router.put(`/devices/${device.id}/bin`, { bin_id: binId }, { preserveScroll: true });
+        }
+    };
+
+    const remove = () => {
+        if (confirm(`Delete ${label}? It stops being accepted at once. The bin keeps its readings, and the device can register again.`)) {
+            router.delete(`/devices/${device.id}`, { preserveScroll: true });
+        }
+    };
 
     return (
         <tr className="h-16 align-middle">
@@ -118,20 +149,25 @@ function DeviceRow({ device, now }) {
                 <StatusBadge status={status.badge}>{status.label}</StatusBadge>
             </td>
             <td className="max-w-56 px-4 py-2.5">
-                {device.status === 'never' ? (
-                    <span className="text-muted">{device.hasToken ? 'Token issued, waiting for the device' : 'No token issued'}</span>
-                ) : (
-                    <>
-                        <p className="truncate font-medium text-ink">{device.name ?? 'Unnamed device'}</p>
-                        <p className="mt-0.5 truncate text-xs text-muted">{[device.model, device.version && `v${device.version}`].filter(Boolean).join(' · ') || '—'}</p>
-                    </>
-                )}
+                <p className="truncate font-medium text-ink">{label}</p>
+                <p className="mt-0.5 truncate text-xs text-muted">
+                    {[device.model, device.version && `v${device.version}`, device.selfRegistered ? 'self-registered' : 'token issued by hand'].filter(Boolean).join(' · ')}
+                </p>
             </td>
-            <td className="px-4 py-2.5">
-                <Link href={`/bins/${device.binId}`} className="font-medium text-ink hover:underline">
-                    {device.binName}
-                </Link>
-                <p className="mt-0.5 font-mono text-xs text-muted">{device.binCode}</p>
+            <td className="min-w-52 px-4 py-2.5">
+                <Select aria-label={`Bin for ${label}`} value={device.bin?.id ?? ''} onChange={(e) => assign(e.target.value)} className={device.bin ? '' : 'border-[var(--status-warning)]'}>
+                    <option value="">{device.bin ? 'No bin (unassign)' : 'Choose a bin…'}</option>
+                    {bins.map((bin) => (
+                        <option key={bin.id} value={bin.id}>
+                            {bin.name} ({bin.code}){bin.deviceName && bin.id !== device.bin?.id ? ` · has ${bin.deviceName}` : ''}
+                        </option>
+                    ))}
+                </Select>
+                {device.bin && (
+                    <Link href={`/bins/${device.bin.id}`} className="mt-1 inline-block text-xs text-muted hover:text-ink hover:underline">
+                        Last reading {device.bin.lastReadingAt ? timeAgo(device.bin.lastReadingAt, now) : 'not yet'} →
+                    </Link>
+                )}
             </td>
             <td className="max-w-56 px-4 py-2.5 text-xs text-ink-2">
                 {device.sensors?.length ? device.sensors.map((key) => SENSOR_LABELS[key] ?? key).join(', ') : <span className="text-muted">—</span>}
@@ -156,8 +192,10 @@ function DeviceRow({ device, now }) {
                     <span className="text-muted">Never</span>
                 )}
             </td>
-            <td className="px-4 py-2.5 pr-4 whitespace-nowrap sm:pr-5">
-                {device.lastReadingAt ? timeAgo(device.lastReadingAt, now) : <span className="text-muted">None yet</span>}
+            <td className="px-4 py-2.5 pr-4 text-right sm:pr-5">
+                <button type="button" onClick={remove} className="grid size-8 place-items-center rounded-md text-muted hover:bg-wash hover:text-ink" aria-label={`Delete ${label}`}>
+                    <Icon name="trash" className="size-4" />
+                </button>
             </td>
         </tr>
     );

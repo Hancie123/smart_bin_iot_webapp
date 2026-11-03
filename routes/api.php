@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BinController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DeviceController;
+use App\Http\Controllers\Api\V1\DeviceRegistrationController;
 use App\Http\Controllers\Api\V1\HistoryController;
 use App\Http\Controllers\Api\V1\IncidentController;
 use App\Http\Controllers\Api\V1\MessageController;
@@ -21,7 +22,9 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('auth.login');
 
-    // Smart bins that post over HTTPS instead of MQTT, each with its own device token.
+    // Sensor devices that post over HTTPS instead of MQTT, each with its own device token. A
+    // new device registers itself first with the shared enrollment key.
+    Route::post('devices/register', DeviceRegistrationController::class)->middleware('throttle:device-register')->name('devices.register');
     Route::post('device/readings', ReadingController::class)->middleware('throttle:device-api')->name('device.readings');
 
     Route::middleware(['auth:sanctum', 'role:driver', 'throttle:driver-api'])->group(function () {

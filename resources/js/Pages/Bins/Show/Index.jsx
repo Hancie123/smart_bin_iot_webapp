@@ -28,7 +28,7 @@ import AppLayout from '../../../Layouts/AppLayout';
 import BinFormModal from '../components/BinFormModal';
 import BinHistoryChart from './components/BinHistoryChart';
 
-export default function BinShow({ range, since, generatedAt, bin, sensors = [], zones, history, collections, reports = [] }) {
+export default function BinShow({ range, since, generatedAt, bin, sensors = [], zones, devices = [], history, collections, reports = [] }) {
     const { auth } = usePage().props;
     const loading = useLiveData();
     const colors = useChartColors();
@@ -245,7 +245,7 @@ export default function BinShow({ range, since, generatedAt, bin, sensors = [], 
                 </div>
             </div>
 
-            <BinFormModal open={editing} bin={bin} zones={zones} onClose={() => setEditing(false)} />
+            <BinFormModal open={editing} bin={bin} zones={zones} devices={devices} onClose={() => setEditing(false)} />
         </>
     );
 }

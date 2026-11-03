@@ -24,7 +24,7 @@ class DeviceToken extends Command
             return self::FAILURE;
         }
 
-        $token = $bin->issueDeviceToken();
+        $token = ($bin->device ?? $bin->device()->create())->issueToken();
 
         $this->info("New token for {$bin->code}. Copy it into the firmware now; it is not shown again:");
         $this->line($token);

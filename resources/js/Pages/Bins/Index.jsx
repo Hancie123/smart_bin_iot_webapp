@@ -16,7 +16,7 @@ import AppLayout from '../../Layouts/AppLayout';
 import BinFormModal from './components/BinFormModal';
 import BinTable from './components/BinTable';
 
-export default function Bins({ generatedAt, bins: allBins, zones, weekAverages, pendingDevices = [], rejectedDevices = [] }) {
+export default function Bins({ generatedAt, bins: allBins, zones, devices = [], weekAverages, pendingDevices = [], rejectedDevices = [] }) {
     const { auth } = usePage().props;
     const loading = useLiveData();
     const [editing, setEditing] = useState(null);
@@ -166,7 +166,7 @@ export default function Bins({ generatedAt, bins: allBins, zones, weekAverages, 
                 <BinTable bins={bins} now={now} onEdit={setEditing} />
             </Drawer>
 
-            <BinFormModal open={editing !== null} bin={editing?.id ? editing : null} initialCode={editing?.code ?? ''} zones={zones} onClose={() => setEditing(null)} />
+            <BinFormModal open={editing !== null} bin={editing?.id ? editing : null} initialCode={editing?.code ?? ''} zones={zones} devices={devices} onClose={() => setEditing(null)} />
         </>
     );
 }

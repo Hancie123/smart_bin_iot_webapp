@@ -56,6 +56,8 @@ Route::middleware('auth')->group(function () {
         Route::put('bins/{bin}/home', [BinController::class, 'rehome'])->name('bins.rehome');
         Route::post('bins/{bin}/device-token', [BinController::class, 'regenerateToken'])->name('bins.device-token');
         Route::get('devices', [DeviceController::class, 'index'])->name('devices.index');
+        Route::put('devices/{device}/bin', [DeviceController::class, 'assignBin'])->name('devices.bin');
+        Route::delete('devices/{device}', [DeviceController::class, 'destroy'])->name('devices.destroy');
 
         Route::get('zones', [ZoneController::class, 'index'])->name('zones.index');
         Route::post('zones', [ZoneController::class, 'store'])->name('zones.store');

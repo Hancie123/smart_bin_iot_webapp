@@ -7,15 +7,13 @@ use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use Database\Factories\BinFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['zone_id', 'code', 'name', 'waste_type', 'address', 'depth_cm', 'latitude', 'longitude', 'home_latitude', 'home_longitude', 'distance_cm', 'fill_percent', 'temperature', 'gas_ppm', 'battery', 'rssi', 'tilted', 'last_seen_at', 'last_emptied_at'])]
-#[Hidden(['device_token'])]
 class Bin extends Model
 {
     /** @use HasFactory<BinFactory> */
@@ -42,18 +40,6 @@ class Bin extends Model
     public const WASTE_GLASS = 'glass';
 
     public const WASTE_TYPES = [self::WASTE_GENERAL, self::WASTE_RECYCLING, self::WASTE_ORGANIC, self::WASTE_GLASS];
-
-    /**
-     * The sensors a device can say it has fitted, and the reading field each one fills.
-     */
-    public const DEVICE_SENSORS = [
-        'distance' => 'distance_cm',
-        'temperature' => 'temperature',
-        'gas' => 'gas_ppm',
-        'gps' => 'latitude',
-        'tilt' => 'tilted',
-        'battery' => 'battery',
-    ];
 
     /**
      * A fitted sensor counts as silent when none of this many latest readings has its value.
@@ -93,8 +79,6 @@ class Bin extends Model
             'tilted' => 'boolean',
             'last_seen_at' => 'datetime',
             'last_emptied_at' => 'datetime',
-            'device_sensors' => 'array',
-            'device_seen_at' => 'datetime',
         ];
     }
 
@@ -109,7 +93,7 @@ class Bin extends Model
     public function sensorStatuses(): array
     {
         $recent = $this->readings()->latest('time')->latest('id')->limit(self::SENSOR_STATUS_READINGS)->get();
-        $fitted = $this->device_sensors;
+        $fitted = $this->device?->sensors;
 
         return array_map(function (string $key, string $field) use ($recent, $fitted) {
             $status = match (true) {
@@ -120,7 +104,15 @@ class Bin extends Model
             };
 
             return ['key' => $key, 'status' => $status];
-        }, array_keys(self::DEVICE_SENSORS), self::DEVICE_SENSORS);
+        }, array_keys(Device::SENSORS), Device::SENSORS);
+    }
+
+    /**
+     * The sensor device assigned to this bin, if any.
+     */
+    public function device(): HasOne
+    {
+        return $this->hasOne(Device::class);
     }
 
     public function readings(): HasMany
@@ -141,27 +133,6 @@ class Bin extends Model
     public function zone(): BelongsTo
     {
         return $this->belongsTo(Zone::class);
-    }
-
-    /**
-     * Give the bin a new HTTPS device token, replacing any earlier one. Only its hash is kept,
-     * so the returned token has to be copied into the firmware now.
-     */
-    public function issueDeviceToken(): string
-    {
-        $token = Str::random(48);
-
-        $this->forceFill(['device_token' => hash('sha256', $token)])->save();
-
-        return $token;
-    }
-
-    /**
-     * The bin whose device sent this bearer token.
-     */
-    public static function forDeviceToken(string $token): ?self
-    {
-        return $token === '' ? null : static::firstWhere('device_token', hash('sha256', $token));
     }
 
     public static function isValidCode(string $code): bool
@@ -297,16 +268,6 @@ class Bin extends Model
     /**
      * Whether the bin's device has reported within the offline window.
      */
-    /**
-     * Whether the device in this bin has been in touch recently, by reading or check-in, with
-     * the same window as the bin's own offline rule.
-     */
-    public function deviceIsOnline(?CarbonImmutable $now = null): bool
-    {
-        return $this->device_seen_at !== null
-            && $this->device_seen_at->gte(($now ?? CarbonImmutable::now())->subMinutes((int) Settings::get('bin_offline_minutes')));
-    }
-
     public function isOnline(?CarbonImmutable $now = null): bool
     {
         return $this->last_seen_at !== null

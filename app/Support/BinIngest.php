@@ -15,41 +15,24 @@ use Carbon\CarbonImmutable;
 class BinIngest
 {
     /**
-     * One smart bin message: {"distance_cm", "lat", "lng", "temperature", "gas", "battery",
+     * One smart bin reading: {"distance_cm", "lat", "lng", "temperature", "gas", "battery",
      * "rssi", "tilt"}, any of them optional. A 0,0 position is a GPS without a fix and is
      * ignored. The raw reading is stored, while the bin's fill is smoothed over the latest
      * readings; a big drop in that is logged as the bin being emptied. The first GPS fix
-     * becomes the bin's home.
-     *
-     * An optional `device` block ({"name", "model", "version", "sensors"}) says what the device
-     * is. A message with only that block is a check-in: it updates the device details but is
-     * not a reading, so it never marks the bin as reporting.
+     * becomes the bin's home. Any `device` block is the caller's to handle (Device::recordContact).
      *
      * @param  array<string, mixed>  $payload
-     * @param  'https'|'mqtt'  $transport
-     * @return array<string, float|int|bool> the stored reading; empty for a check-in
-     *
-     * @throws \UnexpectedValueException when the payload holds nothing to store
+     * @return array<string, float|int|bool> the stored reading; empty when the payload had no values, and nothing was stored
      */
-    public static function record(Bin $bin, array $payload, string $transport, ?string $ip = null): array
+    public static function record(Bin $bin, array $payload): array
     {
         $reading = self::reading($payload, $bin->depth_cm);
-        $device = self::device($payload['device'] ?? null);
-
-        if ($reading === [] && $device === null) {
-            throw new \UnexpectedValueException('Payload has no distance, location, temperature, gas or device status');
-        }
-
-        $now = CarbonImmutable::now();
-        $bin->forceFill([...$device ?? [], 'device_transport' => $transport, 'device_ip' => $ip, 'device_seen_at' => $now]);
 
         if ($reading === []) {
-            $bin->save();
-            self::broadcast($bin->code, [], 'device');
-
             return [];
         }
 
+        $now = CarbonImmutable::now();
         $previousFill = $bin->fill_percent;
         $recentFills = isset($reading['fill_percent'])
             ? $bin->readings()->whereNotNull('fill_percent')->latest('time')->latest('id')->limit(Bin::FILL_SMOOTHING_READINGS - 1)->pluck('fill_percent')->reverse()->all()
@@ -77,36 +60,6 @@ class BinIngest
         self::broadcast($bin->code, $reading);
 
         return $reading;
-    }
-
-    /**
-     * The device details from a message's `device` block, trimmed to what fits; sensors not in
-     * Bin::DEVICE_SENSORS are dropped. Null when there is no usable block.
-     *
-     * @return array{device_name: ?string, device_model: ?string, device_version: ?string, device_sensors: ?list<string>}|null
-     */
-    public static function device(mixed $block): ?array
-    {
-        if (! is_array($block)) {
-            return null;
-        }
-
-        $text = fn (string $key, int $length) => is_scalar($block[$key] ?? null) && trim((string) $block[$key]) !== ''
-            ? mb_substr(trim((string) $block[$key]), 0, $length)
-            : null;
-
-        $sensors = is_array($block['sensors'] ?? null)
-            ? array_values(array_unique(array_filter($block['sensors'], fn ($sensor) => is_string($sensor) && array_key_exists($sensor, Bin::DEVICE_SENSORS))))
-            : null;
-
-        $device = [
-            'device_name' => $text('name', 64),
-            'device_model' => $text('model', 64),
-            'device_version' => $text('version', 32),
-            'device_sensors' => $sensors,
-        ];
-
-        return array_filter($device, fn ($value) => $value !== null) === [] ? null : $device;
     }
 
     /**
@@ -160,23 +113,19 @@ class BinIngest
     }
 
     /**
-     * Push the reading, or a device check-in, to open pages. Storage has already succeeded, so a
-     * stopped broadcast server only costs the live update, never the data.
+     * Push the reading to open pages. Storage has already succeeded, so a stopped broadcast
+     * server only costs the live update, never the data.
      *
      * @param  array<string, mixed>  $reading
-     * @param  'bin'|'device'  $kind
      */
-    protected static function broadcast(string $deviceId, array $reading, string $kind = 'bin'): void
+    protected static function broadcast(string $deviceId, array $reading): void
     {
-        // Only readings count as "last reading" in the collector status, never check-ins.
-        if ($kind === 'bin') {
-            ListenerStatus::messageReceived();
-        }
+        ListenerStatus::messageReceived();
 
         // A statement closure, so the broadcast (sent when the pending broadcast is destroyed)
         // happens inside rescue().
-        rescue(function () use ($deviceId, $reading, $kind) {
-            broadcast(new BinActivity($kind, [
+        rescue(function () use ($deviceId, $reading) {
+            broadcast(new BinActivity('bin', [
                 'deviceId' => $deviceId,
                 'location' => $deviceId,
                 ...$reading,

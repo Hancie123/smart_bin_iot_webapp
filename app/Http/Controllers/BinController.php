@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Bin;
 use App\Models\BinCollection;
 use App\Models\BinReport;
+use App\Models\Device;
 use App\Models\Zone;
 use App\Support\Audit;
 use App\Support\DriverPush;
@@ -16,6 +17,7 @@ use App\Support\UnknownDevices;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -29,8 +31,9 @@ class BinController extends Controller
 
         return Inertia::render('Bins', [
             'generatedAt' => now()->toIso8601ZuluString(),
-            'bins' => Bin::with('zone:id,name')->orderBy('name')->get()->map(fn (Bin $bin) => self::present($bin, $forecasts)),
+            'bins' => Bin::with(['zone:id,name', 'device'])->orderBy('name')->get()->map(fn (Bin $bin) => [...self::present($bin, $forecasts), ...self::deviceFields($bin)]),
             'zones' => ZoneController::options(),
+            'devices' => $request->user()->isAdmin() ? DeviceController::options() : [],
             'weekAverages' => FillForecast::weekAverages(),
             // Devices reporting under a code no bin has, for an admin to add.
             'pendingDevices' => $request->user()->isAdmin() ? UnknownDevices::all() : [],
@@ -43,7 +46,7 @@ class BinController extends Controller
      * One bin with its fill, temperature and gas history over the selected range, and its
      * recent collections.
      */
-    public function show(Bin $bin, TimeRange $window): Response
+    public function show(Request $request, Bin $bin, TimeRange $window): Response
     {
         $epoch = Sql::epoch('time');
         $rows = DB::select(<<<SQL
@@ -57,13 +60,14 @@ class BinController extends Controller
             ORDER BY 1
             SQL, [$window->intervalSeconds(), $bin->id, $window->since]);
 
-        $bin->load('zone:id,name');
+        $bin->load(['zone:id,name', 'device']);
 
         return Inertia::render('Bins/Show', [
             ...$window->window(),
-            'bin' => self::present($bin, FillForecast::all()),
+            'bin' => [...self::present($bin, FillForecast::all()), ...self::deviceFields($bin)],
             'sensors' => $bin->sensorStatuses(),
             'zones' => ZoneController::options(),
+            'devices' => $request->user()->isAdmin() ? DeviceController::options() : [],
             'history' => array_map(fn ($row) => [
                 't' => CarbonImmutable::createFromTimestampUTC((int) $row->t)->toIso8601ZuluString(),
                 'fill' => $row->fill_percent === null ? null : (int) round((float) $row->fill_percent),
@@ -84,17 +88,24 @@ class BinController extends Controller
     {
         $data = $this->validated($request);
 
-        [$bin, $token] = DB::transaction(function () use ($data) {
+        $deviceId = Arr::pull($data, 'device_id');
+        $deviceId = $deviceId === null ? null : (int) $deviceId;
+
+        $bin = DB::transaction(function () use ($data, $deviceId) {
             $bin = Bin::create([...$data, 'home_latitude' => $data['latitude'] ?? null, 'home_longitude' => $data['longitude'] ?? null]);
             Audit::log('bin.created', "Added bin {$bin->name} ({$bin->code})", ['bin_id' => $bin->id]);
 
-            return [$bin, $bin->issueDeviceToken()];
+            if ($deviceId !== null) {
+                DeviceController::assign(Device::findOrFail($deviceId), $bin);
+            }
+
+            return $bin;
         });
         UnknownDevices::forget($bin->code);
 
-        return back()
-            ->with('success', "{$bin->name} added.")
-            ->with('deviceToken', self::tokenFlash($bin, $token));
+        return back()->with('success', $deviceId !== null
+            ? "{$bin->name} added. Its device sends readings here from its next message."
+            : "{$bin->name} added. Assign a device to it, or issue a token for one on its page.");
     }
 
     /**
@@ -106,7 +117,7 @@ class BinController extends Controller
         $token = DB::transaction(function () use ($bin) {
             Audit::log('bin.token_regenerated', "Issued a new device token for {$bin->name} ({$bin->code})", ['bin_id' => $bin->id]);
 
-            return $bin->issueDeviceToken();
+            return ($bin->device ?? $bin->device()->create())->issueToken();
         });
 
         return back()
@@ -127,6 +138,9 @@ class BinController extends Controller
     public function update(Request $request, Bin $bin): RedirectResponse
     {
         $data = $this->validated($request, $bin);
+        $changesDevice = array_key_exists('device_id', $data);
+        $deviceId = Arr::pull($data, 'device_id');
+        $deviceId = $deviceId === null ? null : (int) $deviceId;
         $bin->fill($data);
 
         // A new depth changes what the last distance reading means.
@@ -143,9 +157,16 @@ class BinController extends Controller
         $changes = array_keys($bin->getDirty());
         $zoneBefore = $bin->getOriginal('zone_id');
 
-        DB::transaction(function () use ($bin, $changes) {
+        DB::transaction(function () use ($bin, $changes, $changesDevice, $deviceId) {
             $bin->save();
             Audit::log('bin.updated', "Updated bin {$bin->name} ({$bin->code})", ['bin_id' => $bin->id, 'changed' => $changes]);
+
+            // Choosing a device moves it here; choosing none frees the bin's current device.
+            if ($changesDevice && $deviceId !== $bin->device?->id) {
+                $deviceId === null
+                    ? DeviceController::unassign($bin->device)
+                    : DeviceController::assign(Device::findOrFail($deviceId), $bin);
+            }
         });
 
         // A bin that moved zone or position changes the rounds of the drivers who collect it.
@@ -226,16 +247,20 @@ class BinController extends Controller
             'lastSeenAt' => $bin->last_seen_at?->toIso8601ZuluString(),
             'lastEmptiedAt' => $bin->last_emptied_at?->toIso8601ZuluString(),
             'online' => $bin->isOnline(),
-            'hasDeviceToken' => $bin->device_token !== null,
-            'device' => $bin->device_seen_at === null ? null : [
-                'name' => $bin->device_name,
-                'model' => $bin->device_model,
-                'version' => $bin->device_version,
-                'sensors' => $bin->device_sensors,
-                'transport' => $bin->device_transport,
-                'ip' => $bin->device_ip,
-                'seenAt' => $bin->device_seen_at->toIso8601ZuluString(),
-            ],
+        ];
+    }
+
+    /**
+     * The bin's device for the admin Bins pages; kept out of present(), which the driver app
+     * and route pages share. Load the device first to avoid a query per bin.
+     *
+     * @return array{device: array<string, mixed>|null, hasDeviceToken: bool}
+     */
+    protected static function deviceFields(Bin $bin): array
+    {
+        return [
+            'device' => $bin->device?->present(),
+            'hasDeviceToken' => $bin->device?->token !== null,
         ];
     }
 
@@ -255,6 +280,7 @@ class BinController extends Controller
             'depth_cm' => ['required', 'integer', 'between:10,500'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
+            'device_id' => ['sometimes', 'nullable', 'integer', Rule::exists(Device::class, 'id')],
         ], [
             'code.regex' => 'Use letters, numbers, dashes and underscores only; it becomes part of the MQTT topic.',
         ]);
