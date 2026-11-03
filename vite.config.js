@@ -18,6 +18,19 @@ export default defineConfig({
         react(),
         tailwindcss(),
     ],
+    build: {
+        rolldownOptions: {
+            output: {
+                // Emit MapLibre's worker as .js: many web servers serve .mjs with a non-JavaScript
+                // MIME type, which browsers refuse for module workers, leaving the map without tiles.
+                assetFileNames: (asset) => {
+                    const name = asset.names?.[0] ?? asset.name ?? '';
+
+                    return name.endsWith('.mjs') ? 'assets/[name]-[hash].js' : 'assets/[name]-[hash][extname]';
+                },
+            },
+        },
+    },
     server: {
         watch: {
             ignored: ['**/storage/framework/views/**'],

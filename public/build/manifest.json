@@ -40,7 +40,7 @@
     "src": "node_modules/leaflet/dist/images/marker-icon.png"
   },
   "node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs": {
-    "file": "assets/maplibre-gl-worker-DxGNRm0a.mjs",
+    "file": "assets/maplibre-gl-worker-DxGNRm0a.js",
     "src": "node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs"
   },
   "resources/css/app.css": {
@@ -53,7 +53,7 @@
     "isEntry": true
   },
   "resources/js/Components/Bins/LocationPicker.jsx": {
-    "file": "assets/LocationPicker-D5Dys3l7.js",
+    "file": "assets/LocationPicker-Ble12gLu.js",
     "name": "LocationPicker",
     "src": "resources/js/Components/Bins/LocationPicker.jsx",
     "isDynamicEntry": true,
@@ -64,11 +64,11 @@
       "assets/LocationPicker-DBE96hFo.css"
     ],
     "assets": [
-      "assets/maplibre-gl-worker-DxGNRm0a.mjs"
+      "assets/maplibre-gl-worker-DxGNRm0a.js"
     ]
   },
   "resources/js/app.jsx": {
-    "file": "assets/app-bZYkYWQd.js",
+    "file": "assets/app-BjRA2soE.js",
     "name": "app",
     "src": "resources/js/app.jsx",
     "isEntry": true,
