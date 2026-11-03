@@ -18,7 +18,7 @@ const READING_PROPS = {
     Dashboard: ['generatedAt', 'bins'],
     Bins: ['generatedAt', 'bins'],
     'Bins/Show': ['generatedAt', 'bin', 'sensors', 'history', 'collections'],
-    Devices: ['generatedAt', 'devices', 'bins', 'binsWithoutDevice', 'pendingDevices', 'rejectedDevices'],
+    Devices: ['generatedAt', 'devices', 'bins', 'binsWithoutDevice', 'pendingDevices', 'rejectedDevices', 'selected'],
     Routes: ROUND,
     Today: [...ROUND, 'emptied'],
 };

@@ -8,6 +8,7 @@ import PageHeader from '../../Components/PageHeader';
 import Card, { EmptyState } from '../../Components/ui/Card';
 import { Select } from '../../Components/ui/Form';
 import AppLayout from '../../Layouts/AppLayout';
+import DeviceDetailModal from './components/DeviceDetailModal';
 
 const COLUMNS = ['Status', 'Device', 'Bin', 'Sensors', 'Connection', 'Last contact', ''];
 
@@ -22,8 +23,11 @@ const STATUS = {
  * register themselves and wait here for a bin; changing the bin moves the device. A device
  * going quiet sends nothing, so the page also polls to turn it offline on time.
  */
-export default function Devices({ generatedAt, offlineMinutes, devices, bins, binsWithoutDevice, pendingDevices = [], rejectedDevices = [] }) {
-    usePoll(30000, { only: ['generatedAt', 'devices', 'bins', 'binsWithoutDevice', 'pendingDevices', 'rejectedDevices'] });
+export default function Devices({ generatedAt, offlineMinutes, devices, bins, binsWithoutDevice, selected = null, pendingDevices = [], rejectedDevices = [] }) {
+    usePoll(30000, { only: ['generatedAt', 'devices', 'bins', 'binsWithoutDevice', 'pendingDevices', 'rejectedDevices', 'selected'] });
+
+    // The detail dialog follows ?device=<id>, so live updates and polling refresh it too.
+    const view = (id) => router.get('/devices', id ? { device: id } : {}, { only: ['generatedAt', 'selected'], preserveState: true, preserveScroll: true, replace: true });
 
     const now = new Date(generatedAt).getTime();
     const online = devices.filter((d) => d.status === 'online').length;
@@ -78,7 +82,7 @@ export default function Devices({ generatedAt, offlineMinutes, devices, bins, bi
                                 </thead>
                                 <tbody className="divide-y divide-hairline">
                                     {devices.map((device) => (
-                                        <DeviceRow key={device.id} device={device} bins={bins} now={now} />
+                                        <DeviceRow key={device.id} device={device} bins={bins} now={now} onView={() => view(device.id)} />
                                     ))}
                                 </tbody>
                             </table>
@@ -117,13 +121,15 @@ export default function Devices({ generatedAt, offlineMinutes, devices, bins, bi
                     </Card>
                 )}
             </div>
+
+            <DeviceDetailModal device={selected} now={now} onClose={() => view(null)} />
         </>
     );
 }
 
 Devices.layout = (page) => <AppLayout>{page}</AppLayout>;
 
-function DeviceRow({ device, bins, now }) {
+function DeviceRow({ device, bins, now, onView }) {
     const status = STATUS[device.status];
     const label = device.name ?? `Device ${device.id}`;
 
@@ -149,7 +155,9 @@ function DeviceRow({ device, bins, now }) {
                 <StatusBadge status={status.badge}>{status.label}</StatusBadge>
             </td>
             <td className="max-w-56 px-4 py-2.5">
-                <p className="truncate font-medium text-ink">{label}</p>
+                <button type="button" onClick={onView} className="block max-w-full truncate text-left font-medium text-ink hover:underline">
+                    {label}
+                </button>
                 <p className="mt-0.5 truncate text-xs text-muted">
                     {[device.model, device.version && `v${device.version}`, device.selfRegistered ? 'self-registered' : 'token issued by hand'].filter(Boolean).join(' · ')}
                 </p>
@@ -192,8 +200,11 @@ function DeviceRow({ device, bins, now }) {
                     <span className="text-muted">Never</span>
                 )}
             </td>
-            <td className="px-4 py-2.5 pr-4 text-right sm:pr-5">
-                <button type="button" onClick={remove} className="grid size-8 place-items-center rounded-md text-muted hover:bg-wash hover:text-ink" aria-label={`Delete ${label}`}>
+            <td className="px-4 py-2.5 pr-4 text-right whitespace-nowrap sm:pr-5">
+                <button type="button" onClick={onView} className="mr-1 inline-grid size-8 place-items-center rounded-md text-muted hover:bg-wash hover:text-ink" aria-label={`View ${label}`}>
+                    <Icon name="eye" className="size-4" />
+                </button>
+                <button type="button" onClick={remove} className="inline-grid size-8 place-items-center rounded-md text-muted hover:bg-wash hover:text-ink" aria-label={`Delete ${label}`}>
                     <Icon name="trash" className="size-4" />
                 </button>
             </td>

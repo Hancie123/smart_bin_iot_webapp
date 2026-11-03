@@ -278,6 +278,33 @@ class DeviceReadingApiTest extends TestCase
                 ->where('binsWithoutDevice', 1));
     }
 
+    public function test_opening_a_device_loads_its_sensors_and_latest_readings_only_on_request(): void
+    {
+        // Pages live at Devices/Index.jsx; the reload assertion cannot be told so like component() can.
+        config(['inertia.testing.ensure_pages_exist' => false]);
+        $bin = Bin::factory()->create(['depth_cm' => 100]);
+        [$device, $token] = $this->deviceWithToken($bin);
+        $device->update(['sensors' => ['distance', 'temperature']]);
+        $this->withToken($token)->postJson('/api/v1/device/readings', ['temperature' => 22.1])->assertCreated();
+        $this->travel(5)->seconds();
+        $this->withToken($token)->postJson('/api/v1/device/readings', ['temperature' => 22.4])->assertCreated();
+
+        $this->actingAs($this->admin())
+            ->get(route('devices.index', ['device' => $device->id]))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->missing('selected')
+                ->reloadOnly('selected', fn (AssertableInertia $reload) => $reload
+                    ->where('selected.id', $device->id)
+                    ->where('selected.bin.id', $bin->id)
+                    ->where('selected.sensors.0.key', 'distance')
+                    ->where('selected.sensors.0.status', 'silent')
+                    ->where('selected.sensors.1.key', 'temperature')
+                    ->where('selected.sensors.1.status', 'reporting')
+                    ->where('selected.sensors.1.value', 22.4)
+                    ->has('selected.readings', 2)
+                    ->where('selected.readings.0.temperature', 22.4)));
+    }
+
     public function test_the_bin_form_lists_devices_and_the_bin_page_shows_its_device(): void
     {
         $bin = Bin::factory()->create();

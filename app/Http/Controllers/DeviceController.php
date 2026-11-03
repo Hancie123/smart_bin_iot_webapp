@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Bin;
+use App\Models\BinReading;
 use App\Models\Device;
 use App\Support\Audit;
 use App\Support\RejectedDevices;
@@ -23,11 +24,13 @@ class DeviceController extends Controller
      * in within the bin offline window, offline after that, never when it has not connected.
      * Self-registered devices wait here, without a bin, for an admin to assign them.
      */
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $now = CarbonImmutable::now();
 
         return Inertia::render('Devices', [
+            // One device's sensors and readings for the detail dialog, only when it is opened.
+            'selected' => Inertia::optional(fn () => self::detail($request->integer('device'), $now)),
             'generatedAt' => $now->toIso8601ZuluString(),
             'offlineMinutes' => (int) Settings::get('bin_offline_minutes'),
             'devices' => Device::with('bin:id,code,name,last_seen_at')
@@ -53,6 +56,60 @@ class DeviceController extends Controller
             'pendingDevices' => UnknownDevices::all(),
             'rejectedDevices' => RejectedDevices::all(),
         ]);
+    }
+
+    /**
+     * How many of the bin's latest readings the detail dialog charts and lists.
+     */
+    public const DETAIL_READINGS = 30;
+
+    /**
+     * One device with each sensor's status and latest value, and the latest readings of the bin
+     * it reports for. Readings belong to the bin, so after a move they include the earlier
+     * device's until new ones arrive.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected static function detail(int $id, CarbonImmutable $now): ?array
+    {
+        $device = Device::with('bin')->find($id);
+
+        if ($device === null) {
+            return null;
+        }
+
+        $bin = $device->bin;
+        $readings = $bin?->readings()->latest('time')->latest('id')->limit(self::DETAIL_READINGS)->get() ?? collect();
+
+        return [
+            ...$device->present($now),
+            'uid' => $device->uid,
+            'registeredAt' => $device->created_at?->toIso8601ZuluString(),
+            'bin' => $bin === null ? null : ['id' => $bin->id, 'code' => $bin->code, 'name' => $bin->name, 'depthCm' => $bin->depth_cm],
+            'sensors' => $bin === null ? [] : array_map(function (array $sensor) use ($bin) {
+                $field = Device::SENSORS[$sensor['key']];
+                $latest = $bin->readings()->whereNotNull($field)->latest('time')->latest('id')->first();
+
+                return [
+                    ...$sensor,
+                    'value' => $latest?->{$field},
+                    'fill' => $sensor['key'] === 'distance' ? $latest?->fill_percent : null,
+                    'longitude' => $sensor['key'] === 'gps' ? $latest?->longitude : null,
+                    'at' => $latest?->time->toIso8601ZuluString(),
+                ];
+            }, $bin->sensorStatuses()),
+            'readings' => $readings->map(fn (BinReading $reading) => [
+                'id' => $reading->id,
+                'time' => $reading->time->toIso8601ZuluString(),
+                'distance' => $reading->distance_cm,
+                'fill' => $reading->fill_percent,
+                'temperature' => $reading->temperature,
+                'gas' => $reading->gas_ppm,
+                'battery' => $reading->battery,
+                'rssi' => $reading->rssi,
+                'tilt' => $reading->tilted,
+            ])->values(),
+        ];
     }
 
     /**
