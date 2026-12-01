@@ -8,11 +8,7 @@ use Illuminate\Support\Str;
 
 class AdminSeeder extends Seeder
 {
-    /**
-     * Create (or update) the admin account from ADMIN_* environment values. When no
-     * ADMIN_PASSWORD is set, a new admin gets a random password printed once, and an
-     * existing admin keeps the password it already has.
-     */
+   
     public function run(): void
     {
         $email = env('ADMIN_EMAIL', 'admin@smartbin.local');
