@@ -47,7 +47,7 @@ export default function Bins({ generatedAt, bins: allBins, zones, devices = [], 
                 actions={
                     <>
                         {zones.length > 0 && (
-                            <Select aria-label="Zone" value={zone} onChange={(e) => setZone(e.target.value)} className="w-full sm:w-48">
+                            <Select compact aria-label="Zone" value={zone} onChange={(e) => setZone(e.target.value)} className="w-full sm:w-48">
                                 <option value="">All zones</option>
                                 {zones.map((z) => (
                                     <option key={z.id} value={z.id}>
@@ -57,7 +57,7 @@ export default function Bins({ generatedAt, bins: allBins, zones, devices = [], 
                                 <option value="none">No zone</option>
                             </Select>
                         )}
-                        <Select aria-label="Waste type" value={type} onChange={(e) => setType(e.target.value)} className="w-full sm:w-48">
+                        <Select compact aria-label="Waste type" value={type} onChange={(e) => setType(e.target.value)} className="w-full sm:w-48">
                             <option value="">All waste types</option>
                             {Object.entries(WASTE_TYPES).map(([value, info]) => (
                                 <option key={value} value={value}>

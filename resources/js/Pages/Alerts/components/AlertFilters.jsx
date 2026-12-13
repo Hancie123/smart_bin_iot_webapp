@@ -10,7 +10,7 @@ const STATUSES = [
 
 export default function AlertFilters({ filters, zones = [], onChange, onShowRules }) {
     return (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
             <div role="tablist" aria-label="Alert status" className="grid grid-cols-4 rounded-md border border-hairline bg-surface p-1 text-sm sm:inline-grid">
                 {STATUSES.map(([value, label]) => (
                     <button
@@ -28,9 +28,9 @@ export default function AlertFilters({ filters, zones = [], onChange, onShowRule
                 ))}
             </div>
 
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="flex flex-wrap items-center justify-end gap-2 sm:flex-nowrap">
             {zones.length > 0 && (
-                <Select aria-label="Zone" value={filters.zone ?? ''} onChange={(e) => onChange({ zone: e.target.value || undefined, page: undefined })} className="sm:w-48">
+                <Select compact aria-label="Zone" value={filters.zone ?? ''} onChange={(e) => onChange({ zone: e.target.value || undefined, page: undefined })} className="sm:w-48">
                     <option value="">All zones</option>
                     {zones.map((zone) => (
                         <option key={zone.id} value={zone.id}>
@@ -40,6 +40,7 @@ export default function AlertFilters({ filters, zones = [], onChange, onShowRule
                 </Select>
             )}
             <Select
+                compact
                 aria-label="Severity"
                 value={filters.severity ?? ''}
                 onChange={(e) => onChange({ severity: e.target.value || undefined, page: undefined })}

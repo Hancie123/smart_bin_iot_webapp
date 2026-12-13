@@ -122,8 +122,8 @@ export default function Trucks({ generatedAt, trucks, trails }) {
                     )
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[720px] text-left text-sm">
-                            <thead className="bg-table-head text-[11px] font-semibold tracking-wide text-white uppercase">
+                        <table className="w-full min-w-[720px] text-left text-[13px]">
+                            <thead className="border-b border-table-head-border bg-table-head-bg text-xs font-semibold tracking-[0.04em] text-table-head-ink uppercase">
                                 <tr>
                                     {['Truck', 'Driver', 'Status', 'Last position', 'Shifts'].map((label) => (
                                         <th key={label} scope="col" className="h-10 px-4 font-semibold whitespace-nowrap first:pl-4 sm:first:pl-5">
@@ -135,9 +135,9 @@ export default function Trucks({ generatedAt, trucks, trails }) {
                                     </th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-hairline">
+                            <tbody className="divide-y divide-table-row-border [&>tr:nth-child(even)]:bg-table-zebra">
                                 {shown.map((truck) => (
-                                    <tr key={truck.id} className="group h-16 transition-colors hover:bg-wash">
+                                    <tr key={truck.id} className="group h-10 transition-colors hover:bg-table-hover">
                                         <td className="py-2.5 pr-4 pl-4 sm:pl-5">
                                             <div className="flex items-center gap-3">
                                                 <span className="grid size-9 shrink-0 place-items-center rounded-md bg-wash text-ink-2 ring-1 ring-hairline ring-inset">
@@ -149,8 +149,8 @@ export default function Trucks({ generatedAt, trucks, trails }) {
                                                 </span>
                                             </div>
                                         </td>
-                                        <td className="px-4 py-2.5 text-ink">{truck.driverName ?? <span className="text-muted">No driver</span>}</td>
-                                        <td className="px-4 py-2.5">
+                                        <td className="px-4 py-2 text-ink">{truck.driverName ?? <span className="text-muted">No driver</span>}</td>
+                                        <td className="px-4 py-2">
                                             {!truck.active ? (
                                                 <StatusBadge status="warning">Out of service</StatusBadge>
                                             ) : truck.onShift ? (
@@ -168,7 +168,7 @@ export default function Trucks({ generatedAt, trucks, trails }) {
                                                 <StatusBadge status="neutral">Parked</StatusBadge>
                                             )}
                                         </td>
-                                        <td className="px-4 py-2.5 whitespace-nowrap">
+                                        <td className="px-4 py-2 whitespace-nowrap">
                                             {truck.positionAt ? (
                                                 <>
                                                     <p className="text-ink">{timeAgo(truck.positionAt, now)}</p>
@@ -180,8 +180,8 @@ export default function Trucks({ generatedAt, trucks, trails }) {
                                                 <span className="text-muted">Never</span>
                                             )}
                                         </td>
-                                        <td className="px-4 py-2.5 text-ink-2 tabular-nums">{truck.shiftsCount}</td>
-                                        <td className="px-4 py-2.5 sm:pr-5">
+                                        <td className="px-4 py-2 text-ink-2 tabular-nums">{truck.shiftsCount}</td>
+                                        <td className="px-4 py-2 sm:pr-5">
                                             <div className="flex justify-end gap-1 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
                                                 <button
                                                     type="button"

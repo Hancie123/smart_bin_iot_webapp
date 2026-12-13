@@ -87,7 +87,7 @@ function Shell({ children }) {
     return (
         <div className="min-h-screen bg-page">
             {/* Desktop sidebar */}
-            <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-hairline bg-surface lg:block print:hidden">
+            <aside className="fixed inset-y-0 left-0 z-30 hidden w-[270px] border-r border-hairline bg-surface lg:block print:hidden">
                 <Sidebar path={path} />
             </aside>
 
@@ -98,7 +98,7 @@ function Shell({ children }) {
                     onClick={() => setDrawerOpen(false)}
                 />
                 <aside
-                    className={`absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-surface shadow-2xl transition-transform duration-200 ${
+                    className={`absolute inset-y-0 left-0 w-[270px] max-w-[85vw] bg-surface shadow-2xl transition-transform duration-200 ${
                         drawerOpen ? 'translate-x-0' : '-translate-x-full'
                     }`}
                 >
@@ -114,9 +114,9 @@ function Shell({ children }) {
                 </aside>
             </div>
 
-            <div className="lg:pl-60 print:pl-0">
-                <div className="sticky top-0 z-20 border-b border-hairline bg-surface print:hidden">
-                    <header className="flex h-14 items-center gap-3 px-4 sm:px-6">
+            <div className="lg:pl-[270px] print:pl-0">
+                <div className="sticky top-0 z-20 bg-surface shadow-[0_2px_8px_0_#00000014] print:hidden">
+                    <header className="flex h-14 items-center gap-3 px-4">
                         <button
                             type="button"
                             onClick={() => setDrawerOpen(true)}
@@ -128,16 +128,15 @@ function Shell({ children }) {
 
                         <Breadcrumb path={path} />
 
-                        <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
+                        <div className="ml-auto flex items-center gap-2.5">
                             <CollectorStatus />
-                            <span className="mx-1.5 hidden h-5 w-px bg-hairline sm:block" aria-hidden="true" />
-                            <AlertBell />
+                                                        <AlertBell />
                             <UserMenu />
                         </div>
                     </header>
                 </div>
 
-                <main className="px-4 py-6 sm:px-6 lg:py-8 print:p-0">{children}</main>
+                <main className="px-3 py-4 sm:px-4 sm:py-5 md:py-[30px] print:p-0">{children}</main>
             </div>
         </div>
     );
@@ -169,15 +168,16 @@ function Breadcrumb({ path }) {
     }
 
     return (
-        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
-            <span className="hidden text-muted sm:inline">{current.section}</span>
-            <span className="hidden text-muted/60 sm:inline" aria-hidden="true">
-                /
-            </span>
-            <span className="truncate font-medium text-ink" aria-current="page">
-                {current.item.label}
-            </span>
-        </nav>
+        <div className="flex min-w-0 flex-col">
+            <span className="truncate text-[15px] font-semibold text-ink capitalize">{current.item.label}</span>
+            <nav aria-label="Breadcrumb" className="hidden items-center gap-1 text-xs text-ink-2 md:flex">
+                <span>{current.section}</span>
+                <span aria-hidden="true">&gt;</span>
+                <span className="font-medium text-ink" aria-current="page">
+                    {current.item.label}
+                </span>
+            </nav>
+        </div>
     );
 }
 
@@ -188,7 +188,7 @@ function Sidebar({ path }) {
 
     return (
         <div className="flex h-full flex-col">
-            <div className="flex h-14 shrink-0 items-center px-4">
+            <div className="flex h-14 shrink-0 items-center border-b border-hairline px-4">
                 <Link href="/" className="flex items-center gap-2.5 rounded-md">
                     <Logo withText={false} />
                     <span className="leading-tight">
@@ -198,14 +198,14 @@ function Sidebar({ path }) {
                 </Link>
             </div>
 
-            <nav className="flex-1 space-y-6 overflow-y-auto px-3 pt-4 pb-3" aria-label="Main">
+            <nav className="flex-1 space-y-2 overflow-y-auto pt-4 pb-4" aria-label="Main">
                 {NAV.map((section) => {
                     const items = section.items.filter((item) => (!item.admin || auth.can.manage) && (!item.respond || auth.can.respond));
 
                     return (
                         <div key={section.group}>
-                            <p className="mb-1 px-2.5 text-xs font-semibold text-ink">{section.group}</p>
-                            <ul className="space-y-px">
+                            <p className="px-4 pb-1.5 text-[10px] font-semibold tracking-[0.08em] text-muted uppercase">{section.group}</p>
+                            <ul className="space-y-1">
                                 {items.map((item) => {
                                     const active = current?.item === item;
                                     const badge = item.badge ? badges[item.badge] : 0;
@@ -215,18 +215,17 @@ function Sidebar({ path }) {
                                             <Link
                                                 href={item.href}
                                                 aria-current={active ? 'page' : undefined}
-                                                className={`group relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors ${
-                                                    active ? 'bg-sidebar-active font-semibold text-ink' : 'text-ink hover:bg-wash'
+                                                className={`group relative mr-3 flex h-[38px] items-center gap-3 rounded-r-full px-4 text-[13px] font-semibold transition-all duration-200 ${
+                                                    active ? 'bg-sidebar-active text-accent-ink' : 'text-sidebar-text hover:bg-sidebar-hover'
                                                 }`}
                                             >
-                                                {active && <span className="absolute inset-y-2 -left-3 w-[3px] rounded-r-full bg-accent" aria-hidden="true" />}
-                                                <Icon
+                                                                                                <Icon
                                                     name={item.icon}
-                                                    className={`size-4 shrink-0 ${active ? 'text-accent' : 'text-ink'}`}
+                                                    className={`size-[19px] shrink-0 ${active ? 'text-accent-ink' : 'text-sidebar-text'}`}
                                                 />
                                                 <span className="flex-1 truncate">{item.label}</span>
                                                 {badge > 0 && (
-                                                    <span className="rounded bg-danger-soft px-1.5 py-px text-[11px] font-semibold text-danger-ink tabular-nums">
+                                                    <span className={`rounded px-1.5 py-px text-[11px] font-semibold tabular-nums ${active ? 'bg-white/20 text-accent-ink' : 'bg-danger-soft text-danger-ink'}`}>
                                                         {badge > 99 ? '99+' : badge}
                                                     </span>
                                                 )}
@@ -268,7 +267,7 @@ function CollectorStatus() {
         <Link
             href="/bins"
             title={title}
-            className="inline-flex h-8 items-center gap-2 rounded-md px-2 text-xs font-medium text-ink-2 hover:bg-wash hover:text-ink sm:px-2.5"
+            className="inline-flex h-[34px] items-center gap-2 rounded border border-hairline bg-surface px-2.5 text-[13px] font-semibold text-ink hover:bg-wash sm:px-3"
         >
             <span className="relative flex size-2">
                 {state.pulse && <span className="absolute inline-flex size-full animate-ping rounded-full opacity-60 motion-reduce:hidden" style={{ background: state.dot }} />}
@@ -285,7 +284,7 @@ function AlertBell() {
     return (
         <Link
             href="/alerts"
-            className="relative grid size-8 place-items-center rounded-md text-ink-2 hover:bg-wash hover:text-ink"
+            className="relative grid size-[34px] place-items-center rounded-lg bg-wash text-ink hover:bg-hairline"
             aria-label={`Alerts, ${alertCount} need attention`}
         >
             <Icon name="bell" className="size-[18px]" />
@@ -336,18 +335,18 @@ function UserMenu() {
                 onClick={() => setOpen((o) => !o)}
                 aria-expanded={open}
                 aria-haspopup="menu"
-                className={`flex h-9 items-center gap-2.5 rounded-md pr-1.5 pl-1 hover:bg-wash md:pr-2 ${open ? 'bg-wash' : ''}`}
+                className="flex items-center gap-1.5 rounded-md"
             >
-                <span className="grid size-7 place-items-center rounded-full bg-accent text-[11px] font-semibold text-accent-ink">{initials}</span>
+                <span className="grid size-9 place-items-center rounded-full border-2 border-hairline bg-accent text-xs font-semibold text-accent-ink">{initials}</span>
                 <span className="hidden text-left leading-tight md:block">
-                    <span className="block text-[13px] font-medium text-ink">{user.name}</span>
-                    <span className="block text-[11px] text-muted">{ROLE_LABELS[user.role]}</span>
+                    <span className="block text-[13px] leading-tight font-semibold text-ink">{user.name}</span>
+                    <span className="block text-[11px] leading-tight text-muted">{ROLE_LABELS[user.role]}</span>
                 </span>
                 <Icon name="chevronDown" className={`hidden size-3.5 text-muted transition-transform md:block ${open ? 'rotate-180' : ''}`} />
             </button>
 
             {open && (
-                <div role="menu" className="absolute right-0 mt-1.5 w-72 overflow-hidden rounded-lg border border-hairline bg-surface shadow-xl shadow-black/5">
+                <div role="menu" className="absolute right-0 mt-2 w-72 overflow-hidden rounded-xl border border-hairline bg-surface p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.08),0_2px_8px_rgba(0,0,0,0.06)]">
                     <div className="border-b border-hairline px-4 py-3">
                         <p className="text-sm font-semibold text-ink">{user.name}</p>
                         <p className="truncate text-xs text-ink-2">{user.email}</p>
@@ -406,7 +405,7 @@ function UserMenu() {
                         method="post"
                         as="button"
                         role="menuitem"
-                        className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-ink-2 hover:bg-wash hover:text-ink"
+                        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-ink-2 hover:bg-wash hover:text-ink"
                     >
                         <Icon name="logout" className="size-4" />
                         Sign out

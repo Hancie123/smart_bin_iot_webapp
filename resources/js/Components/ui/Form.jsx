@@ -8,7 +8,7 @@ export function FormField({ label, htmlFor, hint, error, className = '', childre
     return (
         <div className={className}>
             {label && (
-                <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-ink">
+                <label htmlFor={htmlFor} className="mb-1.5 block text-[13px] font-medium text-ink">
                     {label}
                 </label>
             )}
@@ -20,10 +20,8 @@ export function FormField({ label, htmlFor, hint, error, className = '', childre
 }
 
 export const controlClass = (error) =>
-    `h-10 w-full rounded-md border bg-surface px-3 text-sm text-ink placeholder:text-muted outline-none transition-shadow focus:ring-3 ${
-        error
-            ? 'border-[var(--status-critical)] focus:ring-[var(--danger-soft)]'
-            : 'border-hairline focus:border-[var(--accent)] focus:ring-[var(--accent-soft)]'
+    `h-10 w-full rounded-md border bg-surface px-3.5 text-[13px] text-ink placeholder:text-muted outline-none transition-colors ${
+        error ? 'border-[var(--status-critical)]' : 'border-hairline focus:border-[var(--accent)]'
     }`;
 
 export function TextInput({ error, className = '', ...props }) {
@@ -52,9 +50,14 @@ export function PasswordInput({ error, className = '', ...props }) {
     );
 }
 
-export function Select({ error, className = '', children, ...props }) {
+/**
+ * Dropdown. `compact` is the 36px toolbar size, level with search boxes and buttons.
+ */
+export function Select({ error, compact = false, className = '', children, ...props }) {
+    const control = compact ? controlClass(error).replace('h-10', 'h-9') : controlClass(error);
+
     return (
-        <select className={`${controlClass(error)} pr-8 ${className}`} {...props}>
+        <select className={`${control} pr-8 ${className}`} {...props}>
             {children}
         </select>
     );

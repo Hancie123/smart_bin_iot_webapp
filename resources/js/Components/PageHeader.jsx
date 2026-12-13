@@ -17,7 +17,7 @@ export default function PageHeader({ title, actions, visible = false, eyebrow, s
     }
 
     return (
-        <header className={actions ? 'mb-4 flex flex-wrap items-center justify-end gap-3' : undefined}>
+        <header className={actions ? 'mb-4 flex flex-wrap items-center justify-end gap-2 sm:flex-nowrap' : undefined}>
             <h1 className="sr-only">{title}</h1>
             {actions}
         </header>

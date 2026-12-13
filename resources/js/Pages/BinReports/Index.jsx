@@ -58,7 +58,7 @@ export default function BinReports({ reports, filters, kinds, zones, counts }) {
                                 Clear
                             </Button>
                         )}
-                        <Select aria-label="Filter by problem" value={filters.kind ?? ''} onChange={(e) => filter({ kind: e.target.value })} className="w-full sm:w-44">
+                        <Select compact aria-label="Filter by problem" value={filters.kind ?? ''} onChange={(e) => filter({ kind: e.target.value })} className="w-full sm:w-44">
                             <option value="">All problems</option>
                             {kinds.map((kind) => (
                                 <option key={kind} value={kind}>
@@ -66,7 +66,7 @@ export default function BinReports({ reports, filters, kinds, zones, counts }) {
                                 </option>
                             ))}
                         </Select>
-                        <Select aria-label="Filter by zone" value={filters.zone ?? ''} onChange={(e) => filter({ zone: e.target.value })} className="w-full sm:w-44">
+                        <Select compact aria-label="Filter by zone" value={filters.zone ?? ''} onChange={(e) => filter({ zone: e.target.value })} className="w-full sm:w-44">
                             <option value="">All zones</option>
                             {zones.map((zone) => (
                                 <option key={zone.id} value={zone.id}>

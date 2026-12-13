@@ -17,8 +17,8 @@ export default function BinsSection({ bins }) {
                 </EmptyState>
             ) : (
                 <div className="overflow-x-auto">
-                    <table className="w-full min-w-[720px] text-left text-sm tabular-nums">
-                        <thead className="text-xs text-muted">
+                    <table className="w-full min-w-[720px] text-left text-[13px] tabular-nums">
+                        <thead className="border-b border-table-head-border bg-table-head-bg text-xs font-semibold tracking-[0.04em] text-table-head-ink uppercase">
                             <tr>
                                 {COLUMNS.map((label, i) => (
                                     <th key={label} className={`px-4 py-2 font-medium first:pl-4 sm:first:pl-5 ${i > 0 && i < 6 ? 'text-right' : ''}`}>
@@ -27,16 +27,16 @@ export default function BinsSection({ bins }) {
                                 ))}
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-hairline">
+                        <tbody className="divide-y divide-table-row-border [&>tr:nth-child(even)]:bg-table-zebra">
                             {bins.map((bin) => (
-                                <tr key={bin.id}>
-                                    <td className="px-4 py-2.5 sm:pl-5">
+                                <tr key={bin.id} className="h-10 transition-colors hover:bg-table-hover">
+                                    <td className="px-4 py-2 sm:pl-5">
                                         <Link href={`/bins/${bin.id}`} className="font-medium text-ink hover:underline">
                                             {bin.name}
                                         </Link>
                                         <span className="ml-2 font-mono text-xs text-muted">{bin.code}</span>
                                     </td>
-                                    <td className="px-4 py-2.5 text-right">
+                                    <td className="px-4 py-2 text-right">
                                         {bin.maxFill === null ? (
                                             <span className="text-muted">—</span>
                                         ) : bin.reachedFull ? (
@@ -45,11 +45,11 @@ export default function BinsSection({ bins }) {
                                             `${bin.maxFill}%`
                                         )}
                                     </td>
-                                    <td className="px-4 py-2.5 text-right">{bin.lastFill === null ? '—' : `${bin.lastFill}%`}</td>
-                                    <td className="px-4 py-2.5 text-right">{bin.readings ? bin.emptied : '—'}</td>
-                                    <td className="px-4 py-2.5 text-right">{bin.maxGas === null ? '—' : `${bin.maxGas} ppm`}</td>
-                                    <td className="px-4 py-2.5 text-right">{bin.avgTemperature === null ? '—' : `${bin.avgTemperature}°C`}</td>
-                                    <td className="px-4 py-2.5">{bin.readings ? <OdourBadge level={bin.odourLevel} /> : <span className="text-muted">No readings</span>}</td>
+                                    <td className="px-4 py-2 text-right">{bin.lastFill === null ? '—' : `${bin.lastFill}%`}</td>
+                                    <td className="px-4 py-2 text-right">{bin.readings ? bin.emptied : '—'}</td>
+                                    <td className="px-4 py-2 text-right">{bin.maxGas === null ? '—' : `${bin.maxGas} ppm`}</td>
+                                    <td className="px-4 py-2 text-right">{bin.avgTemperature === null ? '—' : `${bin.avgTemperature}°C`}</td>
+                                    <td className="px-4 py-2">{bin.readings ? <OdourBadge level={bin.odourLevel} /> : <span className="text-muted">No readings</span>}</td>
                                 </tr>
                             ))}
                         </tbody>

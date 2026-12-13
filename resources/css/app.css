@@ -4,6 +4,7 @@
 @source '../../storage/framework/views/*.php';
 
 @theme {
+    --radius-md: 0.25rem;
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
@@ -11,7 +12,7 @@
 /* Colour roles for the dashboard; components reference roles, never raw hex. */
 :root {
     color-scheme: light;
-    --page: #f9f9fb;
+    --page: #ffffff;
     --surface-1: #ffffff;
     --text-primary: #0b0b0b;
     --text-secondary: #52514e;
@@ -20,7 +21,7 @@
     --baseline: #c3c2b7;
     --border: rgba(11, 11, 11, 0.1);
     --wash: rgba(11, 11, 11, 0.04);
-    --sidebar-active: #f2f2ef;
+    --sidebar-active: #0b0b0b;
 
     --accent: #0b0b0b;
     --accent-hover: #2c2c2a;
@@ -47,6 +48,14 @@
 
     /* Table header: near-black in both themes so white text stays readable. */
     --table-head: #1a1a19;
+    --table-head-bg: #ffffff;
+    --table-head-ink: #0b0b0b;
+    --table-head-border: #d1d5db;
+    --table-row-border: #e0e0e0;
+    --table-zebra: #f2f2f2;
+    --table-hover: #eaeaea;
+    --sidebar-text: #0b0b0b;
+    --sidebar-hover: rgba(11, 11, 11, 0.04);
 
     --status-good: #0ca30c;
     --status-warning: #fab219;
@@ -66,7 +75,9 @@
         --baseline: #383835;
         --border: rgba(255, 255, 255, 0.1);
         --wash: rgba(255, 255, 255, 0.05);
-        --sidebar-active: rgba(255, 255, 255, 0.07);
+        --sidebar-active: #f0efec;
+        --sidebar-text: #f0efec;
+        --sidebar-hover: rgba(255, 255, 255, 0.05);
 
         --accent: #f0efec;
         --accent-hover: #ffffff;
@@ -86,6 +97,12 @@
         --series-8: #e66767;
         --diverging-mid: #383835;
         --table-head: #2c2c2a;
+        --table-head-bg: #1a1a19;
+        --table-head-ink: #f0efec;
+        --table-head-border: #383835;
+        --table-row-border: #2c2c2a;
+        --table-zebra: rgba(255, 255, 255, 0.03);
+        --table-hover: rgba(255, 255, 255, 0.07);
     }
 }
 
@@ -100,7 +117,9 @@
     --baseline: #383835;
     --border: rgba(255, 255, 255, 0.1);
     --wash: rgba(255, 255, 255, 0.05);
-    --sidebar-active: rgba(255, 255, 255, 0.07);
+    --sidebar-active: #f0efec;
+        --sidebar-text: #f0efec;
+        --sidebar-hover: rgba(255, 255, 255, 0.05);
 
     --accent: #f0efec;
     --accent-hover: #ffffff;
@@ -120,6 +139,12 @@
     --series-8: #e66767;
     --diverging-mid: #383835;
     --table-head: #2c2c2a;
+        --table-head-bg: #1a1a19;
+        --table-head-ink: #f0efec;
+        --table-head-border: #383835;
+        --table-row-border: #2c2c2a;
+        --table-zebra: rgba(255, 255, 255, 0.03);
+        --table-hover: rgba(255, 255, 255, 0.07);
 }
 
 @theme inline {
@@ -139,11 +164,20 @@
     --color-wash: var(--wash);
     --color-sidebar-active: var(--sidebar-active);
     --color-table-head: var(--table-head);
+    --color-table-head-bg: var(--table-head-bg);
+    --color-table-head-ink: var(--table-head-ink);
+    --color-table-row-border: var(--table-row-border);
+    --color-table-head-border: var(--table-head-border);
+    --color-table-zebra: var(--table-zebra);
+    --color-table-hover: var(--table-hover);
+    --color-sidebar-text: var(--sidebar-text);
+    --color-sidebar-hover: var(--sidebar-hover);
 }
 
 body {
     background: var(--page);
     color: var(--text-primary);
+    font-family: var(--font-sans);
 }
 
 /* Bin map: match the app's type and surfaces, and dim the bright map tiles in dark mode. */

@@ -63,15 +63,15 @@ export default function Devices({ generatedAt, offlineMinutes, devices, bins, bi
                     <StatTile icon="trash" label="Bins without a device" value={binsWithoutDevice} detail={`of ${bins.length} bin${bins.length === 1 ? '' : 's'}`} />
                 </section>
 
-                <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+                <section className="overflow-hidden border-t border-table-head-border bg-surface">
                     {devices.length === 0 ? (
                         <EmptyState plain icon="sensor" title="No devices yet">
                             Power on a sensor device set up with the enrollment key. It registers itself and appears here to assign to a bin.
                         </EmptyState>
                     ) : (
                         <div className="overflow-x-auto">
-                            <table className="w-full min-w-[1040px] text-left text-sm">
-                                <thead className="bg-table-head text-[11px] font-semibold tracking-wide text-white uppercase">
+                            <table className="w-full min-w-[1040px] text-left text-[13px]">
+                                <thead className="border-b border-table-head-border bg-table-head-bg text-xs font-semibold tracking-[0.04em] text-table-head-ink uppercase">
                                     <tr>
                                         {COLUMNS.map((label, index) => (
                                             <th key={index} scope="col" className="h-10 px-4 font-semibold whitespace-nowrap first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5">
@@ -80,7 +80,7 @@ export default function Devices({ generatedAt, offlineMinutes, devices, bins, bi
                                         ))}
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-hairline">
+                                <tbody className="divide-y divide-table-row-border [&>tr:nth-child(even)]:bg-table-zebra">
                                     {devices.map((device) => (
                                         <DeviceRow key={device.id} device={device} bins={bins} now={now} onView={() => view(device.id)} />
                                     ))}
@@ -150,11 +150,11 @@ function DeviceRow({ device, bins, now, onView }) {
     };
 
     return (
-        <tr className="h-16 align-middle">
-            <td className="py-2.5 pr-4 pl-4 whitespace-nowrap sm:pl-5">
+        <tr className="h-10 align-middle transition-colors hover:bg-table-hover">
+            <td className="py-2 pr-4 pl-4 whitespace-nowrap sm:pl-5">
                 <StatusBadge status={status.badge}>{status.label}</StatusBadge>
             </td>
-            <td className="max-w-56 px-4 py-2.5">
+            <td className="max-w-56 px-4 py-2">
                 <button type="button" onClick={onView} className="block max-w-full truncate text-left font-medium text-ink hover:underline">
                     {label}
                 </button>
@@ -162,7 +162,7 @@ function DeviceRow({ device, bins, now, onView }) {
                     {[device.model, device.version && `v${device.version}`, device.selfRegistered ? 'self-registered' : 'token issued by hand'].filter(Boolean).join(' · ')}
                 </p>
             </td>
-            <td className="min-w-52 px-4 py-2.5">
+            <td className="min-w-52 px-4 py-2">
                 <Select aria-label={`Bin for ${label}`} value={device.bin?.id ?? ''} onChange={(e) => assign(e.target.value)} className={device.bin ? '' : 'border-[var(--status-warning)]'}>
                     <option value="">{device.bin ? 'No bin (unassign)' : 'Choose a bin…'}</option>
                     {bins.map((bin) => (
@@ -177,10 +177,10 @@ function DeviceRow({ device, bins, now, onView }) {
                     </Link>
                 )}
             </td>
-            <td className="max-w-56 px-4 py-2.5 text-xs text-ink-2">
+            <td className="max-w-56 px-4 py-2 text-xs text-ink-2">
                 {device.sensors?.length ? device.sensors.map((key) => SENSOR_LABELS[key] ?? key).join(', ') : <span className="text-muted">—</span>}
             </td>
-            <td className="px-4 py-2.5 whitespace-nowrap">
+            <td className="px-4 py-2 whitespace-nowrap">
                 {device.transport ? (
                     <>
                         <p className="text-ink">{device.transport === 'mqtt' ? 'MQTT' : 'HTTPS'}</p>
@@ -190,7 +190,7 @@ function DeviceRow({ device, bins, now, onView }) {
                     <span className="text-muted">—</span>
                 )}
             </td>
-            <td className="px-4 py-2.5 whitespace-nowrap">
+            <td className="px-4 py-2 whitespace-nowrap">
                 {device.seenAt ? (
                     <>
                         <p className="text-ink">{timeAgo(device.seenAt, now)}</p>
@@ -200,7 +200,7 @@ function DeviceRow({ device, bins, now, onView }) {
                     <span className="text-muted">Never</span>
                 )}
             </td>
-            <td className="px-4 py-2.5 pr-4 text-right whitespace-nowrap sm:pr-5">
+            <td className="px-4 py-2 pr-4 text-right whitespace-nowrap sm:pr-5">
                 <button type="button" onClick={onView} className="mr-1 inline-grid size-8 place-items-center rounded-md text-muted hover:bg-wash hover:text-ink" aria-label={`View ${label}`}>
                     <Icon name="eye" className="size-4" />
                 </button>

@@ -79,7 +79,7 @@ export default function AuditLog({ entries, actions, filters }) {
             <PageHeader title="Audit log" />
 
             <div className="space-y-3">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+                <div className="flex flex-wrap items-center justify-end gap-2 sm:flex-nowrap">
                     {filtered && (
                         <p className="text-xs text-muted sm:mr-auto" aria-live="polite">
                             {entries.total} matching {entries.total === 1 ? 'entry' : 'entries'}
@@ -115,15 +115,15 @@ export default function AuditLog({ entries, actions, filters }) {
                     </label>
                 </div>
 
-                <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+                <section className="overflow-hidden border-t border-table-head-border bg-surface">
                     {entries.data.length === 0 && !filtered ? (
                         <EmptyState plain icon="shield" title="Nothing logged yet">
                             Sign-ins and every change to bins, drivers, trucks and settings are recorded here.
                         </EmptyState>
                     ) : (
                         <div className="overflow-x-auto">
-                            <table className="w-full min-w-[820px] text-left text-sm">
-                                <thead className="bg-table-head text-[11px] font-semibold tracking-wide text-white uppercase">
+                            <table className="w-full min-w-[820px] text-left text-[13px]">
+                                <thead className="border-b border-table-head-border bg-table-head-bg text-xs font-semibold tracking-[0.04em] text-table-head-ink uppercase">
                                     <tr>
                                         {COLUMNS.map((label) => (
                                             <th key={label} scope="col" className="h-10 px-4 font-semibold whitespace-nowrap first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5">
@@ -132,7 +132,7 @@ export default function AuditLog({ entries, actions, filters }) {
                                         ))}
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-hairline">
+                                <tbody className="divide-y divide-table-row-border [&>tr:nth-child(even)]:bg-table-zebra">
                                     {entries.data.length === 0 && (
                                         <tr>
                                             <td colSpan={COLUMNS.length}>
@@ -143,12 +143,12 @@ export default function AuditLog({ entries, actions, filters }) {
                                         </tr>
                                     )}
                                     {entries.data.map((entry) => (
-                                        <tr key={entry.id} className="h-16 transition-colors hover:bg-wash">
+                                        <tr key={entry.id} className="h-10 transition-colors hover:bg-table-hover">
                                             <td className="py-2.5 pr-4 pl-4 whitespace-nowrap sm:pl-5">
                                                 <p className="text-ink">{timeAgo(entry.at)}</p>
                                                 <p className="mt-0.5 text-xs text-muted tabular-nums">{formatDateTime(entry.at)}</p>
                                             </td>
-                                            <td className="px-4 py-2.5 whitespace-nowrap">
+                                            <td className="px-4 py-2 whitespace-nowrap">
                                                 <span className="flex items-center gap-2.5">
                                                     {entry.user === 'System' ? (
                                                         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-wash text-ink-2 ring-1 ring-hairline ring-inset">
@@ -162,10 +162,10 @@ export default function AuditLog({ entries, actions, filters }) {
                                                     <span className="font-medium text-ink">{entry.user}</span>
                                                 </span>
                                             </td>
-                                            <td className="px-4 py-2.5 whitespace-nowrap">
+                                            <td className="px-4 py-2 whitespace-nowrap">
                                                 <ActionCell action={entry.action} />
                                             </td>
-                                            <td className="px-4 py-2.5 text-ink-2">{entry.description}</td>
+                                            <td className="px-4 py-2 text-ink-2">{entry.description}</td>
                                             <td className="py-2.5 pr-4 pl-4 font-mono text-xs whitespace-nowrap text-muted sm:pr-5">{entry.ip ?? '—'}</td>
                                         </tr>
                                     ))}
@@ -173,10 +173,9 @@ export default function AuditLog({ entries, actions, filters }) {
                             </table>
                         </div>
                     )}
+                    <Pagination paginator={entries} />
                 </section>
             </div>
-
-            <Pagination paginator={entries} />
         </>
     );
 }

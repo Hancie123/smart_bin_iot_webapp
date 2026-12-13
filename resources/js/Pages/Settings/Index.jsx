@@ -3,10 +3,10 @@ import { useEffect, useState } from 'react';
 import Icon from '../../Components/Icon';
 import PageHeader from '../../Components/PageHeader';
 import Button from '../../Components/ui/Button';
-import { EmailListInput, PasswordInput, Select, TextInput, Toggle } from '../../Components/ui/Form';
+import { EmailListInput, PasswordInput, Select, TextInput } from '../../Components/ui/Form';
 import AppLayout from '../../Layouts/AppLayout';
 import NumberField from './components/NumberField';
-import SettingsSection, { SettingRow, SettingsGroup } from './components/SettingsSection';
+import SettingsSection, { PillTabs, SettingRow, SettingsGroup, Switch } from './components/SettingsSection';
 
 const SECTIONS = [
     {
@@ -148,30 +148,8 @@ export default function Settings({ values, timezones }) {
         ),
         bins: (
             <>
-                <div role="tablist" aria-label="Bins & alerts" className="flex gap-6 overflow-x-auto px-4 sm:px-6">
-                    {BIN_TABS.map((tab) => {
-                        const current = tab.id === binTab;
-
-                        return (
-                            <button
-                                key={tab.id}
-                                type="button"
-                                role="tab"
-                                id={`bin-tab-${tab.id}`}
-                                aria-selected={current}
-                                aria-controls={`bin-panel-${tab.id}`}
-                                onClick={() => setBinTab(tab.id)}
-                                className={`-mb-px flex h-11 shrink-0 items-center gap-2 border-b-2 text-sm whitespace-nowrap transition-colors ${
-                                    current ? 'border-[var(--accent)] font-semibold text-ink' : 'border-transparent text-ink-2 hover:text-ink'
-                                }`}
-                            >
-                                {tab.label}
-                                {sectionHasErrors(tab, errors) && <span className="size-1.5 rounded-full bg-[var(--status-critical)]" title="Has errors" />}
-                            </button>
-                        );
-                    })}
-                </div>
-                <div role="tabpanel" id={`bin-panel-${binTab}`} aria-labelledby={`bin-tab-${binTab}`}>
+                <PillTabs label="Bins & alerts" tabs={BIN_TABS} value={binTab} onChange={setBinTab} hasErrors={(tab) => sectionHasErrors(tab, errors)} />
+                <div role="tabpanel" id={`bin-panel-${binTab}`} aria-labelledby={`tab-${binTab}`}>
                     {binTab === 'fill' && (
                         <SettingsGroup description="How full a bin must be to show as nearly full or full on maps, lists and rounds.">
                             <NumberField form={form} name="bin_nearly_full_percent" label="Nearly full from" unit="% full" hint="Shown in amber." />
@@ -260,15 +238,14 @@ export default function Settings({ values, timezones }) {
         ),
         'daily-summary': (
             <SettingsGroup>
-                <div className="py-4">
-                    <Toggle
+                <SettingRow label="Send the daily summary" htmlFor="daily_report_enabled" hint="Requires the scheduler (php artisan schedule:work) to be running.">
+                    <Switch
                         id="daily_report_enabled"
                         checked={data.daily_report_enabled}
                         onChange={(on) => setData('daily_report_enabled', on)}
                         label="Send the daily summary"
-                        description="Requires the scheduler (php artisan schedule:work) to be running."
                     />
-                </div>
+                </SettingRow>
                 <SettingRow label="Send at" htmlFor="daily_report_time" hint="In the time zone set under Time zone." error={errors.daily_report_time}>
                     <TextInput id="daily_report_time" type="time" value={data.daily_report_time} onChange={(e) => setData('daily_report_time', e.target.value)} />
                 </SettingRow>
@@ -336,11 +313,9 @@ export default function Settings({ values, timezones }) {
 
             <PageHeader title="Settings" />
 
-            <div className="grid items-start gap-4 sm:gap-6 lg:grid-cols-[15rem_1fr]">
-                <nav
-                    aria-label="Settings sections"
-                    className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:sticky lg:top-20 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0"
-                >
+            <div className="flex flex-col gap-5 md:flex-row md:gap-6">
+                <aside className="w-full shrink-0 rounded-md bg-[#f8f8fa] p-2 md:sticky md:top-20 md:w-64 md:self-start md:p-3">
+                <nav aria-label="Settings sections" className="flex gap-1 overflow-x-auto [scrollbar-width:none] md:flex-col md:overflow-visible">
                     {SECTIONS.map((item) => {
                         const current = item.id === active;
 
@@ -350,40 +325,41 @@ export default function Settings({ values, timezones }) {
                                 type="button"
                                 onClick={() => setActive(item.id)}
                                 aria-current={current ? 'page' : undefined}
-                                className={`flex h-10 shrink-0 items-center gap-3 rounded-md px-3 text-left text-sm whitespace-nowrap transition-colors ${
-                                    current ? 'bg-accent-soft font-semibold text-accent-soft-ink' : 'text-ink-2 hover:bg-wash hover:text-ink'
+                                className={`flex h-11 shrink-0 items-center gap-3 rounded-md px-3 text-left text-[13px] whitespace-nowrap transition-colors md:w-full ${
+                                    current ? 'bg-accent-soft font-semibold text-ink' : 'font-medium text-ink hover:bg-white'
                                 }`}
                             >
-                                <Icon name={item.icon} className="size-[18px] shrink-0" />
+                                <Icon name={item.icon} className={`size-5 shrink-0 ${current ? 'text-ink' : 'text-ink-2'}`} />
                                 <span className="flex-1">{item.label}</span>
                                 {sectionHasErrors(item, errors) && <span className="size-2 rounded-full bg-[var(--status-critical)]" title="Has errors" />}
                             </button>
                         );
                     })}
                 </nav>
+                </aside>
 
-                <form onSubmit={submit}>
+                <form onSubmit={submit} className="min-w-0 flex-1">
                     <SettingsSection
                         title={section.label}
                         description={section.description}
                         actions={
                             active === 'notifications' && (
-                                <Button size="sm" variant="secondary" icon="send" loading={testing} onClick={sendTest}>
+                                <Button variant="secondary" icon="send" loading={testing} onClick={sendTest}>
                                     Send test
                                 </Button>
                             )
                         }
                         footer={
                             <>
-                                <p className="mr-auto text-xs text-muted" aria-live="polite">
+                                <p className="mr-auto text-xs text-ink-2" aria-live="polite">
                                     {form.isDirty ? 'You have unsaved changes.' : form.recentlySuccessful ? 'Saved.' : 'All changes saved.'}
                                 </p>
                                 {form.isDirty && (
-                                    <Button variant="ghost" size="sm" onClick={discard}>
+                                    <Button variant="secondary" onClick={discard}>
                                         Discard
                                     </Button>
                                 )}
-                                <Button type="submit" size="sm" icon="check" loading={form.processing} disabled={!form.isDirty}>
+                                <Button type="submit" icon="check" loading={form.processing} disabled={!form.isDirty}>
                                     Save changes
                                 </Button>
                             </>

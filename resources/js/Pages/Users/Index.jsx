@@ -30,18 +30,11 @@ export default function Users({ users, roles }) {
         <>
             <Head title="Users" />
 
-            <PageHeader
-                title="Users"
-                actions={
-                    <Button icon="plus" onClick={() => setEditing({})}>
-                        Add user
-                    </Button>
-                }
-            />
+            <PageHeader title="Users" />
 
             <div className="space-y-4 sm:space-y-6">
                 <div className="space-y-3">
-                    <div className="flex items-center justify-end gap-3">
+                    <div className="flex flex-wrap items-center justify-end gap-2 sm:flex-nowrap">
                         {query && (
                             <p className="mr-auto text-xs text-muted" aria-live="polite">
                                 {shown.length} of {users.length} users
@@ -55,15 +48,18 @@ export default function Users({ users, roles }) {
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
                                 placeholder="Search name, email or role"
-                                className="h-9 w-full rounded-md border border-hairline bg-surface pr-3 pl-8.5 text-sm text-ink outline-none placeholder:text-muted focus:border-[var(--accent)]"
+                                className="h-9 w-full rounded-md border border-hairline bg-surface pr-3 pl-8.5 text-[13px] text-ink outline-none placeholder:text-muted focus:border-[var(--accent)]"
                             />
                         </label>
+                        <Button icon="plus" onClick={() => setEditing({})}>
+                            Add user
+                        </Button>
                     </div>
 
-                    <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+                    <section className="overflow-hidden border-t border-table-head-border bg-surface">
                         <div className="overflow-x-auto">
-                            <table className="w-full min-w-[640px] text-left text-sm">
-                                <thead className="bg-table-head text-[11px] font-semibold tracking-wide text-white uppercase">
+                            <table className="w-full min-w-[640px] text-left text-[13px]">
+                                <thead className="border-b border-table-head-border bg-table-head-bg text-xs font-semibold tracking-[0.04em] text-table-head-ink uppercase">
                                     <tr>
                                         {COLUMNS.map((label) => (
                                             <th key={label} scope="col" className="h-10 px-4 font-semibold whitespace-nowrap first:pl-4 sm:first:pl-5">
@@ -75,7 +71,7 @@ export default function Users({ users, roles }) {
                                         </th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-hairline">
+                                <tbody className="divide-y divide-table-row-border [&>tr:nth-child(even)]:bg-table-zebra">
                                     {shown.length === 0 && (
                                         <tr>
                                             <td colSpan={COLUMNS.length + 1}>
@@ -86,7 +82,7 @@ export default function Users({ users, roles }) {
                                         </tr>
                                     )}
                                     {shown.map((user) => (
-                                        <tr key={user.id} className="group h-16 transition-colors hover:bg-wash">
+                                        <tr key={user.id} className="group h-10 transition-colors hover:bg-table-hover">
                                             <td className="py-2.5 pr-4 pl-4 sm:pl-5">
                                                 <div className="flex items-center gap-3">
                                                     <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-xs font-semibold text-accent-ink">
@@ -100,14 +96,14 @@ export default function Users({ users, roles }) {
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="px-4 py-2.5 whitespace-nowrap">
+                                            <td className="px-4 py-2 whitespace-nowrap">
                                                 <RolePill role={user.role} />
                                             </td>
-                                            <td className="px-4 py-2.5 whitespace-nowrap">
+                                            <td className="px-4 py-2 whitespace-nowrap">
                                                 <p className="text-ink">{timeAgo(user.createdAt)}</p>
                                                 <p className="mt-0.5 text-xs text-muted tabular-nums">{formatDateTime(user.createdAt)}</p>
                                             </td>
-                                            <td className="px-4 py-2.5 sm:pr-5">
+                                            <td className="px-4 py-2 sm:pr-5">
                                                 <div className="flex justify-end gap-1 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
                                                     <button
                                                         type="button"

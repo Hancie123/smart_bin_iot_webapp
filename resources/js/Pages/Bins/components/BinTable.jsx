@@ -66,8 +66,8 @@ export default function BinTable({ bins, now, onEdit }) {
                     </EmptyState>
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[860px] text-left text-sm">
-                            <thead className="bg-table-head text-[11px] font-semibold tracking-wide text-white uppercase">
+                        <table className="w-full min-w-[860px] text-left text-[13px]">
+                            <thead className="border-b border-table-head-border bg-table-head-bg text-xs font-semibold tracking-[0.04em] text-table-head-ink uppercase">
                                 <tr>
                                     {COLUMNS.map((label) => (
                                         <th key={label} scope="col" className="h-10 px-4 font-semibold whitespace-nowrap first:pl-4 sm:first:pl-5">
@@ -81,7 +81,7 @@ export default function BinTable({ bins, now, onEdit }) {
                                     )}
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-hairline">
+                            <tbody className="divide-y divide-table-row-border [&>tr:nth-child(even)]:bg-table-zebra">
                                 {shown.length === 0 && (
                                     <tr>
                                         <td colSpan={COLUMNS.length + (manage ? 1 : 0)}>
@@ -92,7 +92,7 @@ export default function BinTable({ bins, now, onEdit }) {
                                     </tr>
                                 )}
                                 {shown.map((bin) => (
-                                    <tr key={bin.id} className="group h-16 transition-colors hover:bg-wash">
+                                    <tr key={bin.id} className="group h-10 transition-colors hover:bg-table-hover">
                                         <td className="py-2.5 pr-4 pl-4 sm:pl-5">
                                             <Link href={`/bins/${bin.id}`} className="flex items-center gap-3 rounded-md">
                                                 <span className="grid size-9 shrink-0 place-items-center rounded-md bg-wash text-ink-2 ring-1 ring-hairline ring-inset">
@@ -108,7 +108,7 @@ export default function BinTable({ bins, now, onEdit }) {
                                                 </span>
                                             </Link>
                                         </td>
-                                        <td className="px-4 py-2.5">
+                                        <td className="px-4 py-2">
                                             <FillBar bin={bin} />
                                             {bin.online && bin.fillLevel !== 'full' && forecastText(bin, now) && (
                                                 <p className="mt-1 text-xs text-muted" title={`Filling at ${bin.fillRate}% an hour`}>
@@ -116,7 +116,7 @@ export default function BinTable({ bins, now, onEdit }) {
                                                 </p>
                                             )}
                                         </td>
-                                        <td className="px-4 py-2.5">
+                                        <td className="px-4 py-2">
                                             <OdourBadge level={bin.odourLevel} />
                                             {(bin.gasPpm !== null || bin.temperature !== null) && (
                                                 <p className="mt-0.5 text-xs text-muted tabular-nums">
@@ -126,7 +126,7 @@ export default function BinTable({ bins, now, onEdit }) {
                                                 </p>
                                             )}
                                         </td>
-                                        <td className="max-w-56 px-4 py-2.5">
+                                        <td className="max-w-56 px-4 py-2">
                                             {bin.address && <p className="truncate text-ink">{bin.address}</p>}
                                             {hasLocation(bin) ? (
                                                 <a
@@ -142,7 +142,7 @@ export default function BinTable({ bins, now, onEdit }) {
                                                 !bin.address && <span className="text-muted">No GPS fix yet</span>
                                             )}
                                         </td>
-                                        <td className="max-w-48 px-4 py-2.5">
+                                        <td className="max-w-48 px-4 py-2">
                                             {bin.device ? (
                                                 <>
                                                     <p className="truncate text-ink">{bin.device.name ?? 'Unnamed device'}</p>
@@ -160,7 +160,7 @@ export default function BinTable({ bins, now, onEdit }) {
                                                 <span className="text-muted">{bin.hasDeviceToken ? 'Not connected yet' : 'No device'}</span>
                                             )}
                                         </td>
-                                        <td className="px-4 py-2.5 whitespace-nowrap">
+                                        <td className="px-4 py-2 whitespace-nowrap">
                                             {bin.lastSeenAt ? (
                                                 <>
                                                     <p className="text-ink">{timeAgo(bin.lastSeenAt, now)}</p>
@@ -180,7 +180,7 @@ export default function BinTable({ bins, now, onEdit }) {
                                             )}
                                         </td>
                                         {manage && (
-                                            <td className="px-4 py-2.5 sm:pr-5">
+                                            <td className="px-4 py-2 sm:pr-5">
                                                 <div className="flex justify-end gap-1">
                                                     <button
                                                         type="button"

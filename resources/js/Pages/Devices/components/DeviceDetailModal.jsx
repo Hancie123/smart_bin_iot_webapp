@@ -103,7 +103,7 @@ export default function DeviceDetailModal({ device, now, onClose }) {
                             ) : (
                                 <div className="max-h-72 overflow-auto rounded-md border border-hairline">
                                     <table className="w-full min-w-[520px] text-left text-xs">
-                                        <thead className="sticky top-0 bg-table-head font-semibold tracking-wide text-white uppercase">
+                                        <thead className="sticky top-0 border-b border-table-head-border bg-table-head-bg font-semibold tracking-[0.04em] text-table-head-ink uppercase">
                                             <tr>
                                                 {['Time', 'Fill', 'Temp', 'Gas', 'Battery', 'Signal'].map((label) => (
                                                     <th key={label} scope="col" className="h-8 px-3 font-semibold whitespace-nowrap">
@@ -112,9 +112,9 @@ export default function DeviceDetailModal({ device, now, onClose }) {
                                                 ))}
                                             </tr>
                                         </thead>
-                                        <tbody className="divide-y divide-hairline tabular-nums">
+                                        <tbody className="divide-y divide-table-row-border [&>tr:nth-child(even)]:bg-table-zebra tabular-nums">
                                             {device.readings.map((r) => (
-                                                <tr key={r.id}>
+                                                <tr key={r.id} className="transition-colors hover:bg-table-hover">
                                                     <td className="px-3 py-1.5 whitespace-nowrap text-ink">{formatDateTime(r.time)}</td>
                                                     <td className="px-3 py-1.5">{r.fill === null ? '—' : `${r.fill}%`}</td>
                                                     <td className="px-3 py-1.5">{r.temperature === null ? '—' : `${Number(r.temperature).toFixed(1)} °C`}</td>

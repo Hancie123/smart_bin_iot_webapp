@@ -39,8 +39,8 @@ export default function Collections({ collections, filters, drivers, zones, bins
                     />
                 </section>
 
-                <div className="grid gap-3 sm:grid-cols-3">
-                    <Select aria-label="Driver" value={filters.driver ?? ''} onChange={(e) => filter({ driver: e.target.value })}>
+                <div className="flex flex-wrap items-center justify-end gap-2 sm:flex-nowrap">
+                    <Select compact aria-label="Driver" value={filters.driver ?? ''} onChange={(e) => filter({ driver: e.target.value })} className="w-full sm:w-48">
                         <option value="">Every driver</option>
                         {drivers.map((driver) => (
                             <option key={driver.id} value={driver.id}>
@@ -48,7 +48,7 @@ export default function Collections({ collections, filters, drivers, zones, bins
                             </option>
                         ))}
                     </Select>
-                    <Select aria-label="Zone" value={filters.zone ?? ''} onChange={(e) => filter({ zone: e.target.value })}>
+                    <Select compact aria-label="Zone" value={filters.zone ?? ''} onChange={(e) => filter({ zone: e.target.value })} className="w-full sm:w-48">
                         <option value="">Every zone</option>
                         {zones.map((zone) => (
                             <option key={zone.id} value={zone.id}>
@@ -56,7 +56,7 @@ export default function Collections({ collections, filters, drivers, zones, bins
                             </option>
                         ))}
                     </Select>
-                    <Select aria-label="Bin" value={filters.bin ?? ''} onChange={(e) => filter({ bin: e.target.value })}>
+                    <Select compact aria-label="Bin" value={filters.bin ?? ''} onChange={(e) => filter({ bin: e.target.value })} className="w-full sm:w-48">
                         <option value="">Every bin</option>
                         {bins.map((bin) => (
                             <option key={bin.id} value={bin.id}>
@@ -66,15 +66,15 @@ export default function Collections({ collections, filters, drivers, zones, bins
                     </Select>
                 </div>
 
-                <section className="overflow-hidden rounded-md border border-hairline bg-surface">
+                <section className="overflow-hidden border-t border-table-head-border bg-surface">
                     {collections.data.length === 0 ? (
                         <EmptyState plain icon="trash" title="No collections yet">
                             Emptying is logged when a bin&apos;s fill drops sharply or a driver marks it emptied.
                         </EmptyState>
                     ) : (
                         <div className="overflow-x-auto">
-                            <table className="w-full min-w-[720px] text-left text-sm">
-                                <thead className="bg-table-head text-[11px] font-semibold tracking-wide text-white uppercase">
+                            <table className="w-full min-w-[720px] text-left text-[13px]">
+                                <thead className="border-b border-table-head-border bg-table-head-bg text-xs font-semibold tracking-[0.04em] text-table-head-ink uppercase">
                                     <tr>
                                         {COLUMNS.map((label) => (
                                             <th key={label} scope="col" className="h-10 px-4 font-semibold whitespace-nowrap first:pl-4 sm:first:pl-5">
@@ -83,22 +83,22 @@ export default function Collections({ collections, filters, drivers, zones, bins
                                         ))}
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-hairline">
+                                <tbody className="divide-y divide-table-row-border [&>tr:nth-child(even)]:bg-table-zebra">
                                     {collections.data.map((collection) => (
-                                        <tr key={collection.id} className="h-14">
+                                        <tr key={collection.id} className="h-10 transition-colors hover:bg-table-hover">
                                             <td className="py-2.5 pr-4 pl-4 whitespace-nowrap sm:pl-5">
                                                 <p className="text-ink">{formatDateTime(collection.collectedAt)}</p>
                                                 <p className="mt-0.5 text-xs text-muted">{timeAgo(collection.collectedAt)}</p>
                                             </td>
-                                            <td className="px-4 py-2.5">
+                                            <td className="px-4 py-2">
                                                 <Link href={`/bins/${collection.bin.id}`} className="font-medium text-ink hover:underline">
                                                     {collection.bin.name}
                                                 </Link>
                                                 <span className="ml-2 font-mono text-xs text-muted">{collection.bin.code}</span>
                                             </td>
-                                            <td className="px-4 py-2.5 text-ink-2">{collection.bin.zoneName ?? <span className="text-muted">—</span>}</td>
-                                            <td className="px-4 py-2.5 tabular-nums">{collection.fillBefore === null ? '—' : `${collection.fillBefore}%`}</td>
-                                            <td className="px-4 py-2.5">
+                                            <td className="px-4 py-2 text-ink-2">{collection.bin.zoneName ?? <span className="text-muted">—</span>}</td>
+                                            <td className="px-4 py-2 tabular-nums">{collection.fillBefore === null ? '—' : `${collection.fillBefore}%`}</td>
+                                            <td className="px-4 py-2">
                                                 {collection.driver ? (
                                                     <StatusBadge status="good">{collection.driver}</StatusBadge>
                                                 ) : (
@@ -112,9 +112,8 @@ export default function Collections({ collections, filters, drivers, zones, bins
                             </table>
                         </div>
                     )}
+                    <Pagination paginator={collections} />
                 </section>
-
-                <Pagination paginator={collections} />
             </div>
         </>
     );

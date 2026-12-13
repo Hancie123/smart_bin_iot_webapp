@@ -62,14 +62,7 @@ export default function Drivers({ generatedAt, drivers, trucks, zones }) {
         <>
             <Head title="Drivers" />
 
-            <PageHeader
-                title="Drivers"
-                actions={
-                    <Button icon="plus" onClick={() => setEditingDriver({})}>
-                        Add driver
-                    </Button>
-                }
-            />
+            <PageHeader title="Drivers" />
 
             <div className={`space-y-4 transition-opacity sm:space-y-6 ${loading ? 'opacity-60' : ''}`}>
                 <section aria-label="Summary" className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 xl:grid-cols-4">
@@ -84,7 +77,7 @@ export default function Drivers({ generatedAt, drivers, trucks, zones }) {
                     <StatTile icon="check" label="Emptied today" value={collectedToday} detail={`${kilometres.toFixed(1)} km driven on current shifts`} />
                 </section>
 
-                <div className="flex justify-end">
+                <div className="flex flex-wrap items-center justify-end gap-2 sm:flex-nowrap">
                     <label className="relative block w-full sm:w-72">
                         <span className="sr-only">Search drivers</span>
                         <Icon name="search" className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted" />
@@ -93,12 +86,15 @@ export default function Drivers({ generatedAt, drivers, trucks, zones }) {
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder="Search name, email, truck or zone"
-                            className="h-9 w-full rounded-md border border-hairline bg-surface pr-3 pl-8.5 text-sm text-ink outline-none placeholder:text-muted focus:border-[var(--accent)]"
+                            className="h-9 w-full rounded-md border border-hairline bg-surface pr-3 pl-8.5 text-[13px] text-ink outline-none placeholder:text-muted focus:border-[var(--accent)]"
                         />
                     </label>
+                    <Button icon="plus" onClick={() => setEditingDriver({})}>
+                        Add driver
+                    </Button>
                 </div>
 
-                <section aria-label="Drivers" className="overflow-hidden rounded-md border border-hairline bg-surface">
+                <section aria-label="Drivers" className="overflow-hidden border-t border-table-head-border bg-surface">
                     {shown.length === 0 ? (
                         drivers.length === 0 ? (
                             <EmptyState plain icon="users" title="No drivers yet">
@@ -111,8 +107,8 @@ export default function Drivers({ generatedAt, drivers, trucks, zones }) {
                         )
                     ) : (
                         <div className="overflow-x-auto">
-                            <table className="w-full min-w-[860px] text-left text-sm">
-                                <thead className="bg-table-head text-[11px] font-semibold tracking-wide text-white uppercase">
+                            <table className="w-full min-w-[860px] text-left text-[13px]">
+                                <thead className="border-b border-table-head-border bg-table-head-bg text-xs font-semibold tracking-[0.04em] text-table-head-ink uppercase">
                                     <tr>
                                         {['Driver', 'Truck', 'Zone', 'Status', 'Today', 'App'].map((label) => (
                                             <th key={label} scope="col" className="h-10 px-4 font-semibold whitespace-nowrap first:pl-4 sm:first:pl-5">
@@ -124,24 +120,24 @@ export default function Drivers({ generatedAt, drivers, trucks, zones }) {
                                         </th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-hairline">
+                                <tbody className="divide-y divide-table-row-border [&>tr:nth-child(even)]:bg-table-zebra">
                                     {shown.map((driver) => {
                                         const position = driver.truckId ? live[driver.truckId] ?? trucks.find((t) => t.id === driver.truckId) : null;
 
                                         return (
-                                            <tr key={driver.id} className="group h-16 transition-colors hover:bg-wash">
+                                            <tr key={driver.id} className="group h-10 transition-colors hover:bg-table-hover">
                                                 <td className="py-2.5 pr-4 pl-4 sm:pl-5">
                                                     <p className="font-medium text-ink">{driver.name}</p>
                                                     <p className="mt-0.5 text-xs text-muted">{[driver.email, driver.phone].filter(Boolean).join(' · ')}</p>
                                                 </td>
-                                                <td className="px-4 py-2.5 text-ink">{driver.truckName ?? <span className="text-muted">No truck</span>}</td>
-                                                <td className="px-4 py-2.5 text-ink-2">{driver.zoneName ?? 'Every zone'}</td>
-                                                <td className="px-4 py-2.5">
+                                                <td className="px-4 py-2 text-ink">{driver.truckName ?? <span className="text-muted">No truck</span>}</td>
+                                                <td className="px-4 py-2 text-ink-2">{driver.zoneName ?? 'Every zone'}</td>
+                                                <td className="px-4 py-2">
                                                     <ShiftStatus driver={driver} position={position} now={now} />
                                                 </td>
-                                                <td className="px-4 py-2.5 text-ink tabular-nums">{driver.collectedToday} emptied</td>
-                                                <td className="px-4 py-2.5 text-ink-2">{driver.devices ? `${driver.devices} device${driver.devices === 1 ? '' : 's'}` : 'Not signed in'}</td>
-                                                <td className="px-4 py-2.5 sm:pr-5">
+                                                <td className="px-4 py-2 text-ink tabular-nums">{driver.collectedToday} emptied</td>
+                                                <td className="px-4 py-2 text-ink-2">{driver.devices ? `${driver.devices} device${driver.devices === 1 ? '' : 's'}` : 'Not signed in'}</td>
+                                                <td className="px-4 py-2 sm:pr-5">
                                                     <div className="flex justify-end gap-1">
                                                         <IconButton icon="eye" label={`View ${driver.name}`} onClick={() => setViewingId(driver.id)} />
                                                         {driver.shift && (
