@@ -14,15 +14,11 @@ use App\Http\Controllers\Api\V1\RoundController;
 use App\Http\Controllers\Api\V1\ShiftController;
 use Illuminate\Support\Facades\Route;
 
-/*
- * Driver app API. Sign in at POST /api/v1/auth/login, then send the token as
- * `Authorization: Bearer <token>` on every other call.
- */
+
 Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('auth.login');
 
-    // Sensor devices that post over HTTPS instead of MQTT, each with its own device token. A
-    // new device registers itself first with the shared enrollment key.
+    
     Route::post('devices/register', DeviceRegistrationController::class)->middleware('throttle:device-register')->name('devices.register');
     Route::post('device/readings', ReadingController::class)->middleware('throttle:device-api')->name('device.readings');
 
